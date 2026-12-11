@@ -25,8 +25,11 @@ function winner(match?: Match) {
 
 export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProps) {
   const [selection, setSelection] = useUpdateState<number | null>('selection', null)
-  const [showLeaders, setShowLeaders] = useUpdateState('showLeaders', true)
+  const [previewChoice, setPreviewChoice] = useUpdateState<boolean | null>('previewChoice', null)
   const swiss = event.rounds.findLast((r) => r.stage !== 3 && r.standings.length > 0)
+  const swissFinal =
+    swiss?.number === 12 && (swiss.status === 'FINALIZED' || swiss.status === 'COMPLETED')
+  const showLeaders = previewChoice ?? swissFinal
   const players = new Map(event.players.map((p) => [p.id, p]))
   const seedFor = new Map(swiss?.standings.map((s) => [s.playerId, s.rank]))
   const draw = stages.map((_, stage) => {
@@ -161,13 +164,13 @@ export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProp
                 <strong>Seed preview</strong> based on round {swiss.number} standings.{' '}
               </>
             ) : null}
-            Official pairings follow round 12.
+            {swissFinal ? 'Awaiting official pairings.' : 'Official pairings follow round 12.'}
           </p>
           <label>
             <input
               type="checkbox"
               checked={showLeaders}
-              onChange={(e) => setShowLeaders(e.target.checked)}
+              onChange={(e) => setPreviewChoice(e.target.checked)}
             />
             Show current top 8
           </label>
