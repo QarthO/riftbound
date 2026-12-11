@@ -1,0 +1,246 @@
+import type { Match, Player, Round, Snapshot } from './model'
+import { indexEvent, isPlaying, record, stageName, table, type LocationState } from './presentation'
+import { legendTitle } from './legends'
+
+const tournament = 'Riftbound NA Regional Championships'
+const label = (r: Round) => (r.stage === 3 ? stageName(r.number) : 'Round ' + r.number)
+const matchState = (m: Match, round?: Round) =>
+  m.result === 'draw'
+    ? 'Draw'
+    : m.result === 'bye'
+      ? 'Bye'
+      : m.result
+        ? 'Final'
+        : isPlaying(round?.status)
+          ? 'Live'
+          : 'Paired'
+const score = (m: Match) =>
+  m.result === 'bye' ? 'Bye' : m.result || m.games.length ? m.scoreA + '–' + m.scoreB : 'vs'
+function playerMatch(m: Match, id: string, players: Map<string, Player>) {
+  const first = m.a === id
+  const opponent = players.get((first ? m.b : m.a) ?? '')
+  const prefix = 'R' + m.round + '   /   ' + table(m)
+  if (!opponent) return prefix
+  const outcome = m.result === 'draw' ? 'Draw' : (first ? 'a' : 'b') === m.result ? 'Won' : 'Lost'
+  const scores = first ? [m.scoreA, m.scoreB] : [m.scoreB, m.scoreA]
+  const summary = m.result ? outcome + ' ' + scores.join('–') + ' vs ' : 'vs '
+  return prefix + '   ·   ' + summary + opponent.name
+}
+function progress(matches: Match[]) {
+  const tables = matches.filter((m) => m.b)
+  const reported = tables.filter((m) => m.result).length
+  return {
+    total: tables.length,
+    reported,
+    left: tables.length - reported,
+    byes: matches.length - tables.length,
+  }
+}
+export function revision({ event, stale }: Snapshot) {
+  return '2-' + Date.parse(event.updatedAt).toString(36) + (stale ? '-cached' : '')
+}
+export function preview(snapshot: Snapshot, where: LocationState) {
+  const { event, stale } = snapshot
+  const v = indexEvent(event)
+  const tag = revision(snapshot)
+  const current = v.latest!
+  const round = (where.round && v.rounds.get(where.round)) || current
+  const currentMatches = event.matches.filter((m) => m.round === round.number)
+  const active = event.players.filter((p) => p.status === 'ACTIVE').length
+  const count = event.players.length
+  const base = { stale, tag }
+  const player = v.players.get(where.player ?? '')
+  const match = v.matches.get(where.match ?? '')
+  if (player) {
+    const s = v.board.get(player.id)
+    const last = v.history.get(player.id)?.at(-1)
+
+    const rank = s ? '#' + s.rank : '—'
+    const legend = legendTitle(player.legend)
+    const sub = last ? playerMatch(last, player.id, v.players) : 'No matches published'
+    return {
+      ...base,
+      kind: 'player' as const,
+      title: player.name + ' — ' + tournament,
+      description: [
+        s ? 'Rank ' + rank + ' of ' + v.board.size : 'Unranked',
+        s && record(s),
+        s && s.points + ' pts',
+        legend,
+        s && 'After R' + v.standings!.number,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      player,
+      rank,
+      field: v.board.size,
+      legend,
+      record: record(s),
+      points: s?.points,
+      after: v.standings?.number,
+      sub,
+    }
+  }
+  if (match) {
+    const side = (p: Player) => ({
+      player: p,
+      standing:
+        v.rounds.get(match.round)?.standings.find((s) => s.playerId === p.id) ??
+        event.rounds
+          .findLast((r) => r.number < match.round && r.standings.length)
+          ?.standings.find((s) => s.playerId === p.id),
+    })
+    const a = side(v.players.get(match.a)!)
+    const b = match.b ? side(v.players.get(match.b)!) : null
+    const state = matchState(match, v.rounds.get(match.round))
+    const result = score(match)
+    const detail = 'Round ' + match.round + ' · ' + table(match)
+    return {
+      ...base,
+      kind: 'match' as const,
+      title: a.player.name + (b ? ' vs ' + b.player.name : '') + ' — ' + detail,
+      description: [
+        state,
+        b && result !== 'vs' && result,
+        legendTitle(a.player.legend),
+        b && legendTitle(b.player.legend),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      a,
+      b,
+      result,
+      state,
+      detail,
+      winner: match.result,
+    }
+  }
+  const tab = where.tab ?? 'Matches'
+  if (tab === 'Standings') {
+    const r = where.round ? v.rounds.get(where.round) : v.standings
+    const standings = r?.standings ?? []
+    const leaders = standings
+      .slice(0, 3)
+      .map((s) => ({ player: v.players.get(s.playerId)!, standing: s }))
+    const after = r && standings.length ? 'After round ' + r.number : 'Pending'
+    return {
+      ...base,
+      kind: 'standings' as const,
+      title: 'Standings · ' + after + ' — ' + tournament,
+      description:
+        leaders
+          .map(
+            ({ player, standing: s }) => '#' + s.rank + ' ' + player.name + ' (' + record(s) + ')',
+          )
+          .join(' · ') || 'Awaiting official standings',
+      after,
+      leaders,
+      field: standings.length,
+    }
+  }
+  if (tab === 'Bracket') {
+    const cut = event.matches.filter((m) => m.round > 12)
+    const final = cut.find((m) => m.round === 15)
+    const champion =
+      final && (final.result === 'a' || final.result === 'b')
+        ? v.players.get(final[final.result] ?? '')
+        : null
+    const winners = cut.filter((m) => m.result === 'a' || m.result === 'b').length
+    const leaders = event.rounds.findLast((r) => r.stage < 3 && r.standings.length)
+    const title = champion
+      ? 'NA champion'
+      : cut.length
+        ? stageName(current.number)
+        : 'Top 8 bracket'
+    const subtitle = champion
+      ? champion.name
+      : cut.length
+        ? winners + ' of 7 matches decided'
+        : leaders
+          ? 'Seed preview after round ' + leaders.number
+          : 'Awaiting Swiss standings'
+    const entries = leaders?.standings.slice(0, 8).map((s) => v.players.get(s.playerId)!) ?? []
+    return {
+      ...base,
+      kind: 'bracket' as const,
+      title: title + ' — ' + tournament,
+      description: subtitle + (cut.length ? '' : ' · Official pairings after round 12'),
+      heading: title,
+      subtitle,
+      champion,
+      entries,
+      winners,
+      published: !!cut.length,
+    }
+  }
+  if (tab === 'Schedule') {
+    const days = ['Day 1 Swiss', 'Day 2 Swiss', 'Top 8'].map((name, i) => {
+      const rounds = event.rounds.filter((r) => r.stage === i + 1)
+      const n = rounds.filter((r) => r.status === 'FINALIZED').length
+      const max = i === 2 ? 3 : 6
+      const latest = rounds.at(-1)
+      const status =
+        n === max
+          ? 'Complete'
+          : latest && latest.status !== 'FINALIZED'
+            ? label(latest)
+            : n
+              ? n + ' of ' + max + ' complete'
+              : 'Upcoming'
+      return { name, date: 'Dec ' + (11 + i), status, n, max }
+    })
+    return {
+      ...base,
+      kind: 'schedule' as const,
+      title: 'Schedule — ' + tournament,
+      description:
+        'Dec 11–13 · Las Vegas · ' + days.map((d) => d.name + ' · ' + d.status).join('  /  '),
+      days,
+    }
+  }
+  if (tab === 'Players' || tab === 'Following') {
+    const following = tab === 'Following'
+    return {
+      ...base,
+      kind: 'players' as const,
+      title: tab + ' — ' + tournament,
+      description:
+        count +
+        ' entrants · ' +
+        active +
+        ' active · ' +
+        (following
+          ? 'Follows are private to each device.'
+          : 'Search by player, Riot ID or legend.'),
+      heading: following ? 'Follow players' : 'Player directory',
+      count,
+      active,
+      following,
+      dropped: event.players.filter((p) => p.status === 'DROPPED').length,
+    }
+  }
+  const stats = progress(currentMatches)
+  const state = round.status === 'FINALIZED' ? 'Final' : isPlaying(round.status) ? 'Live' : 'Paired'
+  const title = label(round) + ' · ' + (round.stage === 3 ? 'Top 8' : stageName(round.number))
+  return {
+    ...base,
+    kind: 'round' as const,
+    title: title + ' — ' + tournament,
+    description:
+      state +
+      ' · ' +
+      stats.reported +
+      ' of ' +
+      stats.total +
+      ' tables reported · ' +
+      stats.left +
+      ' remaining' +
+      (stats.byes ? ' · ' + stats.byes + ' bye' + (stats.byes === 1 ? '' : 's') : ''),
+    heading: label(round),
+    stage: round.stage === 3 ? 'Top 8' : stageName(round.number),
+    stats,
+    state,
+    players: currentMatches.length + stats.total,
+  }
+}
+export type Preview = ReturnType<typeof preview>

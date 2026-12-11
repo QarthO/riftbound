@@ -9,7 +9,13 @@ export const pages = [
   'Following',
 ] as const
 export type Page = (typeof pages)[number]
-export type LocationState = { tab?: Page; round?: number; player?: string; match?: string }
+export type LocationState = {
+  tab?: Page
+  round?: number
+  player?: string
+  match?: string
+  share?: string
+}
 export function parseLocation(raw: Record<string, unknown>): LocationState {
   const id = (x: unknown) =>
     typeof x === 'string' && /^[a-z0-9_-]{1,90}$/i.test(x) ? x : undefined
@@ -19,6 +25,7 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
     round: Number.isInteger(n) && n >= 1 && n <= 15 ? n : undefined,
     player: id(raw.player),
     match: id(raw.match),
+    share: id(raw.share),
   }
 }
 export function indexEvent(event: Tournament) {

@@ -1,6 +1,10 @@
+import { createHash } from 'node:crypto'
+import { loadImage } from '@napi-rs/canvas'
+import { preview, revision } from './preview'
+import { renderCard } from './server/card'
 import { describe, expect, it } from 'vitest'
 import type { Tournament, Match } from './model'
-import { indexEvent, parseLocation, titleFor } from './presentation'
+import { indexEvent, parseLocation, titleFor, pages, type LocationState } from './presentation'
 const pair: Match = {
   id: '117769213429413980',
   round: 1,
@@ -66,5 +70,61 @@ describe('Tournament navigation', () => {
   })
   it('ignores unknown tabs, off-event rounds and malformed IDs', () => {
     expect(parseLocation({ tab: 'Stats', round: '99', player: '?invalid' })).toEqual({})
+  })
+})
+
+describe('Share previews', () => {
+  const snapshot = { event, checkedAt: event.updatedAt, stale: false }
+  it('uses the latest published standing and shows results from the player’s side', () => {
+    expect(preview(snapshot, { player: 'abc' })).toMatchObject({
+      rank: '#1',
+      record: '1–0–0',
+      points: 3,
+      after: 1,
+      sub: expect.stringContaining('Bye'),
+    })
+    expect(preview(snapshot, { player: 'def' })).toMatchObject({
+      rank: '—',
+      sub: expect.stringContaining('Lost 0–2 vs ABC'),
+    })
+  })
+  it('separates byes, live pairings and results and honors selected rounds', () => {
+    expect(preview(snapshot, { match: pair.id })).toMatchObject({
+      state: 'Final',
+      result: '2–0',
+      winner: 'a',
+    })
+    expect(preview(snapshot, { match: 'bye-abc-r2' })).toMatchObject({ state: 'Bye', b: null })
+    expect(preview(snapshot, { round: 1 })).toMatchObject({
+      stats: { reported: 1, total: 1, byes: 0 },
+    })
+    expect(preview(snapshot, {})).toMatchObject({ stats: { reported: 0, total: 0, byes: 1 } })
+    expect(preview(snapshot, { tab: 'Standings' })).toMatchObject({ after: 'After round 1' })
+    expect(preview(snapshot, { tab: 'Bracket' })).toMatchObject({ published: false })
+  })
+  it('versions shared links when scores change or the upstream feed goes stale', () => {
+    const key = revision(snapshot)
+    expect(revision({ ...snapshot, checkedAt: '2026-12-11T21:03:03Z' })).toBe(key)
+    expect(revision({ ...snapshot, stale: true })).not.toBe(key)
+    expect(
+      revision({ ...snapshot, event: { ...event, updatedAt: '2026-12-11T21:03:03Z' } }),
+    ).not.toBe(key)
+  })
+  it('renders a distinct wide JPEG for every tab, player and match even with shared art', async () => {
+    const views: LocationState[] = [
+      ...pages.map((tab) => ({ tab })),
+      { player: 'abc' },
+      { player: 'def' },
+      { match: pair.id },
+      { match: 'bye-abc-r2' },
+    ]
+    const hashes = new Set()
+    for (const view of views) {
+      const buffer = await renderCard(preview(snapshot, view))
+      const { width, height } = await loadImage(buffer)
+      expect([width, height]).toEqual([1200, 480])
+      hashes.add(createHash('sha256').update(buffer).digest('hex'))
+    }
+    expect(hashes.size).toBe(views.length)
   })
 })

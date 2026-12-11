@@ -17,3 +17,11 @@ The server publishes freshness signals over `/api/stream`. TanStack Query retrie
 Kiln follows `kiln.yaml` from main and supplies both connection URLs. Check `/api/health` for the last successful upstream check and source update. Status `cached` means the last good event is still available, while HTTP 503 means there is no usable snapshot. Look for the snapshot-saved log with both stores true. If the source changes, test the parser against a public event response before deploying changes. Keep identifiers as strings throughout routing and rendering.
 
 The public site and player/match previews use Riot artwork. Credits are in `public/art/credits.txt`. This fan project is unaffiliated with Riot. See [Riot’s Riftbound policies](https://developer.riotgames.com/policies/riftbound) for registration and use restrictions. This repository does not establish a license or permission for automated data ingestion.
+
+## Link previews
+
+The page and the 1200 × 480 social image share one presentation model. The player card uses the size of the published standings for its rank denominator. Its last match can be newer than that ranking. Table counts exclude byes, and bracket previews stay provisional until elimination pairings arrive. Following links show public roster counts only.
+
+Use the copy-link icon to share a score revision. The page continues to show current results. The revision in the URL lets a newly shared link get a fresh preview when scores change. Previously posted embeds may stay cached by the chat platform.
+
+The server draws with Barlow Condensed, Inter and a small [Noto Sans SC character subset](https://fonts.google.com/noto/specimen/Noto+Sans+SC) for event names. See `public/fonts/OFL.txt` for its license.

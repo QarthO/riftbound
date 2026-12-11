@@ -3,7 +3,7 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [tanstackStart(), viteReact()],
-  ssr: { external: ['mysql2', 'redis', 'sharp'] },
+  ssr: { external: ['mysql2', 'redis', '@napi-rs/canvas'] },
   fmt: {
     semi: false,
     singleQuote: true,

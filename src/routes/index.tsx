@@ -1,24 +1,30 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { scores } from '../data'
 import { parseLocation, titleFor } from '../presentation'
+import { preview } from '../preview'
 import { App } from '../ui/App'
 const origin = 'https://riftbound.qdev.gg'
 export const Route = createFileRoute('/')({
   validateSearch: parseLocation,
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
-    const { event } = await context.queryClient.ensureQueryData(scores)
+    const snapshot = await context.queryClient.ensureQueryData(scores)
+    const card = preview(snapshot, deps)
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(deps))
       if (value != null) params.set(key, String(value))
     const url = origin + '/' + (params.size ? '?' + params : '')
-    const image =
-      origin +
-      '/api/card?' +
-      new URLSearchParams(
-        deps.player ? { player: deps.player } : deps.match ? { match: deps.match } : {},
-      )
-    return { title: titleFor(event, deps) + ' | Riftline', url, image }
+    params.delete('share')
+    params.set('v', card.tag)
+    const image = origin + '/api/card?' + params
+    const description = (card.stale ? 'Last saved results · ' : '') + card.description
+    return {
+      title: titleFor(snapshot.event, deps) + ' | Riftline',
+      socialTitle: card.title,
+      description,
+      url,
+      image,
+    }
   },
   head: ({ loaderData: d }) =>
     d
@@ -26,7 +32,14 @@ export const Route = createFileRoute('/')({
           meta: [
             { title: d.title },
             { property: 'og:type', content: 'website' },
-            { property: 'og:title', content: d.title },
+            { name: 'description', content: d.description },
+            { property: 'og:site_name', content: 'Riftline' },
+            { property: 'og:title', content: d.socialTitle },
+            { property: 'og:description', content: d.description },
+            { property: 'og:image:alt', content: d.socialTitle + ' · ' + d.description },
+            { name: 'twitter:title', content: d.socialTitle },
+            { name: 'twitter:description', content: d.description },
+            { name: 'twitter:image:alt', content: d.socialTitle + ' · ' + d.description },
             { property: 'og:url', content: d.url },
             { property: 'og:image', content: d.image },
             { property: 'og:image:type', content: 'image/jpeg' },

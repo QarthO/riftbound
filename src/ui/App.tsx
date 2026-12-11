@@ -110,8 +110,8 @@ export function App({
   const v: View = {
     ...info,
     ...stars,
-    openPlayer: (id) => change({ ...where, match: undefined, player: id }),
-    openMatch: (id) => change({ ...where, player: undefined, match: id }),
+    openPlayer: (id) => change({ ...where, share: undefined, match: undefined, player: id }),
+    openMatch: (id) => change({ ...where, share: undefined, player: undefined, match: id }),
     openRound: (round) =>
       change(
         {
@@ -239,7 +239,7 @@ export function App({
           key={where.player || where.match}
           v={v}
           where={where}
-          close={() => change({ ...where, player: undefined, match: undefined })}
+          close={() => change({ ...where, share: undefined, player: undefined, match: undefined })}
         />
       )}
     </>

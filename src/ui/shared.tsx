@@ -1,5 +1,8 @@
 import { Check, ChevronRight, Link2, Search, Star, X } from 'lucide-react'
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { scores } from '../data'
+import { revision } from '../preview'
 import type { Match, Player, Standing } from '../model'
 import { legendName, Portrait } from '../legends'
 import { isPlaying, playerLabel, record, type View } from '../presentation'
@@ -58,6 +61,7 @@ export function Identity({ p, detail, size = 38 }: { p: Player; detail?: string;
   )
 }
 export function Share() {
+  const client = useQueryClient()
   const [copied, set] = useState(false)
   return (
     <button
@@ -65,12 +69,15 @@ export function Share() {
       aria-label={copied ? 'Link copied' : 'Copy link'}
       title={copied ? 'Copied' : 'Copy link'}
       onClick={async () => {
+        const link = new URL(location.href)
+        const snap = client.getQueryData(scores.queryKey)
+        if (snap) link.searchParams.set('share', revision(snap))
         try {
-          await navigator.clipboard.writeText(location.href)
+          await navigator.clipboard.writeText(link.href)
           set(true)
           setTimeout(() => set(false), 2000)
         } catch {
-          window.prompt('Copy link', location.href)
+          window.prompt('Copy link', link.href)
         }
       }}
     >
