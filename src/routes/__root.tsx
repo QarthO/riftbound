@@ -20,6 +20,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; dbCl
       <html lang="en">
         <head>
           <HeadContent />
+          {import.meta.env.PROD && (
+            <script
+              defer
+              src="https://traffic.qdev.gg/kiln-observability.js"
+              data-website-id="09c48ebc-3491-4ba1-a5b7-43625cef2203"
+              data-domains="riftbound.qdev.gg"
+            />
+          )}
         </head>
         <body>
           {children}
