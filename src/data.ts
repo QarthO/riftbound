@@ -8,6 +8,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
+import { restoreView, watchUpdates } from './updates'
 import type { Snapshot, Match } from './model'
 export async function fetchScores(refresh = false): Promise<Snapshot> {
   const response = await fetch('/api/scores' + (refresh ? '?refresh=1' : ''))
@@ -42,14 +43,19 @@ export function useScores() {
     query: (q) => q.from({ match: matchCollection }),
   })
   useEffect(() => {
-    if (!window.EventSource) return
-    const stream = new EventSource('/api/stream')
-    stream.onmessage = (e) => {
-      const current = client.getQueryData(scores.queryKey)
-      if (e.data !== current?.checkedAt + '|' + Number(current?.stale))
-        void client.invalidateQueries({ queryKey: scores.queryKey })
+    const stream = window.EventSource ? new EventSource('/api/stream') : undefined
+    if (stream)
+      stream.onmessage = (e) => {
+        const current = client.getQueryData(scores.queryKey)
+        if (e.data !== current?.checkedAt + '|' + Number(current?.stale))
+          void client.invalidateQueries({ queryKey: scores.queryKey })
+      }
+    restoreView()
+    const stop = import.meta.env.PROD ? watchUpdates(stream) : undefined
+    return () => {
+      stop?.()
+      stream?.close()
     }
-    return () => stream.close()
   }, [client])
   const event = useMemo(
     () =>

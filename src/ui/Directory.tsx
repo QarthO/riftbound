@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useUpdateState } from '../updates'
 import {
   ArrowRight,
   ArrowDown,
@@ -31,12 +31,12 @@ export function Directory({
   tab: 'Players' | 'Standings' | 'Following'
   round?: number
 }) {
-  const [search, set] = useState('')
-  const [status, choose] = useState('')
-  const [champ, filter] = useState('')
-  const [sort, order] = useState<Sort>('rank')
-  const [desc, reverse] = useState(false)
-  const [limit, more] = useState(60)
+  const [search, set] = useUpdateState('search', '')
+  const [status, choose] = useUpdateState('status', '')
+  const [champ, filter] = useUpdateState('champ', '')
+  const [sort, order] = useUpdateState<Sort>('sort', 'rank')
+  const [desc, reverse] = useUpdateState('desc', false)
+  const [limit, more] = useUpdateState('limit', 60)
   const board = tab === 'Standings',
     saved = tab === 'Following'
   const published = v.event.rounds.filter((r) => r.standings.length)

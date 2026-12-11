@@ -1,3 +1,4 @@
+import { useUpdateState } from '../updates'
 import { useState, useEffect } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, Clock3, Star, Trophy } from 'lucide-react'
 import { legendName, Portrait } from '../legends'
@@ -80,9 +81,9 @@ export function MatchRow({ v, m }: { v: View; m: Match }) {
 }
 const filters = ['All', 'Live', 'Finished', 'Following']
 export function Matches({ v, round }: { v: View; round?: number }) {
-  const [search, set] = useState('')
-  const [filter, filterBy] = useState('All')
-  const [limit, more] = useState(40)
+  const [search, set] = useUpdateState('search', '')
+  const [filter, filterBy] = useUpdateState('filter', 'All')
+  const [limit, more] = useUpdateState('limit', 40)
   const current = (round ? v.rounds.get(round) : null) ?? v.latest
   if (!current) return <Empty>Pairings haven’t been announced yet.</Empty>
   const all = v.event.matches

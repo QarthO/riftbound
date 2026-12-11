@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { buildId } from '../updates'
 import { readSnapshot } from '../server/store'
 export const Route = createFileRoute('/api/stream')({
   server: {
@@ -8,6 +9,7 @@ export const Route = createFileRoute('/api/stream')({
         let cleanup = () => {}
         const stream = new ReadableStream<Uint8Array>({
           start(controller) {
+            controller.enqueue(encoder.encode('event: build\ndata: ' + buildId + '\n\n'))
             let previous = '',
               ticks = 0,
               done = false

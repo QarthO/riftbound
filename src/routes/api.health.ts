@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { buildId } from '../updates'
 import { readSnapshot } from '../server/store'
 export const Route = createFileRoute('/api/health')({
   server: {
@@ -8,6 +9,7 @@ export const Route = createFileRoute('/api/health')({
           const { event, checkedAt, stale } = await readSnapshot()
           return Response.json(
             {
+              build: buildId,
               status: stale ? 'cached' : 'ok',
               checkedAt,
               updatedAt: event.updatedAt,

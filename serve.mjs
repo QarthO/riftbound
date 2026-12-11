@@ -10,6 +10,8 @@ const server = serve({
     async (request, next) => {
       const path = new URL(request.url).pathname
       const response = await next()
+      if (response.headers.get('Content-Type')?.startsWith('text/html'))
+        response.headers.set('Cache-Control', 'no-store')
       if (response.ok && /^\/(assets|art)\//.test(path))
         response.headers.set(
           'Cache-Control',

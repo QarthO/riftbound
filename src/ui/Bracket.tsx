@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useUpdateState } from '../updates'
 import { ChevronRight, Trophy } from 'lucide-react'
 import { Portrait, legendName } from '../legends'
 import type { Match, Tournament } from '../model'
@@ -24,8 +24,8 @@ function winner(match?: Match) {
 }
 
 export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProps) {
-  const [selection, setSelection] = useState<number | null>(null)
-  const [showLeaders, setShowLeaders] = useState(true)
+  const [selection, setSelection] = useUpdateState<number | null>('selection', null)
+  const [showLeaders, setShowLeaders] = useUpdateState('showLeaders', true)
   const swiss = event.rounds.findLast((r) => r.stage !== 3 && r.standings.length > 0)
   const players = new Map(event.players.map((p) => [p.id, p]))
   const seedFor = new Map(swiss?.standings.map((s) => [s.playerId, s.rank]))

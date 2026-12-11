@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useUpdateState } from '../updates'
+import { useEffect } from 'react'
 import {
   ArrowUpRight,
   CalendarPlus,
@@ -100,9 +101,9 @@ function upcomingInfo(number: number) {
 }
 
 export function Schedule({ event, openRound }: ScheduleProps) {
-  const [selected, setSelected] = useState<number | null>(null)
-  const [expanded, setExpanded] = useState<number | null>(null)
-  const [zone, setZone] = useState(localZone)
+  const [selected, setSelected] = useUpdateState<number | null>('selected', null)
+  const [expanded, setExpanded] = useUpdateState<number | null>('expanded', null)
+  const [zone, setZone] = useUpdateState('zone', localZone)
   useEffect(() => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || localZone), [])
   const latest = Math.max(1, ...event.rounds.map((r) => r.number))
   const day = selected ?? (latest > 12 ? 2 : latest > 6 ? 1 : 0)

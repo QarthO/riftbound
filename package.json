@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp build",
+    "build": "VITE_RIFTLINE_BUILD=$(node -p 'crypto.randomUUID()') vp build",
     "start": "node serve.mjs",
     "typecheck": "tsrs --noEmit",
     "lint": "vp lint",
