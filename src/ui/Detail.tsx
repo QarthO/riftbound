@@ -3,6 +3,7 @@ import { ChevronRight, X } from 'lucide-react'
 import { Portrait, legendTitle } from '../legends'
 import type { Match, Player } from '../model'
 import {
+  currentMatch,
   isPlaying,
   playerLabel,
   pct,
@@ -12,7 +13,7 @@ import {
   type View,
   type LocationState,
 } from '../presentation'
-import { Empty, Identity, Result, Share, StarButton } from './shared'
+import { CurrentMatch, Empty, Identity, Result, Share, StarButton } from './shared'
 import { Clock } from './Matches'
 
 export function Detail({ where, v, close }: { where: LocationState; v: View; close: () => void }) {
@@ -60,6 +61,8 @@ export function Detail({ where, v, close }: { where: LocationState; v: View; clo
 function Profile({ p, v }: { p: Player; v: View }) {
   const s = v.board.get(p.id)
   const history = v.history.get(p.id) ?? []
+  const live = currentMatch(v, p)
+  const schedule = history.filter((m) => m !== live).reverse()
   const next = history.at(-1)
   const active = p.status === 'ACTIVE' && v.event.status !== 'COMPLETED'
   const waiting = active && !!next?.result && next.round === v.latest?.number && next.round < 15
@@ -100,7 +103,8 @@ function Profile({ p, v }: { p: Player; v: View }) {
           </p>
         </>
       )}
-      <h3>Match schedule</h3>
+      {live && <CurrentMatch v={v} p={p} m={live} />}
+      {(!live || schedule.length > 0) && <h3>Match schedule</h3>}
       {waiting && stillIn && (
         <div className="waiting">Round {next.round + 1} · Awaiting pairings</div>
       )}
@@ -108,47 +112,44 @@ function Profile({ p, v }: { p: Player; v: View }) {
         <div className="waiting">Qualified for Day 2 · Awaiting pairings</div>
       )}
       {!history.length && <Empty>No matches published.</Empty>}
-      {history
-        .slice()
-        .reverse()
-        .map((m) => {
-          const first = m.a === p.id
-          const other = v.players.get((first ? m.b : m.a) ?? '')
-          const won = (first ? 'a' : 'b') === m.result
-          const status = m.result
-            ? m.result === 'bye'
-              ? 'Bye'
-              : m.result === 'draw'
-                ? 'Draw'
-                : won
-                  ? 'Win'
-                  : 'Loss'
-            : isPlaying(v.rounds.get(m.round)?.status)
-              ? 'Live'
-              : 'Paired'
-          return (
-            <div className="history" key={m.id}>
-              <button className="roundLink" onClick={() => v.openRound(m.round)}>
-                R{m.round}
-                <small>{table(m)}</small>
+      {schedule.map((m) => {
+        const first = m.a === p.id
+        const other = v.players.get((first ? m.b : m.a) ?? '')
+        const won = (first ? 'a' : 'b') === m.result
+        const status = m.result
+          ? m.result === 'bye'
+            ? 'Bye'
+            : m.result === 'draw'
+              ? 'Draw'
+              : won
+                ? 'Win'
+                : 'Loss'
+          : isPlaying(v.rounds.get(m.round)?.status)
+            ? 'Live'
+            : 'Paired'
+        return (
+          <div className="history" key={m.id}>
+            <button className="roundLink" onClick={() => v.openRound(m.round)}>
+              R{m.round}
+              <small>{table(m)}</small>
+            </button>
+            {other ? (
+              <button onClick={() => v.openPlayer(other.id)}>
+                <Identity p={other} size={32} />
               </button>
-              {other ? (
-                <button onClick={() => v.openPlayer(other.id)}>
-                  <Identity p={other} size={32} />
-                </button>
-              ) : (
-                <span>No opponent</span>
-              )}
-              <button className="outcome" onClick={() => v.openMatch(m.id)}>
-                <span className={'status ' + status}>{status}</span>
-                {m.b && (m.result || m.games.length > 0)
-                  ? (first ? m.scoreA : m.scoreB) + '–' + (first ? m.scoreB : m.scoreA)
-                  : null}
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          )
-        })}
+            ) : (
+              <span>No opponent</span>
+            )}
+            <button className="outcome" onClick={() => v.openMatch(m.id)}>
+              <span className={'status ' + status}>{status}</span>
+              {m.b && (m.result || m.games.length > 0)
+                ? (first ? m.scoreA : m.scoreB) + '–' + (first ? m.scoreB : m.scoreA)
+                : null}
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )
+      })}
     </>
   )
 }

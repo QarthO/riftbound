@@ -1,11 +1,11 @@
-import { Check, ChevronRight, Link2, Search, Star, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Link2, Search, Star, X } from 'lucide-react'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { scores } from '../data'
 import { revision } from '../preview'
 import type { Match, Player, Standing } from '../model'
 import { legendName, legendTitle, Portrait } from '../legends'
-import { isPlaying, normalizeSearch, playerLabel, record, type View } from '../presentation'
+import { isPlaying, normalizeSearch, playerLabel, record, table, type View } from '../presentation'
 export function SearchBox({
   value,
   set,
@@ -58,6 +58,59 @@ export function Identity({ p, detail, size = 38 }: { p: Player; detail?: string;
         <small>{detail ?? legendName(p.legend)}</small>
       </span>
     </span>
+  )
+}
+export function CurrentMatch({
+  v,
+  p,
+  m,
+  compact = false,
+}: {
+  v: View
+  p: Player
+  m: Match
+  compact?: boolean
+}) {
+  const first = m.a === p.id
+  const opponent = v.players.get((first ? m.b : m.a) ?? '')
+  const place = 'R' + m.round + ' · ' + table(m)
+  const matchup = place + (opponent ? ' vs ' + opponent.name : '')
+  const score = first ? [m.scoreA, m.scoreB] : [m.scoreB, m.scoreA]
+  const action = (
+    <button
+      type="button"
+      className="currentAction"
+      onClick={() => v.openMatch(m.id)}
+      aria-label={`View current match for ${p.name} · ${matchup}`}
+    >
+      <span>
+        <strong>
+          <i />
+          View current match
+        </strong>
+        {compact && <small>{matchup}</small>}
+      </span>
+      {!!m.games.length && <b>{score.join('–')}</b>}
+      <ArrowRight size={17} />
+    </button>
+  )
+  if (compact) return action
+  return (
+    <div className="currentMatch">
+      <div>
+        {opponent && (
+          <button onClick={() => v.openPlayer(opponent.id)}>
+            <small>vs</small>
+            <Identity p={opponent} size={34} />
+          </button>
+        )}
+        <button onClick={() => v.openRound(m.round)}>
+          {place}
+          <ChevronRight size={14} />
+        </button>
+      </div>
+      {action}
+    </div>
   )
 }
 export function Share() {

@@ -3,6 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { indexEvent, type View } from '../presentation'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Detail } from './Detail'
 import { Directory } from './Directory'
 import { MatchRow } from './Matches'
 
@@ -148,4 +150,56 @@ it('labels both match opponents with published ranks and leaves an unranked bye 
   rerender(<MatchRow v={v} m={v.event.matches[1]} />)
   expect(screen.queryByText(/^#\d+$/)).toBeNull()
   expect(screen.getByText('No opponent')).toBeTruthy()
+})
+
+function playing() {
+  const v = view()
+  const match = v.event.matches[0]
+  match.result = null
+  match.games = ['a']
+  match.scoreA = 1
+  v.event.players[1].status = 'ACTIVE'
+  return v
+}
+
+it('opens the live table from either card and removes the action when the result arrives', async () => {
+  const v = playing()
+  const { rerender } = render(<Directory tab="Players" v={v} />)
+  expect(screen.getAllByRole('button', { name: /View current match/ })).toHaveLength(2)
+  const second = screen.getByRole('button', { name: /View current match for Second/ })
+  expect(second.textContent).toContain('0–1')
+  expect(second.textContent).toContain('Table 1 vs First')
+  await userEvent.click(second)
+  expect(v.openMatch).toHaveBeenCalledWith('match')
+  const final = view()
+  rerender(<Directory tab="Players" v={final} />)
+  expect(screen.queryByText('View current match')).toBeNull()
+  expect(screen.getByText('Win')).toBeTruthy()
+  const paired = playing()
+  paired.event.rounds[1].status = 'READY'
+  rerender(<Directory tab="Players" v={paired} />)
+  expect(screen.queryByText('View current match')).toBeNull()
+})
+
+it('features the live opponent once on the profile with working match, player and round links', async () => {
+  const v = playing()
+  // jsdom does not implement the native dialog lifecycle.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+  const client = new QueryClient()
+  render(
+    <QueryClientProvider client={client}>
+      <Detail where={{ player: 'a' }} v={v} close={vi.fn()} />
+    </QueryClientProvider>,
+  )
+  await userEvent.click(screen.getByText('Second'))
+  await userEvent.click(screen.getByText('R2 · Table 1'))
+  await userEvent.click(screen.getByText('View current match'))
+  expect(v.openPlayer).toHaveBeenCalledWith('b')
+  expect(v.openRound).toHaveBeenCalledWith(2)
+  expect(v.openMatch).toHaveBeenCalledWith('match')
 })

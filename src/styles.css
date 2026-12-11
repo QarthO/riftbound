@@ -243,7 +243,8 @@ nav button,
   border-radius: 20px;
 }
 .liveTag i,
-.ongoing small i {
+.ongoing small i,
+.currentAction i {
   background: currentColor;
   display: inline-block;
   width: 6px;
@@ -931,6 +932,74 @@ main:has(.filterbar) {
   margin-left: auto;
   font-weight: 600;
   color: var(--gold);
+}
+.person .last,
+.person .currentAction {
+  height: 56px;
+}
+.currentAction,
+.currentAction strong,
+.currentMatch > div,
+.currentMatch > div button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.currentAction {
+  width: 100%;
+  padding: 8px 18px;
+  text-align: left;
+  color: var(--live);
+  background: #65dfb110;
+  border-top: 1px solid #65dfb12b;
+  font-size: 13px;
+}
+.currentAction:hover,
+.currentAction:focus-visible {
+  color: var(--live);
+  background: #65dfb11f;
+  outline-offset: -3px;
+}
+.currentAction > span {
+  flex: 1;
+  min-width: 0;
+}
+.currentAction strong {
+  font-weight: 620;
+}
+.currentAction small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #b5c7c3;
+}
+.currentAction b {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.currentMatch {
+  border: 1px solid #65dfb145;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 18px;
+}
+.currentMatch > div {
+  justify-content: space-between;
+  padding: 12px 14px;
+}
+.currentMatch > div button:first-child {
+  min-width: 0;
+}
+.currentMatch > div button:last-child {
+  flex: none;
+  font-size: 12px;
+  gap: 4px;
+}
+.currentMatch .currentAction {
+  padding: 12px 14px;
+  font-size: 14px;
 }
 body:has(dialog[open]) {
   overflow: hidden;

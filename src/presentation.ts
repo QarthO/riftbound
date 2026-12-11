@@ -71,6 +71,12 @@ export const stageName = (n: number) =>
           : 'Final'
 export const playerLabel = (p: Player) => p.name + (p.tag ? '#' + p.tag : '')
 export const isPlaying = (s?: string) => s === 'IN_PROGRESS'
+export function currentMatch(v: Info, p: Player) {
+  if (p.status !== 'ACTIVE' || v.event.status !== 'IN_PROGRESS') return
+  return v.history
+    .get(p.id)
+    ?.findLast((m) => m.b && !m.result && isPlaying(v.rounds.get(m.round)?.status))
+}
 export function titleFor(event: Tournament, where: LocationState) {
   const name = (id: string) => event.players.find((p) => p.id === id)?.name
   const m = event.matches.find((m) => m.id === where.match)

@@ -11,8 +11,8 @@ import {
 import { Filter } from './Filter'
 import { lookupLegend } from '../legend-data'
 import { legendName } from '../legends'
-import { progress, pct, record, table, type View } from '../presentation'
-import { Empty, Identity, includes, SearchBox, StarButton } from './shared'
+import { currentMatch, progress, pct, record, table, type View } from '../presentation'
+import { CurrentMatch, Empty, Identity, includes, SearchBox, StarButton } from './shared'
 import type { Standing } from '../model'
 const columns = [
   ['rank', 'Rank'],
@@ -245,6 +245,7 @@ export function Directory({
       ) : (
         <div className="grid">
           {list.slice(0, limit).map((p) => {
+            const live = currentMatch(v, p)
             const m = v.history.get(p.id)?.at(-1),
               s = results.get(p.id)
             const other = m?.b ? v.players.get(m.a === p.id ? m.b : m.a) : null
@@ -266,7 +267,9 @@ export function Directory({
                   <span>{s?.points ?? 0} pts</span>
                   {p.status !== 'ACTIVE' && <small>{p.status.toLowerCase()}</small>}
                 </button>
-                {m ? (
+                {live ? (
+                  <CurrentMatch v={v} p={p} m={live} compact />
+                ) : m ? (
                   <button className="last" onClick={() => v.openMatch(m.id)}>
                     <span>
                       R{m.round} · {table(m)} {other ? ' vs ' + other.name : ''}
@@ -280,9 +283,7 @@ export function Directory({
                             : (m.result === 'a') === (m.a === p.id)
                               ? 'Win'
                               : 'Loss'
-                        : v.rounds.get(m.round)?.status === 'IN_PROGRESS'
-                          ? 'Live'
-                          : 'Paired'}
+                        : 'Paired'}
                     </b>
                     <ChevronRight size={14} />
                   </button>
