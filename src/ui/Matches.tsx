@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, Clock3, Star, Trophy } from 'lucide-react'
 import { legendName, Portrait } from '../legends'
-import { isPlaying, stageName, table, type View } from '../presentation'
+import { Filter } from './Filter'
+import { progress, isPlaying, stageName, table, type View } from '../presentation'
 import type { Match, Player, Round } from '../model'
 import { Empty, includes, Leader, Result, SearchBox } from './shared'
 export function Clock({ round }: { round: Round }) {
@@ -77,6 +78,7 @@ export function MatchRow({ v, m }: { v: View; m: Match }) {
     </article>
   )
 }
+const filters = ['All', 'Live', 'Finished', 'Following']
 export function Matches({ v, round }: { v: View; round?: number }) {
   const [search, set] = useState('')
   const [filter, filterBy] = useState('All')
@@ -88,7 +90,7 @@ export function Matches({ v, round }: { v: View; round?: number }) {
     .sort(
       (a, b) => (a.table ?? 999) - (b.table ?? 999) || (a.slot ?? '').localeCompare(b.slot ?? ''),
     )
-  const count = all.filter((m) => m.result).length
+  const { reported, total } = progress(all)
   const live = isPlaying(current.status)
   const shown = all.filter((m) => {
     const label = table(m).toLowerCase()
@@ -111,39 +113,48 @@ export function Matches({ v, round }: { v: View; round?: number }) {
       <div className="matches">
         <div className="roundHead">
           <div className="roundTitle">
-            <label className="roundPick">
-              <h2>Round {current.number}</h2>
-              <ChevronDown size={21} />
-              <select
-                aria-label="Choose round"
-                value={current.number}
-                onChange={(e) => {
+            <h2>
+              <Filter
+                label="rounds"
+                className="roundPick"
+                value={String(current.number)}
+                onChange={(n) => {
                   filterBy('All')
-                  v.openRound(Number(e.target.value))
+                  if (Number(n) === v.latest?.number) v.navigate('Matches')
+                  else v.openRound(Number(n))
                 }}
-              >
-                {v.event.rounds.map((r) => (
-                  <option value={r.number} key={r.number}>
-                    Round {r.number} · {stageName(r.number)}
-                    {isPlaying(r.status) ? ' · Live' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={v.event.rounds.map((r) => ({
+                  value: String(r.number),
+                  label: 'Round ' + r.number,
+                  detail: stageName(r.number) + (isPlaying(r.status) ? ' · Live' : ''),
+                }))}
+              />
+            </h2>
             <span className="phase">{stageName(current.number)}</span>
             <Clock round={current} />
           </div>
           <div className="count">
-            <strong>{count}</strong> / {all.length} reported
+            <strong>{reported}</strong> / {total} reported
           </div>
         </div>
         <div className="progress">
-          <div style={{ width: (100 * count) / (all.length || 1) + '%' }} />
+          <div style={{ width: (100 * reported) / (total || 1) + '%' }} />
         </div>
         <div className="filterbar">
           <SearchBox value={search} set={set} label="Find a player, legend or table" />
+          <Filter
+            label="match status"
+            className="matchFilter"
+            value={filter}
+            onChange={filterBy}
+            active={filter !== 'All'}
+            options={filters.map((value) => ({
+              value,
+              label: value === 'All' ? 'All matches' : value,
+            }))}
+          />
           <div className="segment">
-            {['All', 'Live', 'Finished', 'Following'].map((f) => (
+            {filters.map((f) => (
               <button key={f} aria-pressed={filter === f} onClick={() => filterBy(f)}>
                 {f === 'Following' && <Star size={14} />} {f}
               </button>

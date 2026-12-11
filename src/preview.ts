@@ -1,5 +1,13 @@
 import type { Match, Player, Round, Snapshot } from './model'
-import { indexEvent, isPlaying, record, stageName, table, type LocationState } from './presentation'
+import {
+  progress,
+  indexEvent,
+  isPlaying,
+  record,
+  stageName,
+  table,
+  type LocationState,
+} from './presentation'
 import { legendTitle } from './legends'
 
 const tournament = 'Riftbound NA Regional Championships'
@@ -25,16 +33,6 @@ function playerMatch(m: Match, id: string, players: Map<string, Player>) {
   const scores = first ? [m.scoreA, m.scoreB] : [m.scoreB, m.scoreA]
   const summary = m.result ? outcome + ' ' + scores.join('–') + ' vs ' : 'vs '
   return prefix + '   ·   ' + summary + opponent.name
-}
-function progress(matches: Match[]) {
-  const tables = matches.filter((m) => m.b)
-  const reported = tables.filter((m) => m.result).length
-  return {
-    total: tables.length,
-    reported,
-    left: tables.length - reported,
-    byes: matches.length - tables.length,
-  }
 }
 export function revision({ event, stale }: Snapshot) {
   return '2-' + Date.parse(event.updatedAt).toString(36) + (stale ? '-cached' : '')

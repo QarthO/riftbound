@@ -8,6 +8,7 @@ import {
   Globe2,
   Radio,
 } from 'lucide-react'
+import { progress } from '../presentation'
 import type { Tournament } from '../model'
 import './schedule.css'
 
@@ -175,8 +176,7 @@ export function Schedule({ event, openRound }: ScheduleProps) {
             {current.rounds.map((number) => {
               const round = event.rounds.find((r) => r.number === number)
               const matches = event.matches.filter((m) => m.round === number)
-              const tables = matches.filter((m) => m.b !== null)
-              const reported = tables.filter((m) => m.result !== null).length
+              const { reported, total, byes } = progress(matches)
               const live = round?.status === 'IN_PROGRESS'
               const final = round?.status === 'FINALIZED' || round?.status === 'COMPLETED'
               const ready = matches.length > 0
@@ -199,12 +199,12 @@ export function Schedule({ event, openRound }: ScheduleProps) {
                     <span className="cal-node">{final && <Check size={12} strokeWidth={3} />}</span>
                     <span className="cal-label">
                       <strong>{knockout[number - 13] ?? `Round ${number}`}</strong>
-                      {!!tables.length && (
+                      {!!total && (
                         <small>
                           {live
-                            ? `${reported} of ${tables.length} reported`
-                            : `${tables.length} ${tables.length === 1 ? 'table' : 'tables'}`}
-                          {matches.length > tables.length && ' + bye'}
+                            ? `${reported} of ${total} reported`
+                            : `${total} ${total === 1 ? 'table' : 'tables'}`}
+                          {byes > 0 && ' + bye'}
                         </small>
                       )}
                     </span>

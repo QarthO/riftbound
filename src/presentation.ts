@@ -82,3 +82,19 @@ export function titleFor(event: Tournament, where: LocationState) {
     ' | Riftbound NA Regional Championships'
   )
 }
+export function progress(matches: Match[]) {
+  const tables = matches.filter((m) => m.b)
+  const reported = tables.filter((m) => m.result).length
+  return {
+    total: tables.length,
+    reported,
+    left: tables.length - reported,
+    byes: matches.length - tables.length,
+  }
+}
+export function normalizeSearch(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .trim()
+}

@@ -4,8 +4,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { scores } from '../data'
 import { revision } from '../preview'
 import type { Match, Player, Standing } from '../model'
-import { legendName, Portrait } from '../legends'
-import { isPlaying, playerLabel, record, type View } from '../presentation'
+import { legendName, legendTitle, Portrait } from '../legends'
+import { isPlaying, normalizeSearch, playerLabel, record, type View } from '../presentation'
 export function SearchBox({
   value,
   set,
@@ -118,10 +118,7 @@ export function Leader({ s, v }: { s: Standing; v: View }) {
 export function includes(p: Player | undefined, search: string) {
   return (
     p &&
-    [playerLabel(p), legendName(p.legend)]
-      .join(' ')
-      .toLowerCase()
-      .includes(search.trim().toLowerCase())
+    normalizeSearch(playerLabel(p) + ' ' + legendTitle(p.legend)).includes(normalizeSearch(search))
   )
 }
 export function Empty({ children }: { children: React.ReactNode }) {

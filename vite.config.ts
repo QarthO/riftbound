@@ -10,5 +10,5 @@ export default defineConfig({
     ignorePatterns: ['src/routeTree.gen.ts', 'src/legend-data.ts'],
   },
   lint: { ignorePatterns: ['src/routeTree.gen.ts', 'dist/**'] },
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.{ts,tsx}'] },
 })

@@ -2,6 +2,7 @@
 @import '@fontsource/barlow-condensed/latin-700.css';
 :root {
   color-scheme: dark;
+  scrollbar-gutter: stable;
   --bg: #101115;
   --panel: #191b21;
   --line: #303239;
@@ -56,8 +57,7 @@ a:hover,
 button:hover {
   color: var(--gold);
 }
-:focus-visible,
-.roundPick:focus-within {
+:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
@@ -343,20 +343,6 @@ footer div {
 .roundTitle {
   gap: 18px;
 }
-.roundPick {
-  position: relative;
-  gap: 7px;
-}
-.roundPick select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-}
-.roundPick:hover {
-  color: var(--gold);
-}
 .phase {
   color: var(--muted);
   border-left: 1px solid var(--line);
@@ -393,6 +379,7 @@ footer div {
   margin: 20px 0;
 }
 .search,
+.filterTrigger,
 select,
 .segment {
   border-radius: 8px;
@@ -702,9 +689,112 @@ select {
   padding: 0 14px;
   color: var(--text);
 }
-.directory .search {
-  margin-right: auto;
-  max-width: 480px;
+main:has(.filterbar) {
+  min-height: 100svh;
+}
+.filterTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  width: 150px;
+  flex: none;
+  color: var(--text);
+}
+.filterTrigger.legendFilter {
+  width: 180px;
+}
+.filterTrigger[data-active='true'],
+.filterTrigger[data-popup-open] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.filterTrigger span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shortLabel,
+.matchFilter {
+  display: none;
+}
+.roundPick {
+  width: auto;
+  height: auto;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+.roundPick svg {
+  width: 20px;
+  height: 20px;
+}
+.filterPosition {
+  z-index: 5;
+}
+.filterMenu {
+  width: min(268px, var(--available-width));
+  max-height: min(372px, var(--available-height));
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid #41444f;
+  box-shadow: 0 10px 30px #0008;
+  padding: 6px;
+}
+.filterMenu .search {
+  background: var(--bg);
+  flex: none;
+  margin-bottom: 4px;
+}
+.filterOptions {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 4px;
+}
+.filterOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  font-weight: 550;
+  font-size: 13px;
+  min-height: 40px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.filterOption small {
+  display: block;
+  font-weight: 420;
+}
+.filterOption[data-highlighted] {
+  background: #30333d;
+}
+.filterOption[data-selected] {
+  color: var(--gold);
+}
+.filterOption span + span {
+  margin-left: auto;
+}
+.noOptions:not(:empty) {
+  padding: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pending {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: 13px;
+  margin: -4px 0 10px;
+}
+.pending button {
+  flex: none;
+  color: var(--gold);
 }
 .explain {
   color: var(--muted);
@@ -715,6 +805,8 @@ select {
   overflow-x: auto;
 }
 .board table {
+  table-layout: fixed;
+  min-width: 800px;
   width: 100%;
   border-spacing: 0;
   white-space: nowrap;
@@ -733,23 +825,49 @@ select {
 .board td {
   border-top: 1px solid var(--line);
 }
+.rankCol {
+  width: 90px;
+}
+.recordCol {
+  width: 110px;
+}
+.pointsCol {
+  width: 80px;
+}
+.rateCol {
+  width: 106px;
+}
+.starCol {
+  width: 66px;
+}
+.board th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.board th[aria-sort='none'] svg {
+  color: #888e9a;
+}
+.board th[aria-sort='ascending'],
+.board th[aria-sort='descending'],
+.board .topRank {
+  color: var(--gold);
+}
 .board tr > *:nth-child(2) {
   text-align: left;
-  width: 42%;
 }
-.board td:first-child,
-.board th:first-child {
+.board td:nth-child(2) button {
+  width: 100%;
+}
+.board tr > *:first-child {
   text-align: center;
-  width: 60px;
-}
-.board tr:nth-child(-n + 8) td:first-child {
-  color: var(--gold);
 }
 .board td:nth-child(4) {
   font-weight: bold;
 }
-.board tr > *:last-child {
-  width: 50px;
+.board .empty {
+  position: sticky;
+  left: 0;
 }
 .board tbody tr {
   cursor: pointer;
@@ -975,17 +1093,7 @@ dialog::backdrop {
     grid-template-columns: 60px minmax(0, 1fr) 80px minmax(0, 1fr) 16px;
     padding: 0 12px;
   }
-  .matches .filterbar {
-    flex-wrap: wrap;
-  }
-  .matches .search {
-    flex-basis: 100%;
-  }
-  .segment {
-    width: 100%;
-  }
   .segment button {
-    flex: 1;
     padding: 0 8px;
   }
   .side {
@@ -1002,8 +1110,23 @@ dialog::backdrop {
     gap: 9px;
     padding-inline: 12px;
   }
-  .board tr > *:nth-child(2) {
-    width: auto;
+  .board table {
+    min-width: 704px;
+  }
+  .rankCol {
+    width: 76px;
+  }
+  .recordCol {
+    width: 88px;
+  }
+  .pointsCol {
+    width: 64px;
+  }
+  .rateCol {
+    width: 86px;
+  }
+  .starCol {
+    width: 54px;
   }
   .board td,
   .board th {
@@ -1044,15 +1167,14 @@ dialog::backdrop {
   .matchRow {
     grid-template-columns: 64px minmax(0, 1fr) 88px minmax(0, 1fr) 16px;
   }
-  .directory {
-    flex-wrap: wrap;
+  .filterTrigger {
+    width: 138px;
   }
-  .directory .search {
-    flex-basis: 100%;
-    max-width: none;
+  .filterTrigger.legendFilter {
+    width: 150px;
   }
-  .directory select {
-    flex: 1;
+  .roundPick {
+    width: auto;
   }
   .board tr > *:nth-child(2) {
     position: sticky;
@@ -1060,9 +1182,6 @@ dialog::backdrop {
     z-index: 1;
     background: var(--panel);
     border-right: 1px solid var(--line);
-  }
-  .board .identity {
-    max-width: 172px;
   }
   .board th:nth-child(2) {
     background: #202228;
@@ -1168,21 +1287,42 @@ dialog::backdrop {
   }
   .filterbar {
     margin: 15px 0;
-    gap: 10px;
+    gap: 6px;
+  }
+  .search {
+    padding: 0 8px;
+    gap: 5px;
   }
   .search input {
     font-size: 16px;
+    text-overflow: ellipsis;
   }
   .search input::placeholder {
     font-size: 13px;
   }
-  .segment button {
+  .filterbar .filterTrigger {
+    width: clamp(76px, 23vw, 128px);
+    gap: 2px;
     font-size: 12px;
-    padding: 0 6px;
-    gap: 4px;
+    padding: 0 7px;
   }
-  .segment button svg {
+  .filterbar .legendFilter {
+    width: clamp(84px, 26vw, 144px);
+  }
+  .filterbar .matchFilter {
+    display: flex;
+    width: 112px;
+  }
+  .segment,
+  .fullLabel {
     display: none;
+  }
+  .shortLabel {
+    display: block;
+  }
+  .pending,
+  .dirTitle span {
+    font-size: 12px;
   }
   .matchRow {
     grid-template-columns: 60px minmax(0, 1fr) 27px 14px;
@@ -1245,8 +1385,23 @@ dialog::backdrop {
   .rail {
     margin: 0;
   }
-  .directory select {
-    min-width: 0;
+  .board table {
+    min-width: 602px;
+  }
+  .rankCol {
+    width: 64px;
+  }
+  .recordCol {
+    width: 74px;
+  }
+  .pointsCol {
+    width: 56px;
+  }
+  .rateCol {
+    width: 72px;
+  }
+  .starCol {
+    width: 50px;
   }
   .board th,
   .board td {
@@ -1255,7 +1410,6 @@ dialog::backdrop {
   }
   .board .identity {
     gap: 7px;
-    max-width: 145px;
   }
   .board .identity img {
     width: 28px;
@@ -1326,9 +1480,7 @@ dialog::backdrop {
   .clock svg {
     display: none;
   }
-  .segment button {
-    padding-inline: 3px;
-  }
+
   .tools {
     gap: 0;
   }

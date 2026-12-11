@@ -112,14 +112,13 @@ export function App({
     ...stars,
     openPlayer: (id) => change({ ...where, share: undefined, match: undefined, player: id }),
     openMatch: (id) => change({ ...where, share: undefined, player: undefined, match: id }),
-    openRound: (round) =>
-      change(
-        {
-          round,
-          tab: tab === 'Standings' && !where.player && !where.match ? 'Standings' : 'Matches',
-        },
-        true,
-      ),
+    openRound: (round) => {
+      if (tab === 'Standings' && !where.player && !where.match) {
+        change({ tab, round: round === info.standings?.number ? undefined : round })
+      } else {
+        change({ tab: 'Matches', round }, true)
+      }
+    },
     navigate: (t) => change({ tab: t }, true),
   }
   const props = { event, openRound: v.openRound, openPlayer: v.openPlayer, openMatch: v.openMatch }

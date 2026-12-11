@@ -1,7 +1,17 @@
 import { useState } from 'react'
-import { ArrowRight, ChevronDown, ChevronRight, Star } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowDown,
+  ArrowUp,
+  ChevronsUpDown,
+  ChevronDown,
+  ChevronRight,
+  Star,
+} from 'lucide-react'
+import { Filter } from './Filter'
+import { lookupLegend } from '../legend-data'
 import { legendName } from '../legends'
-import { pct, record, table, type View } from '../presentation'
+import { progress, pct, record, table, type View } from '../presentation'
 import { Empty, Identity, includes, SearchBox, StarButton } from './shared'
 import type { Standing } from '../model'
 const columns = [
@@ -29,12 +39,14 @@ export function Directory({
   const [limit, more] = useState(60)
   const board = tab === 'Standings',
     saved = tab === 'Following'
-  const current = board && round ? v.rounds.get(round) : v.standings
+  const published = v.event.rounds.filter((r) => r.standings.length)
+  const current = (board && published.find((r) => r.number === round)) || v.standings
+  const pending = v.latest && v.latest.stage !== 3 && !v.latest.standings.length ? v.latest : null
+  const stats = progress(v.event.matches.filter((m) => m.round === pending?.number))
   const results = new Map(current?.standings.map((s) => [s.playerId, s]))
   const roster = v.event.players.filter((p) => !saved || v.saved.has(p.id))
-  const heroes = Array.from(
-    new Set(roster.filter((p) => p.legend).map((p) => legendName(p.legend))),
-  ).sort()
+  const heroes = new Map(roster.map((p) => [legendName(p.legend), p.legend]))
+  const statuses = new Set(roster.map((p) => p.status))
   const list = roster
     .filter(
       (p) =>
@@ -50,6 +62,7 @@ export function Directory({
       return (A[sort] - B[sort]) * (desc ? -1 : 1) || A.rank - B.rank
     })
   function heading(key: Sort, text: string) {
+    const Icon = key !== sort ? ChevronsUpDown : desc ? ArrowDown : ArrowUp
     return (
       <th aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : 'none'} key={key}>
         <button
@@ -58,13 +71,18 @@ export function Directory({
             reverse(key === sort ? !desc : key !== 'rank')
           }}
         >
-          {text} {key === sort && (desc ? '↓' : '↑')}
+          {text}
+          <Icon size={13} />
         </button>
       </th>
     )
   }
   function value(s: Standing, key: Sort) {
-    return <td key={key}>{key === 'rank' || key === 'points' ? s[key] : pct(s[key])}</td>
+    return (
+      <td key={key} className={key === 'rank' && s.rank <= 8 ? 'topRank' : undefined}>
+        {key === 'rank' || key === 'points' ? s[key] : pct(s[key])}
+      </td>
+    )
   }
   if (saved && !roster.length)
     return (
@@ -80,82 +98,111 @@ export function Directory({
         </button>
       </div>
     )
+  const empty = (
+    <Empty>
+      {board && !current ? (
+        'Standings will appear once the first round is final.'
+      ) : (
+        <button
+          onClick={() => {
+            choose('')
+            set('')
+            filter('')
+          }}
+        >
+          No players found. Clear filters
+        </button>
+      )}
+    </Empty>
+  )
   return (
     <section>
       <div className="dirTitle">
         <h2>
           {tab} <small>{list.length}</small>
         </h2>
-        {board && current ? (
-          <select
-            aria-label="Standings after round"
-            value={current.number}
-            onChange={(e) => v.openRound(Number(e.target.value))}
-          >
-            {v.event.rounds
-              .filter((r) => r.standings.length)
-              .map((r) => (
-                <option key={r.number} value={r.number}>
-                  After round {r.number}
-                </option>
-              ))}
-          </select>
-        ) : (
-          !board && <span>{roster.filter((p) => p.status === 'ACTIVE').length} active</span>
-        )}
+        {!board && <span>{roster.filter((p) => p.status === 'ACTIVE').length} active</span>}
+        {board && current && <span>Official through round {current.number}</span>}
       </div>
       <div className="filterbar directory">
         <SearchBox value={search} set={set} label="Search players, tags and legends" />
-        <select
+        <Filter
+          label="legends"
           value={champ}
-          aria-label="Filter by legend"
-          onChange={(e) => filter(e.target.value)}
-        >
-          <option value="">All legends</option>
-          {heroes.map((h) => (
-            <option key={h}>{h}</option>
-          ))}
-        </select>
-        {!board && (
-          <select
-            aria-label="Player status"
+          onChange={filter}
+          active={!!champ}
+          className="legendFilter"
+          options={[
+            { value: '', label: 'All legends', short: 'Legends' },
+            ...Array.from(heroes.keys())
+              .sort()
+              .map((label) => {
+                const legend = heroes.get(label) ?? undefined
+                return { value: label, label, legend, detail: lookupLegend(legend ?? null)?.title }
+              }),
+          ]}
+        />
+        {board ? (
+          current && (
+            <Filter
+              label="rounds"
+              value={String(current.number)}
+              onChange={(n) => v.openRound(Number(n))}
+              active={current !== v.standings}
+              options={published.map((r) => ({
+                value: String(r.number),
+                label: 'After round ' + r.number,
+                short: 'R' + r.number,
+                detail: r === v.standings ? 'Latest standings' : undefined,
+              }))}
+            />
+          )
+        ) : (
+          <Filter
+            label="player status"
             value={status}
-            onChange={(e) => choose(e.target.value)}
-          >
-            <option value="">All players</option>
-            {Array.from(new Set(roster.map((p) => p.status))).map((s) => (
-              <option key={s} value={s}>
-                {s[0] + s.slice(1).toLowerCase()}
-              </option>
-            ))}
-          </select>
+            onChange={choose}
+            active={!!status}
+            options={[
+              { value: '', label: 'All players', short: 'Status' },
+              ...Array.from(statuses)
+                .sort()
+                .map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() })),
+            ]}
+          />
         )}
       </div>
       {board && (
-        <p className="explain">
-          Official round results · OMW is opponents’ match win rate, GW is game win rate, and OGW is
-          opponents’ game win rate.
-        </p>
-      )}
-      {!list.length ? (
-        <Empty>
-          {board && !current ? (
-            'Standings will appear once the first round is final.'
-          ) : (
-            <button
-              onClick={() => {
-                choose('')
-                set('')
-                filter('')
-              }}
-            >
-              No players found. Clear filters
-            </button>
+        <>
+          {pending && (
+            <div className="pending" role="status">
+              <span>
+                Round {pending.number} standings pending
+                {stats.total > 0 &&
+                  ' · ' + stats.reported + ' of ' + stats.total + ' tables reported'}
+              </span>
+              <button onClick={() => v.navigate('Matches')}>
+                View scores <ArrowRight size={14} />
+              </button>
+            </div>
           )}
-        </Empty>
-      ) : board ? (
+          <p className="explain">
+            OMW is opponents’ match win rate, GW is game win rate, and OGW is opponents’ game win
+            rate.
+          </p>
+        </>
+      )}
+      {board ? (
         <div className="sheet board">
           <table>
+            <colgroup>
+              <col className="rankCol" />
+              <col />
+              <col className="recordCol" />
+              <col className="pointsCol" />
+              <col className="rateCol" span={3} />
+              <col className="starCol" />
+            </colgroup>
             <thead>
               <tr>
                 {heading('rank', 'Rank')}
@@ -191,7 +238,10 @@ export function Directory({
               })}
             </tbody>
           </table>
+          {!list.length && empty}
         </div>
+      ) : !list.length ? (
+        empty
       ) : (
         <div className="grid">
           {list.slice(0, limit).map((p) => {

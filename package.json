@@ -12,6 +12,7 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@fontsource-variable/inter": "latest",
     "@fontsource/barlow-condensed": "latest",
     "@napi-rs/canvas": "^1.2.1",
@@ -32,10 +33,14 @@
     "srvx": "^1.0.5"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^24",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "jsdom": "^31.2.0",
     "tsrs": "7.1.0-beta.tsrs8",
     "tsx": "^4.23.15",
     "typescript": "^6",
