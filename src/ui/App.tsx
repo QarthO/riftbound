@@ -113,7 +113,13 @@ export function App({
     openPlayer: (id) => change({ ...where, match: undefined, player: id }),
     openMatch: (id) => change({ ...where, player: undefined, match: id }),
     openRound: (round) =>
-      change({ round, tab: tab === 'Standings' ? 'Standings' : 'Matches' }, true),
+      change(
+        {
+          round,
+          tab: tab === 'Standings' && !where.player && !where.match ? 'Standings' : 'Matches',
+        },
+        true,
+      ),
     navigate: (t) => change({ tab: t }, true),
   }
   const props = { event, openRound: v.openRound, openPlayer: v.openPlayer, openMatch: v.openMatch }

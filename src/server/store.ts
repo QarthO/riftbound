@@ -291,8 +291,9 @@ async function optional<T>(name: string, run: () => Promise<T>): Promise<T | und
         timer = setTimeout(() => reject(new Error('timeout')), 4000)
       }),
     ])
-  } catch {
-    console.warn('[scores] ' + name + ' unavailable')
+  } catch (error) {
+    const code = error instanceof Error && 'code' in error ? String(error.code) : ''
+    console.warn('[scores] ' + name + ' unavailable', /^[A-Z0-9_]+$/.test(code) ? code : '')
   } finally {
     clearTimeout(timer)
   }
@@ -309,6 +310,15 @@ function createCache() {
   const mysql = process.env.MYSQL_URL
     ? createPool({
         uri: process.env.MYSQL_URL,
+        // Kiln's private database network uses the MySQL image's self-signed
+        // certificates. Require encryption for caching_sha2_password.
+        ssl: process.env.MYSQL_CA
+          ? { ca: process.env.MYSQL_CA, rejectUnauthorized: true }
+          : {
+              rejectUnauthorized: !/^database-[0-9a-f]{12}$/.test(
+                new URL(process.env.MYSQL_URL).hostname,
+              ),
+            },
         connectTimeout: 3000,
         connectionLimit: 2,
         queueLimit: 4,
