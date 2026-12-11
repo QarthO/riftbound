@@ -547,6 +547,20 @@ select,
   font-size: 14px;
   font-weight: 630;
 }
+.sideName {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.side:nth-child(3) .sideName {
+  flex-direction: row-reverse;
+}
+.matchRank {
+  flex: none;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
 .side strong svg {
   margin-right: 4px;
 }
@@ -1350,6 +1364,12 @@ dialog::backdrop {
   }
   .side:nth-child(5) {
     grid-row: 2;
+  }
+  .side:nth-child(3) .sideName {
+    flex-direction: row;
+  }
+  .matchRank {
+    font-size: 11px;
   }
   .side strong {
     font-size: 13px;

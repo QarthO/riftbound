@@ -31,14 +31,22 @@ export function Clock({ round }: { round: Round }) {
 }
 function Side({ p, v, winner }: { p?: Player; v: View; winner: boolean }) {
   if (!p) return <span className="side muted">No opponent</span>
+  const rank = v.board.get(p.id)?.rank
   return (
     <button className={'side' + (winner ? ' winner' : '')} onClick={() => v.openPlayer(p.id)}>
       <Portrait player={p} size={40} />
       <span>
-        <strong>
-          {v.saved.has(p.id) && <Star size={12} fill="var(--gold)" color="var(--gold)" />}
-          {p.name}
-        </strong>
+        <span className="sideName">
+          {rank != null && (
+            <span className="matchRank" title={`Rank #${rank} after round ${v.standings?.number}`}>
+              #{rank}
+            </span>
+          )}
+          <strong title={p.name}>
+            {v.saved.has(p.id) && <Star size={12} fill="var(--gold)" color="var(--gold)" />}
+            {p.name}
+          </strong>
+        </span>
         <small>{legendName(p.legend)}</small>
       </span>
     </button>

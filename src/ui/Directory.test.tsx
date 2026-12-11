@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { indexEvent, type View } from '../presentation'
 import { Directory } from './Directory'
+import { MatchRow } from './Matches'
 
 function view(): View {
   const standing = { points: 3, wins: 1, draws: 0, losses: 0, gw: 1, ogw: 0.33 }
@@ -132,4 +133,19 @@ it('advances to newly published standings and still lets viewers select a previo
   await user.type(await screen.findByLabelText('Search rounds'), '1')
   await user.keyboard('{Enter}')
   expect(v.openRound).toHaveBeenCalledWith(1)
+})
+
+it('labels both match opponents with published ranks and leaves an unranked bye alone', async () => {
+  const v = view()
+  const { rerender } = render(<MatchRow v={v} m={v.event.matches[0]} />)
+  const first = screen.getByTitle('Rank #1 after round 1')
+  expect(first.closest('button')?.textContent).toContain('First')
+  expect(screen.getByTitle('Rank #2 after round 1').closest('button')?.textContent).toContain(
+    'Second',
+  )
+  await userEvent.click(first)
+  expect(v.openPlayer).toHaveBeenCalledWith('a')
+  rerender(<MatchRow v={v} m={v.event.matches[1]} />)
+  expect(screen.queryByText(/^#\d+$/)).toBeNull()
+  expect(screen.getByText('No opponent')).toBeTruthy()
 })
