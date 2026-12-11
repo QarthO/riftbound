@@ -1,0 +1,325 @@
+.rb-cut {
+  --cut-gap: clamp(30px, 4vw, 60px);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.rb-cut :is(h2, h3, p) {
+  margin: 0;
+}
+.rb-cut button {
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: none;
+  font: inherit;
+}
+.rb-cut button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.cut-header,
+.cut-preview,
+.cut-preview label,
+.cut-column h3 button,
+.cut-player,
+.cut-side,
+.cut-match,
+.cut-match span,
+.cut-cup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cut-header,
+.cut-preview,
+.cut-match,
+.cut-side {
+  justify-content: space-between;
+}
+.cut-header {
+  margin-bottom: 16px;
+}
+.cut-header h2 {
+  font: 700 32px/1.1 var(--display);
+}
+.cut-header > span,
+.rb-cut p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.cut-preview {
+  padding: 13px 16px;
+  background: var(--panel);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.cut-preview strong {
+  color: var(--gold);
+}
+.cut-preview label {
+  white-space: nowrap;
+  font-size: 13px;
+  cursor: pointer;
+}
+.cut-preview input {
+  margin: 0;
+  accent-color: var(--gold);
+  width: 16px;
+  height: 16px;
+}
+.cut-stages {
+  display: none;
+}
+.cut-tree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cut-gap);
+  margin: 24px 0 0;
+}
+.cut-column h3 {
+  font: 700 22px/1.2 var(--display);
+  height: 30px;
+}
+.cut-column h3 button:hover {
+  color: var(--gold);
+}
+.cut-slots {
+  height: 640px;
+  display: flex;
+  flex-direction: column;
+}
+.cut-cell {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  position: relative;
+}
+.cut-cell::before,
+.cut-cell::after {
+  pointer-events: none;
+  content: '';
+  position: absolute;
+  width: calc(var(--cut-gap) / 2);
+  border: 0 solid #474b55;
+}
+.cut-column:not(:first-child) .cut-cell::before {
+  top: 50%;
+  right: 100%;
+  border-top-width: 1px;
+}
+.cut-column:not(:last-child) .cut-cell::after {
+  left: 100%;
+  height: 50%;
+  border-right-width: 1px;
+}
+.cut-column:not(:last-child) .cut-cell:nth-child(odd)::after {
+  top: 50%;
+  border-top-width: 1px;
+  border-top-right-radius: 5px;
+}
+.cut-column:not(:last-child) .cut-cell:nth-child(even)::after {
+  bottom: 50%;
+  border-bottom-width: 1px;
+  border-bottom-right-radius: 5px;
+}
+.cut-pair {
+  position: relative;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.cut-pair[data-live='true'] {
+  border-color: var(--live);
+}
+.cut-column:last-child .cut-pair {
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
+}
+.cut-cup {
+  position: absolute;
+  bottom: calc(100% + 20px);
+  width: 100%;
+  justify-content: center;
+  gap: 18px;
+  color: var(--gold);
+}
+.cut-cup::before,
+.cut-cup::after {
+  content: '';
+  width: 20%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold));
+}
+.cut-cup::after {
+  transform: rotate(180deg);
+}
+.cut-name,
+.rb-cut .cut-match {
+  padding: 0 12px;
+  width: 100%;
+  height: 31px;
+  line-height: 31px;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  border-radius: 9px 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cut-match::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  border-radius: 10px;
+  z-index: 1;
+}
+.cut-match:hover,
+.cut-match:focus-visible {
+  color: var(--text);
+}
+.cut-match:is(:focus-visible, :hover)::after {
+  outline: 1px solid var(--gold);
+}
+.cut-pair[data-live='true'] .cut-match span:last-child {
+  color: var(--live);
+}
+.cut-side,
+.cut-empty {
+  height: 51px;
+  border-top: 1px solid var(--line);
+}
+.cut-side {
+  gap: 4px;
+}
+.cut-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  padding-inline: 14px;
+}
+.cut-empty::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px dashed #525660;
+}
+.rb-cut .cut-player {
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 12px;
+  position: relative;
+  z-index: 2;
+}
+.cut-player:hover strong {
+  color: var(--gold);
+}
+.cut-rank,
+.cut-identity > span,
+.cut-record {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cut-rank {
+  min-width: 20px;
+}
+.cut-identity {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.cut-identity strong,
+.cut-identity > span,
+.cut-champion strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cut-identity strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cut-record,
+.cut-score {
+  white-space: nowrap;
+  padding: 0 12px;
+}
+.cut-score {
+  font: 700 22px/1 var(--display);
+  color: var(--muted);
+}
+.cut-side[data-won='true'] :is(.cut-score, strong) {
+  color: var(--gold);
+}
+.rb-cut .cut-champion {
+  position: absolute;
+  top: calc(100% + 20px);
+  display: grid;
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cut-champion strong {
+  font: 700 28px/1.3 var(--display);
+  color: var(--gold);
+}
+.cut-champion:hover strong {
+  text-decoration: underline;
+}
+@media (max-width: 880px) {
+  .cut-column[data-selected='false'],
+  .cut-cell::before,
+  .cut-cell::after {
+    display: none;
+  }
+  .cut-tree {
+    display: block;
+    max-width: 560px;
+    margin: 10px auto 0;
+  }
+  .cut-stages {
+    margin: 20px auto 0;
+    display: grid;
+    grid-template-columns: 1.3fr 1.15fr 0.75fr;
+    max-width: 560px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cut-stages button {
+    font-size: 14px;
+    padding: 12px 0;
+    text-align: center;
+    color: var(--muted);
+  }
+  .cut-stages [aria-pressed='true'] {
+    color: var(--gold);
+    box-shadow: inset 0 -2px var(--gold);
+  }
+  .cut-slots {
+    height: auto;
+    gap: 12px;
+  }
+  .cut-column h3 {
+    display: none;
+  }
+  .cut-column:last-child .cut-cell {
+    margin-top: 75px;
+  }
+  .rb-cut .cut-champion {
+    position: static;
+    padding: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .cut-preview {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .cut-header > span,
+  .rb-cut p {
+    font-size: 13px;
+  }
+}

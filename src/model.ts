@@ -1,0 +1,50 @@
+export type Player = {
+  id: string
+  name: string
+  tag: string
+  legend: string | null // card code e.g. rad-149
+  status: string // ACTIVE, DROPPED etc
+}
+export type Standing = {
+  playerId: string
+  rank: number
+  points: number
+  wins: number
+  losses: number
+  draws: number
+  omw: number
+  gw: number
+  ogw: number
+}
+export type Match = {
+  id: string
+  round: number // global 1-15
+  table: number | null
+  a: string // player id
+  b: string | null // null = bye
+  scoreA: number
+  scoreB: number
+  games: ('a' | 'b' | 'draw')[]
+  result: 'a' | 'b' | 'draw' | 'bye' | null
+  slot?: string // structural ID for bracket
+}
+export type Round = {
+  number: number
+  stage: 1 | 2 | 3
+  status: string // FINALIZED, READY, IN_PROGRESS etc
+  startedAt: string | null
+  duration: number // minutes
+  standings: Standing[]
+}
+export type Tournament = {
+  updatedAt: string // Riot timestamp
+  status: string
+  players: Player[]
+  matches: Match[]
+  rounds: Round[] // published rounds only
+}
+export type Snapshot = {
+  event: Tournament
+  checkedAt: string // last successful upstream check ISO
+  stale: boolean
+}

@@ -1,0 +1,9 @@
+allowBuilds:
+  esbuild: true
+  sharp: true
+overrides:
+  vite: npm:@voidzero-dev/vite-plus-core@1.0.0
+  vitest: 5.0.1
+peerDependencyRules:
+  allowAny:
+    - vite

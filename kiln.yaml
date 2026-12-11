@@ -1,0 +1,22 @@
+format: kiln.file/v1
+build: { type: dockerfile, path: Dockerfile }
+healthcheck:
+  {
+    command: 'node -e "fetch(''http://127.0.0.1:3000/api/health'').then(r=>process.exit(r.ok?0:1))"',
+  }
+routes:
+  - { hostname: riftbound.qdev.gg, targetPort: 3000, primary: true, proxied: true }
+databases:
+  main:
+    brick: mysql
+    inputs: { version: '8.4' }
+    databaseName: riftbound
+    username: riftbound
+  cache:
+    brick: redis
+    inputs: { version: '8' }
+connect:
+  main:
+    MYSQL_URL: '{{ connection }}'
+  cache:
+    REDIS_URL: '{{ connection }}'

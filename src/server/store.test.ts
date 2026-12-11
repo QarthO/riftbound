@@ -1,0 +1,184 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { parseEvent, readSnapshot, refreshSnapshot } from './store'
+
+const players = Array.from({ length: 365 }, (_, i) => ({
+  esportsTeamId: String(i),
+  status: 'ACTIVE',
+  player: {
+    id: 'p' + i,
+    displayName: 'Player ' + i,
+    tagLine: 'NA',
+    tournamentConfig: { deck: { legend: 'rad-149' } },
+  },
+}))
+const pairs = Array.from({ length: 182 }, (_, i) => ({
+  esportsMatchId: 'match' + i,
+  tableNumber: i + 1,
+  teams: players.slice(2 * i, 2 * i + 2),
+  teamOutcomes: null,
+  games: [],
+}))
+const win = [
+  { esportsTeamId: '1', outcome: 'LOSS' },
+  { esportsTeamId: '0', outcome: 'WIN' },
+]
+const draw = win.map((t) => ({ ...t, outcome: 'TIE' }))
+const swiss = {
+  roundNumber: 1,
+  startedAt: '2026-12-11T19:13:25Z',
+  roundDuration: 60,
+  status: 'FINALIZED',
+  matches: [
+    {
+      ...pairs[0],
+      status: 'IN_PROGRESS',
+      teamOutcomes: win,
+      games: [
+        { number: 2, teamOutcomes: draw },
+        { number: 1, teamOutcomes: win },
+        { number: 3, teamOutcomes: win },
+      ],
+    },
+    ...pairs.slice(1),
+    {
+      esportsMatchId: 'bye-364',
+      teams: [players[364], { esportsTeamId: 'bye-opponent-364' }],
+      teamOutcomes: null,
+      games: [{ number: 1, teamOutcomes: ['$62:ref:0', '$62:ref:1'] }],
+    },
+  ],
+  endOfRoundStandings: [
+    {
+      esportsTeamId: '0',
+      rank: 1,
+      matchPoints: 3,
+      matchWins: 1,
+      matchLosses: 0,
+      matchDraws: 0,
+      gameWinPercentage: '1',
+      opponentGameWinPercentage: '0.33',
+      opponentMatchWinPercentage: '0.33',
+    },
+  ],
+}
+const fixture = {
+  __typename: 'CompeteTournament',
+  id: '117670866933751199',
+  status: 'IN_PROGRESS',
+  updatedAt: '2026-12-11T20:42:00.175734Z',
+  tournamentParticipants: players,
+  stages: [
+    {
+      sections: [
+        {
+          type: 'SWISS',
+          rounds: [
+            swiss,
+            {
+              ...swiss,
+              roundNumber: 7,
+              status: 'IN_PROGRESS',
+              matches: [{ ...pairs[1], esportsMatchId: 'day2' }],
+            },
+          ],
+        },
+        {
+          type: 'SINGLE_ELIM',
+          rounds: [
+            {
+              ...swiss,
+              roundNumber: 1,
+              startedAt: null,
+              roundDuration: null,
+              matches: [
+                { ...pairs[0], esportsMatchId: 'quarterfinal', structuralId: 'r1_m1' },
+                { ...pairs[1], teams: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
+function page(data: unknown = fixture) {
+  const line = '62:' + JSON.stringify([['$', { tournament: data }]]) + '\n'
+  return [line.slice(0, 89), line.slice(89)]
+    .map((chunk) => '<script>self.__next_f.push(' + JSON.stringify([1, chunk]) + ')</script>')
+    .join('')
+}
+
+test('resolves team IDs, game order, byes, day two and the knockout bracket', () => {
+  const event = parseEvent(page())
+  expect(event.rounds.map((r) => [r.number, r.stage])).toEqual([
+    [1, 1],
+    [7, 2],
+    [13, 3],
+  ])
+  expect(event.matches[0]).toMatchObject({
+    a: 'p0',
+    b: 'p1',
+    games: ['a', 'draw', 'a'],
+    scoreA: 2,
+    scoreB: 0,
+    result: 'a',
+  })
+  expect(event.matches[182]).toMatchObject({ a: 'p364', b: null, result: 'bye', table: null })
+  expect(event.rounds[0]?.standings[0]).toMatchObject({ playerId: 'p0', omw: 0.33, points: 3 })
+  expect(event.matches.at(-1)).toMatchObject({ slot: 'r1_m1', round: 13, result: null })
+  expect(event.matches).toHaveLength(185)
+})
+test('rejects an interstitial, another event, or a partial roster', () => {
+  expect(() => parseEvent('maintenance')).toThrow()
+  expect(() => parseEvent(page({ ...fixture, id: 'other' }))).toThrow()
+  expect(() => parseEvent(page({ ...fixture, tournamentParticipants: [] }))).toThrow()
+})
+
+afterEach(() => {
+  vi.clearAllTimers()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+test('coalesces concurrent reads, keeps the saved result through failure and respects Retry-After', async () => {
+  vi.stubEnv('MYSQL_URL', '')
+  vi.stubEnv('REDIS_URL', '')
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.spyOn(console, 'info').mockImplementation(() => {})
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(page()))
+    .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '600' } }))
+    .mockResolvedValueOnce(new Response(page({ ...fixture, updatedAt: '2026-12-11T20:43:00Z' })))
+    .mockResolvedValueOnce(new Response(page(fixture)))
+    .mockResolvedValueOnce(
+      new Response(page({ ...fixture, status: 'COMPLETED', updatedAt: '2026-12-11T20:44:00Z' })),
+    )
+  vi.stubGlobal('fetch', get)
+  const [first] = await Promise.all([readSnapshot(), readSnapshot(), refreshSnapshot()])
+  expect(first.stale).toBe(false)
+  await refreshSnapshot()
+  expect(get).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(60_000)
+  const fallback = await refreshSnapshot()
+  expect(fallback.stale).toBe(true)
+  expect(fallback.event).toBe(first.event)
+  await vi.advanceTimersByTimeAsync(599_999)
+  await refreshSnapshot()
+  expect(get).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(1)
+  const fresh = await refreshSnapshot()
+  expect(fresh.stale).toBe(false)
+  expect(fresh.event.updatedAt).toBe('2026-12-11T20:43:00Z')
+  expect(get).toHaveBeenCalledTimes(3)
+  await vi.advanceTimersByTimeAsync(60_000)
+  const regressed = await refreshSnapshot()
+  expect(regressed.event).toBe(fresh.event)
+  expect(regressed.stale).toBe(true)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect((await refreshSnapshot()).event.status).toBe('COMPLETED')
+  await vi.advanceTimersByTimeAsync(59 * 60_000)
+  expect(get).toHaveBeenCalledTimes(5)
+})

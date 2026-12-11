@@ -1,0 +1,122 @@
+import { Check, ChevronRight, Link2, Search, Star, X } from 'lucide-react'
+import { useState } from 'react'
+import type { Match, Player, Standing } from '../model'
+import { legendName, Portrait } from '../legends'
+import { isPlaying, playerLabel, record, type View } from '../presentation'
+export function SearchBox({
+  value,
+  set,
+  label,
+}: {
+  value: string
+  set: (s: string) => void
+  label: string
+}) {
+  return (
+    <label className="search">
+      <Search size={17} />
+      <input
+        type="text"
+        value={value}
+        placeholder={label}
+        aria-label={label}
+        onChange={(e) => set(e.target.value)}
+      />
+      {value && (
+        <button aria-label="Clear search" onClick={() => set('')}>
+          <X size={16} />
+        </button>
+      )}
+    </label>
+  )
+}
+export function StarButton({ p, v }: { p: Player; v: View }) {
+  const saved = v.saved.has(p.id)
+  const label = (saved ? 'Unfollow ' : 'Follow ') + p.name
+  return (
+    <button
+      type="button"
+      className={'icon star' + (saved ? ' saved' : '')}
+      aria-label={label}
+      title={label}
+      aria-pressed={saved}
+      onClick={() => v.toggle(p.id)}
+    >
+      <Star size={17} fill={saved ? 'currentColor' : 'none'} />
+    </button>
+  )
+}
+export function Identity({ p, detail, size = 38 }: { p: Player; detail?: string; size?: number }) {
+  return (
+    <span className="identity" title={playerLabel(p)}>
+      <Portrait player={p} size={size} />
+      <span>
+        <strong>{p.name}</strong>
+        <small>{detail ?? legendName(p.legend)}</small>
+      </span>
+    </span>
+  )
+}
+export function Share() {
+  const [copied, set] = useState(false)
+  return (
+    <button
+      className="icon"
+      aria-label={copied ? 'Link copied' : 'Copy link'}
+      title={copied ? 'Copied' : 'Copy link'}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(location.href)
+          set(true)
+          setTimeout(() => set(false), 2000)
+        } catch {
+          window.prompt('Copy link', location.href)
+        }
+      }}
+    >
+      {copied ? <Check color="var(--live)" size={18} /> : <Link2 size={18} />}
+    </button>
+  )
+}
+export function Result({ m, v }: { m: Match; v: View }) {
+  const ready = !m.result && !isPlaying(v.rounds.get(m.round)?.status)
+  return (
+    <span className="result">
+      {m.b ? (
+        <>
+          <b>{ready ? '–' : m.scoreA}</b>
+          <span>:</span>
+          <b>{ready ? '–' : m.scoreB}</b>
+        </>
+      ) : (
+        <b>Bye</b>
+      )}
+    </span>
+  )
+}
+export function Leader({ s, v }: { s: Standing; v: View }) {
+  const p = v.players.get(s.playerId)
+  return p ? (
+    <button className="leader" onClick={() => v.openPlayer(p.id)}>
+      <span className="rank">{s.rank}</span>
+      <Identity p={p} size={32} detail={record(s)} />
+      <b>
+        {s.points}
+        <small> pts</small>
+      </b>
+      <ChevronRight size={14} />
+    </button>
+  ) : null
+}
+export function includes(p: Player | undefined, search: string) {
+  return (
+    p &&
+    [playerLabel(p), legendName(p.legend)]
+      .join(' ')
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
+  )
+}
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="empty">{children}</div>
+}
