@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarDays,
   ExternalLink,
@@ -21,6 +21,8 @@ import { Matches } from './Matches'
 import { Directory } from './Directory'
 import { Detail } from './Detail'
 import { Schedule } from './Schedule'
+import { PrizeRace } from './PrizeRace'
+import type { Forecast } from '../prizes'
 import { Bracket } from './Bracket'
 const navIcons = {
   Matches: Swords,
@@ -121,7 +123,32 @@ export function App({
   const stars = useStars()
   const info = useMemo(() => indexEvent(event), [event])
   const tab = activePage(where)
+  const odds = useQuery({
+    queryKey: [
+      'forecast',
+      event.updatedAt,
+      event.matches.length,
+      event.matches.filter((m) => m.result).length,
+      info.standings?.number,
+    ],
+    enabled:
+      typeof window !== 'undefined' &&
+      info.dayTwo.size > 0 &&
+      (tab === 'Standings' || !!where.player),
+    queryFn: async ({ signal }) => {
+      const response = await fetch('/api/forecast', { signal })
+      if (!response.ok) throw Error('Forecast unavailable')
+      const result: { updatedAt: string; forecast: Forecast | null } = await response.json()
+      if (result.updatedAt !== event.updatedAt) throw Error('Waiting for latest scores')
+      return result.forecast
+    },
+    refetchInterval: 75000,
+  })
   const v: View = {
+    forecast: odds.data,
+    forecastFailed: odds.isError,
+    openPrizes: (prizes) =>
+      change({ tab: 'Standings', prizes }, !!where.player || tab !== 'Standings'),
     ...info,
     ...stars,
     compare: (legend, vs) =>
@@ -230,7 +257,9 @@ export function App({
             . We’ll retry automatically.
           </div>
         )}
-        {tab === 'Matches' ? (
+        {tab === 'Standings' && where.prizes ? (
+          <PrizeRace v={v} page={where.prizes} />
+        ) : tab === 'Matches' ? (
           <Matches v={v} round={where.round} />
         ) : tab === 'Legends' ? (
           <Legends v={v} where={where} />

@@ -14,6 +14,7 @@ import {
   type LocationState,
 } from '../presentation'
 import { CurrentMatch, Empty, Opponent, RankChange, Result, Share, StarButton } from './shared'
+import { PlayerPrizes } from './PrizeRace'
 import { MatchOdds } from './LegendOdds'
 import { Clock } from './Matches'
 
@@ -108,6 +109,7 @@ function Profile({ p, v }: { p: Player; v: View }) {
         </>
       )}
       {live && <CurrentMatch v={v} p={p} m={live} />}
+      <PlayerPrizes v={v} p={p} />
       {(!live || schedule.length > 0) && <h3>Match schedule</h3>}
       {waiting && stillIn && (
         <div className="waiting">Round {next.round + 1} · Awaiting pairings</div>

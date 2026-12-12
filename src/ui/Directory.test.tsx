@@ -6,6 +6,7 @@ import { indexEvent, type View } from '../presentation'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Detail } from './Detail'
 import { Directory } from './Directory'
+import { PrizeRace } from './PrizeRace'
 import { MatchRow } from './Matches'
 import { Legends } from './Legends'
 
@@ -558,4 +559,43 @@ it('opens the directory search focused and clears it on close', async () => {
   expect(screen.getAllByRole('row')).toHaveLength(2)
   await user.click(screen.getByRole('button', { name: 'Close search' }))
   expect(screen.getAllByRole('row')).toHaveLength(3)
+})
+
+it('sorts prize odds, links to the right player and groups only eligible Legends', async () => {
+  const user = userEvent.setup()
+  const v = view()
+  const odds = {
+    rank: 1,
+    top8: 0.1,
+    top58: 0.6,
+    cash: 0.8,
+    minimum: 0,
+    worst: 109,
+    best: null,
+    legendRank: null,
+    field: 0,
+  }
+  v.forecast = {
+    round: 6,
+    live: null,
+    trials: 5000,
+    reset: false,
+    players: {
+      a: odds,
+      b: { ...odds, rank: 2, top8: 0.3, best: 1, legendRank: 1, field: 1 },
+    },
+  }
+  const { rerender } = render(<PrizeRace v={v} page="odds" />)
+  await user.click(screen.getByRole('button', { name: 'Top 8' }))
+  expect(screen.getAllByRole('row')[1].textContent).toContain('Second')
+  await user.type(screen.getByLabelText('Search Day 2 players and legends'), 'Riven')
+  expect(screen.queryByText('First')).toBeNull()
+  await user.click(screen.getByText('Second'))
+  expect(v.openPlayer).toHaveBeenCalledWith('b')
+  rerender(<PrizeRace v={v} page="best" />)
+  expect(screen.getByText('Riven')).toBeTruthy()
+  expect(screen.getByText('100%')).toBeTruthy()
+  expect(screen.queryByText('First')).toBeNull()
+  rerender(<PrizeRace v={v} page="rewards" />)
+  expect(screen.getByText('$10,000')).toBeTruthy()
 })

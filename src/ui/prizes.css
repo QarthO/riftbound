@@ -1,0 +1,416 @@
+.cutSummary .prizeLink,
+.prizeLink,
+.raceLink,
+.raceHeading a,
+.raceHeading,
+.raceTabs,
+.raceSearch,
+.raceSearch button,
+.bestGrid header,
+.bestGrid button,
+.bestLink,
+.bestLink strong,
+.raceRewards .sheet div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.prizeLink,
+.cutSummary .prizeLink,
+.raceLink {
+  color: var(--gold);
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.prizeLink,
+.cutSummary .prizeLink {
+  background: #f7c8650a;
+  border: 1px solid #f7c86550;
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+.prizeLink:hover,
+.cutSummary .prizeLink:hover {
+  background: #f7c8651c;
+}
+.prizeOnly {
+  margin-bottom: 12px;
+}
+.raceHeading,
+.raceRewards .sheet div,
+.bestLink {
+  justify-content: space-between;
+}
+.raceHeading {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.raceHeading a {
+  color: var(--muted);
+  font-size: 13px;
+}
+.raceTabs,
+.raceSearch > button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  padding: 3px;
+}
+.raceTabs button {
+  border-radius: 6px;
+  min-height: 34px;
+  font-weight: 550;
+  font-size: 13px;
+  padding: 4px 14px;
+}
+.raceTabs [aria-pressed='true'],
+.raceSearch [aria-pressed='true'] {
+  background: #f7c86514;
+  color: var(--gold);
+}
+.raceSearch {
+  margin-top: 14px;
+  max-width: 520px;
+}
+.raceSearch > button {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+}
+.raceMethod,
+.raceNote,
+.raceKey,
+.raceRewards p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.raceMethod {
+  max-width: 80ch;
+}
+.raceMethod summary {
+  cursor: pointer;
+}
+.raceMethod summary:hover,
+.raceHeading a:hover {
+  color: var(--gold);
+}
+.raceMethod p,
+.raceNote,
+.raceKey {
+  margin: 10px 0;
+}
+.raceKey {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.sheet.raceTable {
+  overflow: clip;
+}
+.raceTable table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: right;
+}
+.raceTable th,
+.raceTable td {
+  width: 15%;
+  padding: 11px 16px;
+}
+.raceTable tr > :first-child {
+  text-align: left;
+  width: 40%;
+}
+.raceTable thead {
+  position: sticky;
+  top: var(--bar-height, 0px);
+  background: #202228;
+  z-index: 3;
+}
+.raceTable th {
+  color: var(--muted);
+  padding-block: 0;
+  font-size: 13px;
+}
+.raceTable th button {
+  min-height: 44px;
+  font-weight: 600;
+}
+.raceTable th:not([aria-sort='none']) {
+  color: var(--gold);
+}
+.raceTable td,
+.bestGrid button,
+.raceRewards .sheet div {
+  border-top: 1px solid var(--line);
+}
+.raceTable tbody tr {
+  cursor: pointer;
+}
+.raceTable tbody tr:hover,
+.bestGrid button:hover {
+  background: var(--hover);
+}
+.raceTable td button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+}
+.raceTable td button > span:first-child,
+.bestGrid button span {
+  color: var(--muted);
+  min-width: 34px;
+  font-size: 12px;
+}
+.raceTable b,
+.bestGrid b {
+  overflow-wrap: anywhere;
+  font-weight: 610;
+}
+.raceTable small,
+.bestGrid small,
+.bestGrid header > span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.raceTable small span {
+  display: none;
+}
+.raceTable td > div {
+  height: 3px;
+  max-width: 100px;
+  margin: 5px 0 0 auto;
+  background: #363945;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.raceTable i {
+  display: block;
+  background: var(--live);
+  height: 100%;
+}
+.raceTable td:nth-child(2) i {
+  background: var(--gold);
+}
+.raceTable td:nth-child(3) i {
+  background: #96c4ff;
+}
+.raceTable td strong {
+  font-weight: 550;
+}
+.bestGrid,
+.raceRewards {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  margin-top: 16px;
+}
+.bestGrid header {
+  padding: 14px;
+  gap: 12px;
+}
+.bestGrid header > span {
+  margin-left: auto;
+}
+.bestGrid h3,
+.raceRewards h3 {
+  font-size: 23px;
+}
+.bestGrid button {
+  width: 100%;
+  min-height: 45px;
+  padding: 8px 13px;
+  font-size: 13px;
+  text-align: left;
+}
+.bestGrid button strong {
+  margin-left: auto;
+}
+.bestGrid button:first-of-type strong,
+.bestGrid button:first-of-type span,
+.raceRewards .sheet strong {
+  color: var(--gold);
+}
+.bestGrid button svg {
+  flex: none;
+  color: var(--muted);
+}
+.raceRewards {
+  gap: 24px;
+}
+.raceRewards p {
+  margin: 6px 0 18px;
+}
+.raceRewards .sheet :is(h3, div) {
+  padding: 13px 18px;
+}
+.profileRace {
+  margin: 12px 0;
+  padding: 12px;
+  background: #111318;
+  border-radius: 10px;
+}
+.profileRace .raceLink {
+  width: 100%;
+  text-align: left;
+}
+.profileRace .raceLink svg:last-child {
+  margin-left: auto;
+}
+.profileTargets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 12px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.profileTargets strong {
+  display: block;
+  font-size: 16px;
+  color: var(--text);
+  font-weight: 620;
+}
+.profileTargets div:last-child {
+  text-align: right;
+}
+.bestLink {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 13px;
+  text-align: left;
+}
+.bestLink b {
+  font-weight: 450;
+  color: var(--muted);
+  margin-left: 5px;
+}
+.bestLink strong {
+  color: var(--gold);
+}
+.profileRace :is(.raceNote, .raceMethod) {
+  font-size: 12px;
+}
+@media (max-width: 870px) {
+  .cutSummary .cutText {
+    display: none;
+  }
+  .pending .shortLabel {
+    font-size: 11px;
+  }
+  .pending:has(.prizeLink) {
+    gap: 4px;
+  }
+  .raceTable :is(td, th) {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 640px) {
+  .cutSummary .prizeLink,
+  .pending .prizeLink {
+    gap: 4px;
+    font-size: 12px;
+    padding: 6px 7px;
+  }
+  .raceTabs {
+    width: 100%;
+    gap: 2px;
+  }
+  .raceTabs button {
+    flex: 1;
+    padding-inline: 0;
+  }
+  .raceTable {
+    margin-inline: -8px;
+  }
+  .raceTable tr > :last-child {
+    display: none;
+  }
+  .raceTable tr > :first-child {
+    width: 44%;
+    padding-left: 8px;
+  }
+  .raceTable :is(td, th) {
+    width: 18.666%;
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .raceTable tr > :nth-child(4) {
+    padding-right: 8px;
+  }
+  .raceTable td button {
+    gap: 5px;
+  }
+  .raceTable td button > span:first-child {
+    min-width: 0;
+    font-size: 10px;
+  }
+  .raceTable small {
+    font-size: 10px;
+  }
+  .raceTable small span {
+    display: inline;
+  }
+  .raceTable td img {
+    display: none !important;
+  }
+  .raceTable th button {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .raceKey {
+    font-size: 11px;
+    gap: 2px;
+    justify-content: space-between;
+  }
+  .raceSearch input {
+    font-size: 16px;
+  }
+  .raceSearch input::placeholder {
+    font-size: 13px;
+  }
+  .profileTargets {
+    font-size: 11px;
+  }
+  .profileTargets strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .cutSummary,
+  .pending:has(.prizeLink) {
+    margin-inline: -6px;
+  }
+  .cutSummary .prizeLink,
+  .pending .prizeLink {
+    font-size: 11px;
+  }
+  .pending .prizeLink svg,
+  .pending button svg {
+    display: none;
+  }
+  .raceKey {
+    font-size: 10px;
+  }
+  .raceTable :is(td, th) {
+    font-size: 11px;
+  }
+  .raceTable th button {
+    font-size: 10px;
+  }
+  .profileRace {
+    margin-inline: -6px;
+    padding: 10px;
+  }
+  .profileTargets strong {
+    font-size: 13px;
+  }
+}

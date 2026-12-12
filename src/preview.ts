@@ -179,7 +179,7 @@ export function preview(snapshot: Snapshot, where: LocationState) {
     return {
       ...base,
       kind: 'standings' as const,
-      title: 'Standings · ' + after + ' — ' + tournament,
+      title: (where.prizes ? 'Prize race · ' : 'Standings · ') + after + ' — ' + tournament,
       description:
         leaders
           .map(

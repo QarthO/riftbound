@@ -13,6 +13,7 @@ export const pages = [
 export type Page = (typeof pages)[number]
 export type LocationState = {
   tab?: Page
+  prizes?: 'odds' | 'best' | 'rewards'
   round?: number
   legend?: string
   vs?: string
@@ -29,6 +30,10 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
     typeof x === 'string' && /^[a-z0-9_-]{1,90}$/i.test(x) ? x : undefined
   const n = Number(raw.round)
   return {
+    prizes:
+      raw.prizes === 'odds' || raw.prizes === 'best' || raw.prizes === 'rewards'
+        ? raw.prizes
+        : undefined,
     tab: pages.find((p) => p === raw.tab),
     round: Number.isInteger(n) && n >= 1 && n <= 15 ? n : undefined,
     legend: id(raw.legend),
@@ -63,7 +68,7 @@ export function indexEvent(event: Tournament) {
   // The cut is based on the final Day 1 points, even if later Swiss standings reset.
   const dayOne = rounds.get(6)
   const dayTwo = new Map<string, 'Advanced' | 'Eliminated'>()
-  if (dayOne?.status === 'FINALIZED') {
+  if (dayOne && ['FINALIZED', 'COMPLETED'].includes(dayOne.status)) {
     for (const s of dayOne.standings)
       dayTwo.set(s.playerId, s.points >= dayTwoPoints ? 'Advanced' : 'Eliminated')
   }
@@ -122,6 +127,9 @@ export type Actions = {
   openPlayer: (id: string) => void
   openMatch: (id: string) => void
   navigate: (tab: Page) => void
+  openPrizes?: (page: NonNullable<LocationState['prizes']>) => void
+  forecast?: import('./prizes').Forecast | null
+  forecastFailed?: boolean
   saved: Set<string>
   toggle: (id: string) => void
 }
@@ -154,7 +162,10 @@ export function titleFor(event: Tournament, where: LocationState) {
   if (m) return [name(m.a), m.b ? name(m.b) : 'Bye'].join(' vs ') + ' · Round ' + m.round
   if (where.player && name(where.player)) return name(where.player) + ' · Player schedule'
   return (
-    activePage(where) +
+    (where.prizes
+      ? 'Prizes · ' +
+        (where.prizes === 'best' ? 'Best-Of' : where.prizes === 'odds' ? 'Player odds' : 'Rewards')
+      : activePage(where)) +
     (where.round ? ' · Round ' + where.round : '') +
     ' | Riftbound NA Regional Championships'
   )

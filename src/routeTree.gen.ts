@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiCardRouteImport } from './routes/api.card'
+import { Route as ApiForecastRouteImport } from './routes/api.forecast'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiScoresRouteImport } from './routes/api.scores'
 import { Route as ApiStreamRouteImport } from './routes/api.stream'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const ApiCardRoute = ApiCardRouteImport.update({
   id: '/api/card',
   path: '/api/card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiForecastRoute = ApiForecastRouteImport.update({
+  id: '/api/forecast',
+  path: '/api/forecast',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -44,6 +50,7 @@ const ApiStreamRoute = ApiStreamRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/card': typeof ApiCardRoute
+  '/api/forecast': typeof ApiForecastRoute
   '/api/health': typeof ApiHealthRoute
   '/api/scores': typeof ApiScoresRoute
   '/api/stream': typeof ApiStreamRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/card': typeof ApiCardRoute
+  '/api/forecast': typeof ApiForecastRoute
   '/api/health': typeof ApiHealthRoute
   '/api/scores': typeof ApiScoresRoute
   '/api/stream': typeof ApiStreamRoute
@@ -59,19 +67,33 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/card': typeof ApiCardRoute
+  '/api/forecast': typeof ApiForecastRoute
   '/api/health': typeof ApiHealthRoute
   '/api/scores': typeof ApiScoresRoute
   '/api/stream': typeof ApiStreamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/card' | '/api/health' | '/api/scores' | '/api/stream'
+  fullPaths:
+    | '/'
+    | '/api/card'
+    | '/api/forecast'
+    | '/api/health'
+    | '/api/scores'
+    | '/api/stream'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/card' | '/api/health' | '/api/scores' | '/api/stream'
+  to:
+    | '/'
+    | '/api/card'
+    | '/api/forecast'
+    | '/api/health'
+    | '/api/scores'
+    | '/api/stream'
   id:
     | '__root__'
     | '/'
     | '/api/card'
+    | '/api/forecast'
     | '/api/health'
     | '/api/scores'
     | '/api/stream'
@@ -80,6 +102,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiCardRoute: typeof ApiCardRoute
+  ApiForecastRoute: typeof ApiForecastRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiScoresRoute: typeof ApiScoresRoute
   ApiStreamRoute: typeof ApiStreamRoute
@@ -99,6 +122,13 @@ declare module '@tanstack/react-router' {
       path: '/api/card'
       fullPath: '/api/card'
       preLoaderRoute: typeof ApiCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/forecast': {
+      id: '/api/forecast'
+      path: '/api/forecast'
+      fullPath: '/api/forecast'
+      preLoaderRoute: typeof ApiForecastRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -128,6 +158,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiCardRoute: ApiCardRoute,
+  ApiForecastRoute: ApiForecastRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiScoresRoute: ApiScoresRoute,
   ApiStreamRoute: ApiStreamRoute,

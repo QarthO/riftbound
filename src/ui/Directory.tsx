@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   Info,
+  Trophy,
   Search,
   X,
   Star,
@@ -110,6 +111,11 @@ export function Directory({
   const statuses = new Set(roster.map(v.playerStatus))
   const showCut = board && current && current.number >= 6 && v.dayTwo.size > 0
   const outcomes = ['Advanced', 'Eliminated'] as const
+  const prizeLink = v.openPrizes && (
+    <button className="prizeLink" onClick={() => v.openPrizes?.('odds')}>
+      <Trophy size={15} /> Prizes
+    </button>
+  )
   const showCounts = showCut && current.number === 6
   const list = roster
     .filter(
@@ -358,6 +364,7 @@ export function Directory({
         <>
           {pending && (
             <div className="pending" role="status">
+              {prizeLink}
               <span>
                 <span className="fullLabel">
                   Round {pending.number} standings pending
@@ -374,11 +381,11 @@ export function Directory({
               </button>
             </div>
           )}
+          {!pending && !showCounts && <div className="prizeOnly">{prizeLink}</div>}
           {showCounts && (
             <div className="cutSummary" role="group" aria-label="Day 2 qualification">
-              <span>
-                Day 2<span className="cutText"> cut</span> · {dayTwoPoints} pts
-              </span>
+              {!pending && prizeLink}
+              <span className="cutText">Day 2 cut · {dayTwoPoints} pts</span>
               {outcomes.map((outcome) => (
                 <button
                   key={outcome}
