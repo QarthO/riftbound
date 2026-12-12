@@ -1,18 +1,25 @@
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
-RUN npm install -g pnpm@10.34.6
+RUN --mount=type=tmpfs,target=/tmp npm install -g pnpm@10.34.6 --cache=/tmp/npm
+
+# Reuse the runtime dependency layer across source-only releases.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=tmpfs,target=/tmp \
+    pnpm install --prod --frozen-lockfile --store-dir=/tmp/store && \
+    find node_modules/.pnpm -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' \) -delete
+
+FROM runtime AS build
+WORKDIR /source
 COPY . .
 # Keep the pnpm store and build-only dependencies off the relay's disk.
 RUN --mount=type=tmpfs,target=/tmp \
-    cp -a /app /tmp/build && cd /tmp/build && \
+    cp -a /source /tmp/build && cd /tmp/build && \
     pnpm install --frozen-lockfile --store-dir=/tmp/store && \
-    pnpm build && cp -a dist /app/ && cd /app && \
-    pnpm install --prod --offline --frozen-lockfile --store-dir=/tmp/store
-FROM node:24-bookworm-slim
-WORKDIR /app
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY serve.mjs package.json ./
+    pnpm build && cp -a dist /source/
+
+FROM runtime
+COPY --from=build /source/dist ./dist
+COPY serve.mjs ./
 ENV NODE_ENV=production
 USER node
 EXPOSE 3000
