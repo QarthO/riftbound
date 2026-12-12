@@ -20,6 +20,10 @@ export type LocationState = {
   match?: string
   share?: string
 }
+// Bare round links predate the tab parameter and refer to that round's matches.
+export function activePage(where: LocationState): Page {
+  return where.tab ?? (where.round ? 'Matches' : 'Standings')
+}
 export function parseLocation(raw: Record<string, unknown>): LocationState {
   const id = (x: unknown) =>
     typeof x === 'string' && /^[a-z0-9_-]{1,90}$/i.test(x) ? x : undefined
@@ -150,7 +154,7 @@ export function titleFor(event: Tournament, where: LocationState) {
   if (m) return [name(m.a), m.b ? name(m.b) : 'Bye'].join(' vs ') + ' · Round ' + m.round
   if (where.player && name(where.player)) return name(where.player) + ' · Player schedule'
   return (
-    (where.tab ?? 'Matches') +
+    activePage(where) +
     (where.round ? ' · Round ' + where.round : '') +
     ' | Riftbound NA Regional Championships'
   )

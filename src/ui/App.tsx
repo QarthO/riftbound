@@ -8,9 +8,13 @@ import {
   Star,
   Radio,
   UsersRound,
+  Swords,
+  ListOrdered,
+  Crown,
+  Trophy,
 } from 'lucide-react'
 import { fetchScores, scores, useScores } from '../data'
-import { indexEvent, pages, type View, type LocationState } from '../presentation'
+import { activePage, indexEvent, pages, type View, type LocationState } from '../presentation'
 import { Share } from './shared'
 import { Legends } from './Legends'
 import { Matches } from './Matches'
@@ -18,6 +22,15 @@ import { Directory } from './Directory'
 import { Detail } from './Detail'
 import { Schedule } from './Schedule'
 import { Bracket } from './Bracket'
+const navIcons = {
+  Matches: Swords,
+  Standings: ListOrdered,
+  Players: UsersRound,
+  Legends: Crown,
+  Schedule: CalendarDays,
+  Bracket: Trophy,
+  Following: Star,
+}
 const STORAGE = 'riftline.na26.stars'
 function useStars() {
   const [saved, set] = useState<Set<string>>(new Set())
@@ -107,7 +120,7 @@ export function App({
   const { event, stale, checkedAt } = useScores()
   const stars = useStars()
   const info = useMemo(() => indexEvent(event), [event])
-  const tab = where.tab ?? 'Matches'
+  const tab = activePage(where)
   const v: View = {
     ...info,
     ...stars,
@@ -183,22 +196,27 @@ export function App({
       </div>
       <nav aria-label="Tournament">
         <div className="wrap">
-          {pages.map((p) => (
-            <button
-              key={p}
-              aria-current={tab === p ? 'page' : undefined}
-              onClick={(e) => {
-                v.navigate(p)
-                e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-              }}
-            >
-              {p === 'Following' && (
-                <Star size={16} fill={stars.saved.size ? 'currentColor' : 'none'} />
-              )}{' '}
-              {p}
-              {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
-            </button>
-          ))}
+          {pages.map((p) => {
+            const Icon = navIcons[p]
+            return (
+              <button
+                key={p}
+                aria-current={tab === p ? 'page' : undefined}
+                onClick={(e) => {
+                  v.navigate(p)
+                  e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+                }}
+              >
+                <Icon
+                  aria-hidden="true"
+                  size={18}
+                  fill={p === 'Following' && stars.saved.size ? 'currentColor' : 'none'}
+                />
+                {p}
+                {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
+              </button>
+            )
+          })}
         </div>
       </nav>
       <main className="wrap">

@@ -89,7 +89,7 @@ export function watchUpdates(stream?: EventSource, reload = () => location.reloa
     if (event.data !== buildId) schedule()
   }
   function busy() {
-    return Date.now() - lastActivity < 3000 || document.querySelector('.filterMenu')
+    return Date.now() - lastActivity < 3000 || document.querySelector('.filterMenu, .drawerPanel')
   }
   async function check() {
     pending = undefined

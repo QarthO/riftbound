@@ -1,3 +1,6 @@
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { FilterDrawer } from './FilterDrawer'
 import { Popover } from '@base-ui/react/popover'
 import { useUpdateState } from '../updates'
 import {
@@ -8,6 +11,8 @@ import {
   ChevronDown,
   ChevronRight,
   Info,
+  Search,
+  X,
   Star,
 } from 'lucide-react'
 import { Filter } from './Filter'
@@ -76,6 +81,9 @@ export function Directory({
   tab: 'Players' | 'Standings' | 'Following'
   round?: number
 }) {
+  const [searchOpen, expand] = useState(false)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const searchButton = useRef<HTMLButtonElement>(null)
   const [search, set] = useUpdateState('search', '')
   const [status, choose] = useUpdateState('status', '')
   const [cut, setCut] = useUpdateState('dayTwoCut', '')
@@ -84,6 +92,12 @@ export function Directory({
   const [desc, reverse] = useUpdateState('desc', false)
   const [showTies, setShowTies] = useUpdateState('showTies', false)
   const [limit, more] = useUpdateState('limit', 60)
+  const searching = searchOpen || !!search
+  function closeSearch() {
+    set('')
+    expand(false)
+    requestAnimationFrame(() => searchButton.current?.focus())
+  }
   const board = tab === 'Standings',
     saved = tab === 'Following'
   const published = v.event.rounds.filter((r) => r.standings.length)
@@ -182,76 +196,178 @@ export function Directory({
       )}
     </Empty>
   )
+  const legendFilter = (
+    <Filter
+      label="legends"
+      value={champ}
+      onChange={filter}
+      active={!!champ}
+      className="legendFilter"
+      options={[
+        { value: '', label: 'All legends', short: 'Legends' },
+        ...Array.from(heroes.keys())
+          .sort()
+          .map((label) => {
+            const legend = heroes.get(label) ?? undefined
+            return { value: label, label, legend, detail: lookupLegend(legend ?? null)?.title }
+          }),
+      ]}
+    />
+  )
+  const statusFilter = (
+    <Filter
+      label="player status"
+      value={status}
+      onChange={choose}
+      active={!!status}
+      options={[
+        { value: '', label: 'All players', short: 'Status' },
+        ...Array.from(statuses)
+          .sort()
+          .map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() })),
+      ]}
+    />
+  )
   return (
     <section className={board && showTies ? 'showTies' : undefined}>
-      <div className="dirTitle">
+      <div className="directoryBar" data-searching={searching}>
         <div className="directoryHeading">
           <h2>
             {tab} <small>{list.length}</small>
           </h2>
-          {board && <TiebreakerInfo />}
+          {board ? (
+            <TiebreakerInfo />
+          ) : (
+            <span>{roster.filter((p) => v.playerStatus(p) === 'ACTIVE').length} active</span>
+          )}
         </div>
-        {!board && (
-          <span>{roster.filter((p) => v.playerStatus(p) === 'ACTIVE').length} active</span>
-        )}
-        {board && current && <span>Official through round {current.number}</span>}
-      </div>
-      <div className="filterbar directory">
-        <SearchBox value={search} set={set} label="Search players, tags and legends" />
-        <Filter
-          label="legends"
-          value={champ}
-          onChange={filter}
-          active={!!champ}
-          className="legendFilter"
-          options={[
-            { value: '', label: 'All legends', short: 'Legends' },
-            ...Array.from(heroes.keys())
-              .sort()
-              .map((label) => {
-                const legend = heroes.get(label) ?? undefined
-                return { value: label, label, legend, detail: lookupLegend(legend ?? null)?.title }
-              }),
-          ]}
-        />
-        {board ? (
-          current && (
-            <Filter
-              label="rounds"
-              value={String(current.number)}
-              onChange={(n) => v.openRound(Number(n))}
-              active={current !== v.standings}
-              options={published.map((r) => ({
-                value: String(r.number),
-                label: 'After round ' + r.number,
-                short: 'R' + r.number,
-                detail: r === v.standings ? 'Latest standings' : undefined,
-              }))}
-            />
-          )
-        ) : (
+        <button
+          className="directoryAction expandSearch"
+          aria-label="Open search"
+          ref={searchButton}
+          onClick={() => {
+            // Keep focus in the tap handler so mobile keyboards open immediately.
+            flushSync(() => expand(true))
+            searchInput.current?.focus()
+          }}
+        >
+          <Search size={19} />
+        </button>
+        <div
+          className="directorySearch"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') closeSearch()
+          }}
+        >
+          <SearchBox
+            inputRef={searchInput}
+            value={search}
+            set={set}
+            label="Search players, tags and legends"
+          />
+          <button className="directoryAction" aria-label="Close search" onClick={closeSearch}>
+            <X size={19} />
+          </button>
+        </div>
+        <div className="desktopFilters">
+          {legendFilter}
+          {!board && statusFilter}
+        </div>
+        {board && current && (
           <Filter
-            label="player status"
-            value={status}
-            onChange={choose}
-            active={!!status}
-            options={[
-              { value: '', label: 'All players', short: 'Status' },
-              ...Array.from(statuses)
-                .sort()
-                .map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() })),
-            ]}
+            label="rounds"
+            className="standingsRound"
+            value={String(current.number)}
+            onChange={(n) => v.openRound(Number(n))}
+            active={current !== v.standings}
+            options={published.map((r) => ({
+              value: String(r.number),
+              label: 'After round ' + r.number,
+              short: 'R' + r.number,
+              detail: r === v.standings ? 'Latest standings' : undefined,
+            }))}
           />
         )}
+        <FilterDrawer
+          results={list.length}
+          active={
+            !!champ ||
+            !!status ||
+            (board && (showTies || sort !== 'rank' || desc || !!(showCounts && cut)))
+          }
+          reset={() => {
+            filter('')
+            choose('')
+            setCut('')
+            order('rank')
+            reverse(false)
+            setShowTies(false)
+          }}
+        >
+          <div>Legend{legendFilter}</div>
+          {!board && <div>Player status{statusFilter}</div>}
+          {board && (
+            <>
+              <label>
+                Sort standings{' '}
+                <select
+                  aria-label="Sort standings"
+                  value={sort + (desc ? '-desc' : '-asc')}
+                  onChange={(e) => {
+                    const [key, direction] = e.target.value.split('-')
+                    order(key as Sort)
+                    reverse(direction === 'desc')
+                  }}
+                >
+                  {sortOptions.map(([key, label]) => (
+                    <optgroup key={key} label={label}>
+                      <option value={key + '-asc'}>{label} ↑</option>
+                      <option value={key + '-desc'}>{label} ↓</option>
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <label className="tiesCheck">
+                <input
+                  type="checkbox"
+                  checked={showTies}
+                  onChange={(e) => setShowTies(e.target.checked)}
+                />
+                Show tiebreakers
+              </label>
+              {showCounts && (
+                <div>
+                  Day 2 qualification
+                  <select
+                    aria-label="Day 2 qualification"
+                    value={cut}
+                    onChange={(e) => setCut(e.target.value)}
+                  >
+                    <option value="">All players</option>
+                    {outcomes.map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </>
+          )}
+        </FilterDrawer>
       </div>
       {board && (
         <>
           {pending && (
             <div className="pending" role="status">
               <span>
-                Round {pending.number} standings pending
-                {stats.total > 0 &&
-                  ' · ' + stats.reported + ' of ' + stats.total + ' tables reported'}
+                <span className="fullLabel">
+                  Round {pending.number} standings pending
+                  {stats.total > 0 &&
+                    ' · ' + stats.reported + ' of ' + stats.total + ' tables reported'}
+                </span>
+                <span className="shortLabel">
+                  R{pending.number} pending
+                  {stats.total > 0 && ' · ' + stats.reported + '/' + stats.total + ' reported'}
+                </span>
               </span>
               <button onClick={() => v.navigate('Matches')}>
                 View scores <ArrowRight size={14} />
@@ -260,7 +376,9 @@ export function Directory({
           )}
           {showCounts && (
             <div className="cutSummary" role="group" aria-label="Day 2 qualification">
-              <span>Day 2 cut · {dayTwoPoints} pts</span>
+              <span>
+                Day 2<span className="cutText"> cut</span> · {dayTwoPoints} pts
+              </span>
               {outcomes.map((outcome) => (
                 <button
                   key={outcome}
@@ -274,28 +392,6 @@ export function Directory({
               ))}
             </div>
           )}
-          <div className="mobileStandings">
-            <button aria-expanded={showTies} onClick={() => setShowTies(!showTies)}>
-              {showTies ? 'Hide tiebreakers' : 'Show tiebreakers'}
-              <ChevronDown size={14} />
-            </button>
-            <select
-              aria-label="Sort standings"
-              value={sort + (desc ? '-desc' : '-asc')}
-              onChange={(e) => {
-                const [key, direction] = e.target.value.split('-')
-                order(key as Sort)
-                reverse(direction === 'desc')
-              }}
-            >
-              {sortOptions.map(([key, label]) => (
-                <optgroup key={key} label={label}>
-                  <option value={key + '-asc'}>Sort by {label} ↑</option>
-                  <option value={key + '-desc'}>Sort by {label} ↓</option>
-                </optgroup>
-              ))}
-            </select>
-          </div>
         </>
       )}
       {board ? (

@@ -98,7 +98,11 @@ describe('Share previews', () => {
     expect(preview(snapshot, { round: 1 })).toMatchObject({
       stats: { reported: 1, total: 1, byes: 0 },
     })
-    expect(preview(snapshot, {})).toMatchObject({ stats: { reported: 0, total: 0, byes: 1 } })
+    expect(titleFor(event, {})).toMatch(/^Standings /)
+    expect(preview(snapshot, {})).toEqual(preview(snapshot, { tab: 'Standings' }))
+    expect(preview(snapshot, { tab: 'Matches' })).toMatchObject({
+      stats: { reported: 0, total: 0, byes: 1 },
+    })
     expect(preview(snapshot, { tab: 'Standings' })).toMatchObject({ after: 'After round 1' })
     expect(preview(snapshot, { tab: 'Bracket' })).toMatchObject({ published: false })
   })

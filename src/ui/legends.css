@@ -12,12 +12,9 @@
 .comparePanel {
   min-width: 0;
 }
-.legendTable {
-  overflow-x: auto;
-}
 .legendTable table {
   width: 100%;
-  min-width: 670px;
+  min-width: 0;
   table-layout: fixed;
   text-align: right;
   border-spacing: 0;

@@ -515,20 +515,21 @@ it('shows the opponent’s latest rank and cut result beside their name in histo
   expect(document.querySelector('.afterMatchRank')?.textContent).toBe('#2')
 })
 
-it('keeps the tiebreaker sort visible when the extra stats are collapsed on mobile', async () => {
+it('keeps the tiebreaker sort when extra stats are collapsed in the mobile drawer', async () => {
   const user = userEvent.setup()
   render(<Directory tab="Standings" v={view()} />)
-  const toggle = screen.getByRole('button', { name: 'Show tiebreakers' })
-  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  await user.click(screen.getByRole('button', { name: 'Filters and sorting' }))
+  const toggle = await screen.findByRole('checkbox', { name: 'Show tiebreakers' })
   await user.click(toggle)
-  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  expect(document.querySelector('.showTies')).toBeTruthy()
   const sort = screen.getByRole('combobox', { name: 'Sort standings' }) as HTMLSelectElement
   await user.selectOptions(sort, 'omw-desc')
   await user.click(toggle)
   expect(sort.value).toBe('omw-desc')
-  expect(screen.getAllByRole('row')[1].textContent).toContain('Second')
+  expect(document.querySelector('tbody tr')?.textContent).toContain('Second')
   await user.selectOptions(sort, 'change-asc')
-  expect(screen.getByRole('columnheader', { name: 'Change' }).getAttribute('aria-sort')).toBe(
+  await user.click(screen.getByRole('button', { name: 'Show 2 players' }))
+  expect(document.querySelector('th[data-stat="Change"]')?.getAttribute('aria-sort')).toBe(
     'ascending',
   )
 })
@@ -545,4 +546,16 @@ it('shows tiebreaker definitions on demand and closes them with Escape', async (
   expect(screen.getByText('Opponents’ game win rate')).toBeTruthy()
   await user.keyboard('{Escape}')
   expect(info.getAttribute('aria-expanded')).toBe('false')
+})
+
+it('opens the directory search focused and clears it on close', async () => {
+  const user = userEvent.setup()
+  render(<Directory tab="Standings" v={view()} />)
+  await user.click(screen.getByRole('button', { name: 'Open search' }))
+  const input = screen.getByLabelText(/Search players/)
+  expect(document.activeElement).toBe(input)
+  await user.keyboard('Second')
+  expect(screen.getAllByRole('row')).toHaveLength(2)
+  await user.click(screen.getByRole('button', { name: 'Close search' }))
+  expect(screen.getAllByRole('row')).toHaveLength(3)
 })

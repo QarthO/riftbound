@@ -1,5 +1,6 @@
 import type { Match, Player, Round, Snapshot } from './model'
 import {
+  activePage,
   progress,
   indexEvent,
   isPlaying,
@@ -117,7 +118,7 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       winner: match.result,
     }
   }
-  const tab = where.tab ?? 'Matches'
+  const tab = activePage(where)
   if (tab === 'Legends') {
     const book = v.legends()
     const { left, right } = selection(book, where.legend, where.vs)

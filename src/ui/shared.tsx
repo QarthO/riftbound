@@ -28,7 +28,9 @@ export function SearchBox({
   value,
   set,
   label,
+  inputRef,
 }: {
+  inputRef?: React.Ref<HTMLInputElement>
   value: string
   set: (s: string) => void
   label: string
@@ -37,6 +39,7 @@ export function SearchBox({
     <label className="search">
       <Search size={17} />
       <input
+        ref={inputRef}
         type="text"
         value={value}
         placeholder={label}
