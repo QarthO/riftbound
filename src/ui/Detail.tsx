@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { ChevronRight, X } from 'lucide-react'
-import { Portrait, legendTitle } from '../legends'
+import { ChevronRight, Trophy, X } from 'lucide-react'
+import { Portrait, legendName, legendTitle } from '../legends'
 import type { Match, Player } from '../model'
 import {
   currentMatch,
@@ -28,6 +28,7 @@ export function Detail({ where, v, close }: { where: LocationState; v: View; clo
   }, [])
   return (
     <dialog
+      className={m && !p ? 'matchDialog' : undefined}
       aria-label={p?.name ?? 'Match details'}
       ref={ref}
       onCancel={(e) => {
@@ -40,9 +41,7 @@ export function Detail({ where, v, close }: { where: LocationState; v: View; clo
     >
       <div className="dialogBody">
         <div className="dialogHead">
-          <span>
-            {p ? 'Player profile' : m ? 'Round ' + m.round + ' · ' + table(m) : 'Details'}
-          </span>
+          {m && !p ? <MatchHeading m={m} v={v} /> : <span>{p ? 'Player profile' : 'Details'}</span>}
           <Share />
           <button className="icon" aria-label="Close" onClick={close}>
             <X size={20} />
@@ -170,96 +169,117 @@ function Profile({ p, v }: { p: Player; v: View }) {
     </>
   )
 }
-function MatchDetail({ v, m }: { v: View; m: Match }) {
-  const r = v.rounds.get(m.round)!
-  const a = v.players.get(m.a)!,
-    b = m.b ? v.players.get(m.b) : null
-  const winner = m.result === 'a' ? a : m.result === 'b' ? b : null
+type MatchProps = { v: View; m: Match }
+
+function MatchHeading({ v, m }: MatchProps) {
+  const start = v.rounds.get(m.round)?.startedAt
   return (
-    <>
-      <div className="duel">
-        {[a, b].map((p, i) =>
-          p ? (
-            <div key={p.id}>
-              <button onClick={() => v.openPlayer(p.id)}>
-                <Portrait player={p} size={74} />
-                <strong>{p.name}</strong>
-                <small>{legendTitle(p.legend)}</small>
-              </button>
-              <StarButton p={p} v={v} />
-            </div>
-          ) : (
-            <span key={i}>Bye</span>
-          ),
-        )}
-        <Result m={m} v={v} />
-      </div>
-      <div className="summary">
-        {winner ? (
-          winner.name + ' won'
-        ) : m.result === 'double-loss' ? (
-          'Double loss'
-        ) : m.result === 'draw' ? (
-          'Draw'
-        ) : m.result === 'bye' ? (
-          'Automatic win'
-        ) : isPlaying(r.status) ? (
-          <>
-            In progress <Clock round={r} />
-          </>
-        ) : (
-          'Awaiting result'
-        )}
-      </div>
-      {b && <MatchOdds v={v} m={m} />}
-      <button className="roundInfo" onClick={() => v.openRound(m.round)}>
-        {stageName(m.round)} · Round {m.round}{' '}
-        {r.startedAt &&
-          ' · ' +
-            new Date(r.startedAt).toLocaleTimeString('en-US', {
-              timeZone: 'America/Los_Angeles',
-              hour: 'numeric',
-              minute: '2-digit',
-              timeZoneName: 'short',
-            })}
-        <ChevronRight size={16} />
+    <button className="roundInfo" onClick={() => v.openRound(m.round)}>
+      <span>
+        Round {m.round} · {table(m)}
+        <small>
+          {stageName(m.round)}
+          {start &&
+            ' · ' +
+              new Date(start).toLocaleTimeString('en-US', {
+                timeZone: 'America/Los_Angeles',
+                hour: 'numeric',
+                minute: '2-digit',
+                timeZoneName: 'short',
+              })}
+        </small>
+      </span>
+      <ChevronRight size={15} />
+    </button>
+  )
+}
+
+function Competitor({ v, p, won }: { v: View; p: Player; won: boolean }) {
+  const s = v.board.get(p.id)
+  const label = p.name + (won ? ' won · ' : ' · ') + 'View player schedule'
+  return (
+    <div className={won ? 'competitor winner' : 'competitor'}>
+      <button
+        className="playerLink"
+        onClick={() => v.openPlayer(p.id)}
+        aria-label={label}
+        title={label}
+      >
+        <Portrait player={p} size={60} />
+        <strong>
+          {won && <Trophy size={14} aria-hidden />}
+          {p.name}
+        </strong>
+        <small title={legendTitle(p.legend)}>{legendName(p.legend)}</small>
+        <span>
+          {s ? '#' + s.rank + ' · ' + record(s) : 'Schedule'} <ChevronRight size={13} />
+        </span>
       </button>
+      <StarButton p={p} v={v} />
+    </div>
+  )
+}
+
+function MatchDetail({ v, m }: MatchProps) {
+  const r = v.rounds.get(m.round)!
+  const a = v.players.get(m.a)!
+  const b = m.b ? v.players.get(m.b) : null
+  const live = !m.result && isPlaying(r.status)
+  return (
+    <div className="matchDetails">
+      <div className="duel">
+        <Competitor p={a} v={v} won={m.result === 'a'} />
+        <div className="scoreLine">
+          <Result m={m} v={v} />
+          <span className={live ? 'Live' : undefined}>
+            {m.result === 'double-loss'
+              ? 'Double loss'
+              : m.result === 'draw'
+                ? 'Draw'
+                : m.result === 'bye'
+                  ? 'Automatic win'
+                  : m.result
+                    ? 'Final'
+                    : live
+                      ? 'Live'
+                      : 'Paired'}
+          </span>
+          {live && <Clock round={r} />}
+        </div>
+        {b ? <Competitor p={b} v={v} won={m.result === 'b'} /> : <small>No opponent</small>}
+      </div>
       {b && (
         <>
-          <h3>Games</h3>
-          {m.games.length ? (
-            m.games.map((g, i) => {
-              const p = g === 'a' ? a : g === 'b' ? b : null
-              return (
-                <div key={i} className="gameRow">
-                  Game {i + 1}
-                  {p ? (
-                    <button onClick={() => v.openPlayer(p.id)}>
-                      <Portrait player={p} size={25} />
-                      {p.name} won <ChevronRight size={14} />
-                    </button>
-                  ) : (
-                    <span>{g === 'double-loss' ? 'Double loss' : 'Draw'}</span>
-                  )}
-                </div>
-              )
-            })
-          ) : (
-            <p className="waiting">No game scores reported yet.</p>
-          )}
+          <div className="gameStrip" role="group" aria-label="Game results">
+            {m.games.length ? (
+              m.games.map((game, i) => {
+                const p = game === 'a' ? a : game === 'b' ? b : null
+                const label = 'Game ' + (i + 1)
+                return (
+                  <div key={i}>
+                    <small>{label}</small>
+                    {p ? (
+                      <button
+                        onClick={() => v.openPlayer(p.id)}
+                        title={p.name + ' won'}
+                        aria-label={label + ' · ' + p.name + ' won'}
+                      >
+                        <Portrait player={p} size={18} />
+                        <span>{p.name}</span>
+                      </button>
+                    ) : (
+                      <span>{game === 'double-loss' ? 'Double loss' : 'Draw'}</span>
+                    )}
+                  </div>
+                )
+              })
+            ) : (
+              <small>No game scores reported yet.</small>
+            )}
+          </div>
+          <MatchOdds v={v} m={m} />
         </>
       )}
-      <h3>Player schedules</h3>
-      {[a, b].map(
-        (p) =>
-          p && (
-            <button className="scheduleLink" key={p.id} onClick={() => v.openPlayer(p.id)}>
-              <Identity p={p} />
-              <b>{record(v.board.get(p.id))}</b>
-              <ChevronRight size={16} />
-            </button>
-          ),
-      )}
-    </>
+    </div>
   )
 }

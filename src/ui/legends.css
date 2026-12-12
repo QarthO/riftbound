@@ -290,7 +290,7 @@
   background: var(--bg);
   padding: 14px 16px;
   border-radius: 10px;
-  margin: 16px 0;
+  min-width: 0;
 }
 .oddsNames,
 .oddsLinks {
@@ -311,16 +311,46 @@
   color: var(--muted);
   text-align: center;
 }
-.matchOdds .oddsNote p {
+.matchOdds .oddsGuide {
   text-align: left;
+  line-height: 1.55;
 }
 .oddsLinks {
   margin-top: 12px;
 }
 .oddsLinks button {
-  color: var(--gold);
   font-size: 12px;
+  min-height: 24px;
+}
+.oddsLinks button:last-child {
+  color: var(--gold);
   margin-left: auto;
+}
+@media (max-width: 480px), (max-height: 600px) {
+  .matchOdds {
+    padding: 10px;
+  }
+  .matchOdds .legendOdds {
+    margin-top: 4px;
+  }
+  .matchOdds .legendOdds b {
+    font-size: 25px;
+  }
+  .matchOdds .oddsTrack {
+    margin: 5px 0;
+    height: 5px;
+  }
+  .matchOdds small,
+  .matchOdds p,
+  .oddsLinks button {
+    font-size: 11px;
+  }
+  .oddsNames {
+    font-size: 12px;
+  }
+  .oddsLinks {
+    margin-top: 5px;
+  }
 }
 .sideOdds {
   color: var(--gold);

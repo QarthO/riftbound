@@ -109,7 +109,7 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
   const { left, right } = selection(book, where.legend, where.vs)
   const [search, set] = useUpdateState('legendSearch', '')
   const [min, filter] = useUpdateState('minMatches', '0')
-  const [sort, order] = useUpdateState<Sort>('legendSort', 'players')
+  const [sort, order] = useUpdateState<Sort>('legendSort', 'rate')
   const [desc, reverse] = useUpdateState('legendDesc', true)
   const panel = useRef<HTMLDivElement>(null)
   if (!left) return <Empty>Legend rankings will appear when pairings are published.</Empty>

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { Match } from '../model'
 import { legendName } from '../legends'
@@ -50,6 +51,7 @@ export function OddsNote() {
 }
 
 export function MatchOdds({ v, m }: { v: View; m: Match }) {
+  const [explaining, explain] = useState(false)
   const a = legendCode(v.players.get(m.a)?.legend ?? null)
   const b = legendCode(v.players.get(m.b ?? '')?.legend ?? null)
   if (!a || !b) return null
@@ -61,28 +63,42 @@ export function MatchOdds({ v, m }: { v: View; m: Match }) {
   if (!odds && m.result) return null
   return (
     <section className="matchOdds">
-      <div className="oddsNames">
-        <strong>
-          {legendName(a)} <small>{rateLabel(left)} WR</small>
-        </strong>
-        <strong>
-          <small>{rateLabel(right)} WR</small> {legendName(b)}
-        </strong>
-      </div>
-      <OddsBar odds={odds} label="Pre-match legend odds" />
-      {odds && !odds.mirror && (
-        <p>
-          Before round {m.round}
-          {h && (
-            <>
-              {' '}
-              · H2H wins {h.wins}–{h.losses - h.doubleLosses}
-            </>
-          )}
+      {explaining ? (
+        <p className="oddsGuide">
+          Only earlier rounds count. Each legend starts with five wins and five losses against the
+          rest of the field. That comparison counts as ten matches alongside direct wins. We skip
+          draws, double losses and byes. Mirrors are even.
         </p>
+      ) : (
+        <>
+          <div className="oddsNames">
+            <strong>
+              {legendName(a)} <small>{rateLabel(left)} WR</small>
+            </strong>
+            <strong>
+              <small>{rateLabel(right)} WR</small> {legendName(b)}
+            </strong>
+          </div>
+          <OddsBar odds={odds} label="Pre-match legend odds" />
+          {odds && !odds.mirror && (
+            <p>
+              Before round {m.round}
+              {h && (
+                <>
+                  {' '}
+                  · H2H wins {h.wins}–{h.losses - h.doubleLosses}
+                </>
+              )}
+            </p>
+          )}
+        </>
       )}
       <div className="oddsLinks">
-        {odds && <OddsNote />}
+        {odds && (
+          <button aria-expanded={explaining} onClick={() => explain(!explaining)}>
+            {explaining ? 'Back to odds' : 'How it works'}
+          </button>
+        )}
         {a === b ? (
           <button onClick={() => v.navigate('Legends')}>
             Legend rankings <ArrowRight size={14} />
