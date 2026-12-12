@@ -39,6 +39,7 @@ const columns = [
   ['ogw', 'OGW'],
 ] as const
 type Sort = (typeof columns)[number][0] | 'change'
+const isTieStat = (key: Sort) => key === 'omw' || key === 'gw' || key === 'ogw'
 export function Directory({
   v,
   tab,
@@ -54,6 +55,7 @@ export function Directory({
   const [champ, filter] = useUpdateState('champ', '')
   const [sort, order] = useUpdateState<Sort>('sort', 'rank')
   const [desc, reverse] = useUpdateState('desc', false)
+  const [showTies, setShowTies] = useUpdateState('showTies', false)
   const [limit, more] = useUpdateState('limit', 60)
   const board = tab === 'Standings',
     saved = tab === 'Following'
@@ -90,7 +92,12 @@ export function Directory({
   function heading(key: Sort, text: string) {
     const Icon = key !== sort ? ChevronsUpDown : desc ? ArrowDown : ArrowUp
     return (
-      <th aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : 'none'} key={key}>
+      <th
+        className={isTieStat(key) ? 'tieStat' : undefined}
+        data-stat={text}
+        aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : 'none'}
+        key={key}
+      >
         <button
           onClick={() => {
             order(key)
@@ -105,7 +112,13 @@ export function Directory({
   }
   function value(s: Standing, key: Exclude<Sort, 'change'>) {
     return (
-      <td key={key} className={key === 'rank' && s.rank <= 8 ? 'topRank' : undefined}>
+      <td
+        key={key}
+        data-stat={key.toUpperCase()}
+        className={
+          key === 'rank' && s.rank <= 8 ? 'topRank' : isTieStat(key) ? 'tieStat' : undefined
+        }
+      >
         {key === 'rank' || key === 'points' ? s[key] : pct(s[key])}
       </td>
     )
@@ -143,7 +156,7 @@ export function Directory({
     </Empty>
   )
   return (
-    <section>
+    <section className={board && showTies ? 'showTies' : undefined}>
       <div className="dirTitle">
         <h2>
           {tab} <small>{list.length}</small>
@@ -231,7 +244,16 @@ export function Directory({
               ))}
             </div>
           )}
-          <p className="explain">
+          <button
+            className="tiesToggle"
+            aria-expanded={showTies}
+            onClick={() => setShowTies(!showTies)}
+          >
+            {showTies ? 'Hide tiebreakers' : 'Show tiebreakers'}
+            {!showTies && isTieStat(sort) && ' · Sorted by ' + sort.toUpperCase()}
+            <ChevronDown size={14} />
+          </button>
+          <p className="explain standingsKey">
             OMW is opponents’ match win rate, GW is game win rate, and OGW is opponents’ game win
             rate.
           </p>

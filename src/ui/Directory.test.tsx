@@ -514,3 +514,16 @@ it('shows the opponent’s latest rank and cut result beside their name in histo
   expect(screen.getByTitle('Rank #9 after round 7')).toBeTruthy()
   expect(document.querySelector('.afterMatchRank')?.textContent).toBe('#2')
 })
+
+it('keeps the tiebreaker sort visible when the extra stats are collapsed on mobile', async () => {
+  const user = userEvent.setup()
+  render(<Directory tab="Standings" v={view()} />)
+  const toggle = screen.getByRole('button', { name: 'Show tiebreakers' })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  await user.click(toggle)
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  await user.click(screen.getByRole('button', { name: 'OMW' }))
+  await user.click(toggle)
+  expect(toggle.textContent).toContain('Sorted by OMW')
+  expect(screen.getAllByRole('row')[1].textContent).toContain('Second')
+})
