@@ -14,6 +14,7 @@ import {
   type LocationState,
 } from '../presentation'
 import { CurrentMatch, Empty, Identity, RankChange, Result, Share, StarButton } from './shared'
+import { MatchOdds } from './LegendOdds'
 import { Clock } from './Matches'
 
 export function Detail({ where, v, close }: { where: LocationState; v: View; close: () => void }) {
@@ -210,6 +211,7 @@ function MatchDetail({ v, m }: { v: View; m: Match }) {
           'Awaiting result'
         )}
       </div>
+      {b && <MatchOdds v={v} m={m} />}
       <button className="roundInfo" onClick={() => v.openRound(m.round)}>
         {stageName(m.round)} · Round {m.round}{' '}
         {r.startedAt &&

@@ -1,9 +1,11 @@
+import { legendStats, estimate } from './legend-stats'
 import type { Tournament, Standing, Match, Player } from './model'
 
 export const pages = [
   'Matches',
   'Standings',
   'Players',
+  'Legends',
   'Schedule',
   'Bracket',
   'Following',
@@ -12,6 +14,8 @@ export type Page = (typeof pages)[number]
 export type LocationState = {
   tab?: Page
   round?: number
+  legend?: string
+  vs?: string
   player?: string
   match?: string
   share?: string
@@ -23,6 +27,8 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
   return {
     tab: pages.find((p) => p === raw.tab),
     round: Number.isInteger(n) && n >= 1 && n <= 15 ? n : undefined,
+    legend: id(raw.legend),
+    vs: id(raw.vs),
     player: id(raw.player),
     match: id(raw.match),
     share: id(raw.share),
@@ -56,10 +62,40 @@ export function indexEvent(event: Tournament) {
       history.set(id, list)
     }
   for (const list of history.values()) list.sort((a, b) => a.round - b.round)
-  return { event, players, rounds, matches, history, standings, board, boards, latest }
+  const books = new Map<number, ReturnType<typeof legendStats>>()
+  function legends(before = Infinity) {
+    let book = books.get(before)
+    if (!book) {
+      book = legendStats(event, players, before)
+      books.set(before, book)
+    }
+    return book
+  }
+  function matchOdds(m: Match) {
+    if (!m.b) return null
+    return estimate(
+      legends(m.round),
+      players.get(m.a)?.legend ?? null,
+      players.get(m.b)?.legend ?? null,
+    )
+  }
+  return {
+    event,
+    players,
+    rounds,
+    matches,
+    history,
+    standings,
+    board,
+    boards,
+    latest,
+    legends,
+    matchOdds,
+  }
 }
 export type Info = ReturnType<typeof indexEvent>
 export type Actions = {
+  compare: (legend: string, vs: string) => void
   openRound: (n: number) => void
   openPlayer: (id: string) => void
   openMatch: (id: string) => void
@@ -69,7 +105,8 @@ export type Actions = {
 }
 export type View = Info & Actions
 export const pct = (n: number) => Number((100 * n).toFixed(2)) + '%'
-export const record = (s?: Standing) => (s ? [s.wins, s.losses, s.draws].join('–') : '—')
+export const record = (s?: Pick<Standing, 'wins' | 'losses' | 'draws'>) =>
+  s ? [s.wins, s.losses, s.draws].join('–') : '—'
 export const table = (m: Match) => (m.b ? (m.table ? 'Table ' + m.table : 'Match') : 'Bye')
 export const stageName = (n: number) =>
   n <= 6

@@ -12,6 +12,7 @@ import {
 import { fetchScores, scores, useScores } from '../data'
 import { indexEvent, pages, type View, type LocationState } from '../presentation'
 import { Share } from './shared'
+import { Legends } from './Legends'
 import { Matches } from './Matches'
 import { Directory } from './Directory'
 import { Detail } from './Detail'
@@ -110,6 +111,8 @@ export function App({
   const v: View = {
     ...info,
     ...stars,
+    compare: (legend, vs) =>
+      change({ tab: 'Legends', legend, vs }, tab !== 'Legends' || !!where.match),
     openPlayer: (id) => change({ ...where, share: undefined, match: undefined, player: id }),
     openMatch: (id) => change({ ...where, share: undefined, player: undefined, match: id }),
     openRound: (round) => {
@@ -211,6 +214,8 @@ export function App({
         )}
         {tab === 'Matches' ? (
           <Matches v={v} round={where.round} />
+        ) : tab === 'Legends' ? (
+          <Legends v={v} where={where} />
         ) : tab === 'Schedule' ? (
           <Schedule {...props} />
         ) : tab === 'Bracket' ? (

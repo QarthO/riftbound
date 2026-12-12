@@ -1,0 +1,478 @@
+.legendLayout,
+.matchOdds {
+  --opponent: #96c4ff;
+}
+.legendLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 24px;
+  align-items: start;
+}
+.legendRanks,
+.comparePanel {
+  min-width: 0;
+}
+.legendTable {
+  overflow-x: auto;
+}
+.legendTable table {
+  width: 100%;
+  min-width: 670px;
+  table-layout: fixed;
+  text-align: right;
+  border-spacing: 0;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.legendTable th,
+.legendTable td {
+  padding: 10px 8px;
+}
+.legendTable tr > :first-child {
+  width: 40px;
+  color: var(--muted);
+  text-align: center;
+  padding-inline: 4px;
+}
+.legendTable tr > :nth-child(2) {
+  text-align: left;
+}
+.legendTable tr > :nth-child(3) {
+  width: 79px;
+}
+.legendTable tr > :nth-child(4) {
+  width: 84px;
+}
+.legendTable tr > :nth-child(5) {
+  width: 101px;
+}
+.legendTable tr > :nth-child(6) {
+  width: 91px;
+  font-weight: 650;
+}
+.legendTable tr > :nth-child(7) {
+  width: 128px;
+  padding-right: 16px;
+}
+.legendTable th {
+  background: #202228;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.legendTable th[aria-sort='ascending'],
+.legendTable th[aria-sort='descending'] {
+  color: var(--gold);
+}
+.legendTable th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.legendTable td {
+  border-top: 1px solid var(--line);
+}
+.legendTable td button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 14px;
+}
+.legendTable td button span,
+.legendTable td small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.legendTable td small {
+  font-size: 11px;
+  font-weight: 450;
+  margin-top: 1px;
+}
+.legendTable tbody tr {
+  cursor: pointer;
+}
+.legendTable [data-side='left'] {
+  background: #f7c8650c;
+  box-shadow: inset 3px 0 var(--gold);
+}
+.legendTable [data-side='right'] {
+  background: #96c4ff0b;
+  box-shadow: inset 3px 0 var(--opponent);
+}
+.legendTable tbody tr:hover {
+  background-color: var(--hover);
+}
+.legendTable .legendCol-vs {
+  color: var(--opponent);
+}
+.rateTrack {
+  display: block;
+  width: 66px;
+  margin: 5px 0 0 auto;
+  height: 4px;
+  background: #3d414c;
+  position: relative;
+  border-radius: 3px;
+}
+.rateTrack i,
+.oddsTrack i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: inherit;
+}
+.rateTrack::after,
+.oddsTrack::after {
+  content: '';
+  position: absolute;
+  inset: -2px auto -2px 50%;
+  width: 2px;
+  background: var(--panel);
+}
+.legendNote,
+.oddsNote p,
+.meetings p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.comparePanel {
+  position: sticky;
+  top: 10px;
+  scroll-margin-top: 12px;
+}
+.comparePanel h3 {
+  line-height: 40px;
+  margin: 20px 0;
+}
+.comparison {
+  padding: 18px;
+  max-height: calc(100dvh - 104px);
+  overflow-y: auto;
+}
+.legendPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.legendPair .icon {
+  margin-bottom: 32px;
+  color: var(--muted);
+}
+.legendPick {
+  min-width: 0;
+}
+.legendPick img {
+  margin: 4px auto 14px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.legendPick:last-child img {
+  outline-color: var(--opponent);
+}
+.legendPick .filterTrigger {
+  width: 100%;
+  height: 32px;
+  font: 700 22px/1 var(--display);
+  justify-content: center;
+  gap: 5px;
+  padding: 0 2px;
+  border: 0;
+}
+.legendOdds {
+  margin: 16px 0;
+  text-align: center;
+}
+.legendOdds > div:first-child,
+.compareLines > div {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.legendOdds b {
+  font: 700 30px/1 var(--display);
+  color: var(--gold);
+  text-align: left;
+}
+.legendOdds b:last-child {
+  color: var(--opponent);
+  text-align: right;
+}
+.oddsTrack {
+  background: var(--opponent);
+  position: relative;
+  height: 7px;
+  border-radius: 3px;
+  margin: 7px 0 8px;
+}
+.oddsTrack i {
+  border-radius: 3px 0 0 3px;
+  border-right: 2px solid var(--panel);
+}
+.noOdds {
+  font-size: 13px;
+  text-align: center;
+  margin: 14px 0;
+  color: var(--muted);
+}
+.compareLines {
+  margin: 14px 0;
+}
+.compareLines > div {
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+}
+.compareLines b {
+  font-size: 14px;
+  text-align: left;
+  color: var(--text);
+}
+.compareLines b:last-child {
+  text-align: right;
+}
+.oddsNote,
+.meetings {
+  color: var(--muted);
+  font-size: 12px;
+}
+.oddsNote summary,
+.meetings summary {
+  cursor: pointer;
+}
+.oddsNote summary:hover,
+.meetings summary:hover,
+.legendPair .icon:hover {
+  color: var(--gold);
+}
+.meetings {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.meetings summary {
+  color: var(--text);
+  font-weight: 580;
+  font-size: 13px;
+}
+.meetings button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 0;
+  color: var(--text);
+}
+.meetings button:hover {
+  color: var(--gold);
+}
+.meetings button span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.meetings button span:last-of-type {
+  text-align: left;
+}
+.meetings button b {
+  color: var(--muted);
+}
+.matchOdds {
+  background: var(--bg);
+  padding: 14px 16px;
+  border-radius: 10px;
+  margin: 16px 0;
+}
+.oddsNames,
+.oddsLinks {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.oddsNames small {
+  font-weight: 450;
+}
+.matchOdds .legendOdds {
+  margin: 8px 0 0;
+}
+.matchOdds p {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.matchOdds .oddsNote p {
+  text-align: left;
+}
+.oddsLinks {
+  margin-top: 12px;
+}
+.oddsLinks button {
+  color: var(--gold);
+  font-size: 12px;
+  margin-left: auto;
+}
+.sideOdds {
+  color: var(--gold);
+  font-weight: 550;
+}
+.legendTable td .tinyRecord {
+  display: none;
+}
+@media (max-width: 1180px) {
+  .legendTable td .tinyRecord {
+    display: block;
+  }
+  .legendTable td .legendSubtitle {
+    display: none;
+  }
+  .legendLayout {
+    grid-template-columns: minmax(0, 1fr) 318px;
+    gap: 16px;
+  }
+  .legendTable table {
+    min-width: 600px;
+  }
+  .comparison {
+    padding: 14px;
+  }
+  .legendTable tr > :nth-child(5) {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  .legendLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .comparePanel {
+    position: static;
+    grid-row: 1;
+  }
+  .comparePanel h3 {
+    margin: 10px 0;
+  }
+  .comparison {
+    max-height: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 30px;
+    align-items: center;
+  }
+  .compareLines {
+    grid-area: 1/2/3/3;
+    margin: 0;
+  }
+  .compareLines > div:first-child {
+    border-top: 0;
+  }
+  .comparison .meetings {
+    grid-column: 1/-1;
+  }
+  .legendTable tr > :nth-child(5) {
+    display: none;
+  }
+  .legendRanks .filterbar {
+    margin-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .comparison {
+    display: block;
+  }
+  .legendPick img {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 8px;
+  }
+  .legendOdds {
+    margin: 8px 0;
+  }
+  .compareLines {
+    margin-bottom: 10px;
+  }
+  .compareLines > div {
+    padding: 5px 0;
+  }
+  .comparison .meetings {
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+  .legendTable table {
+    min-width: 0;
+    font-size: 12px;
+  }
+  .legendTable tr > :nth-child(4),
+  .legendTable tr > :nth-child(5) {
+    display: none;
+  }
+  .legendTable tr > :nth-child(3) {
+    width: 66px;
+  }
+  .legendTable tr > :nth-child(6) {
+    width: 72px;
+  }
+  .legendTable tr > :nth-child(7) {
+    width: 105px;
+    padding-right: 7px;
+  }
+  .legendTable tr > :first-child {
+    width: 29px;
+  }
+  .legendTable th,
+  .legendTable td {
+    padding: 9px 3px;
+  }
+  .legendTable th {
+    font-size: 11px;
+  }
+  .legendTable th button {
+    gap: 0;
+    max-width: 100%;
+    white-space: normal;
+    text-align: right;
+  }
+  .legendTable td button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .legendTable td button img {
+    width: 26px;
+    height: 26px;
+  }
+  .rateTrack {
+    width: 52px;
+  }
+}
+@media (max-width: 500px) {
+  .legendTable tr > :first-child {
+    display: none;
+  }
+  .legendTable tr > :nth-child(2) {
+    padding-left: 8px;
+  }
+  .legendTable tr > :nth-child(7) {
+    width: 80px;
+  }
+  .legendTable tr > :nth-child(6) {
+    width: 68px;
+  }
+
+  .comparison {
+    padding: 12px;
+  }
+}
+@media (max-width: 390px) {
+  .legendTable td button img {
+    display: none !important;
+  }
+}

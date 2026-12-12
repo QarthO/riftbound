@@ -29,7 +29,7 @@ export function Clock({ round }: { round: Round }) {
     </span>
   )
 }
-function Side({ p, v, winner }: { p?: Player; v: View; winner: boolean }) {
+function Side({ p, v, winner, odds }: { p?: Player; v: View; winner: boolean; odds?: number }) {
   if (!p) return <span className="side muted">No opponent</span>
   const rank = v.board.get(p.id)?.rank
   return (
@@ -47,12 +47,21 @@ function Side({ p, v, winner }: { p?: Player; v: View; winner: boolean }) {
             {p.name}
           </strong>
         </span>
-        <small>{legendName(p.legend)}</small>
+        <small>
+          {legendName(p.legend)}
+          {odds != null && (
+            <b className="sideOdds" title="Pre-match estimate based on legends only">
+              {' '}
+              · {odds}%
+            </b>
+          )}
+        </small>
       </span>
     </button>
   )
 }
 export function MatchRow({ v, m }: { v: View; m: Match }) {
+  const odds = !m.result ? v.matchOdds(m) : null
   const live = isPlaying(v.rounds.get(m.round)?.status) && !m.result
   return (
     <article className={'matchRow' + (live ? ' ongoing' : '')}>
@@ -82,9 +91,14 @@ export function MatchRow({ v, m }: { v: View; m: Match }) {
           )}
         </small>
       </div>
-      <Side p={v.players.get(m.a)} v={v} winner={m.result === 'a'} />
+      <Side p={v.players.get(m.a)} v={v} winner={m.result === 'a'} odds={odds?.left} />
       <Result v={v} m={m} />
-      <Side p={m.b ? v.players.get(m.b) : undefined} v={v} winner={m.result === 'b'} />
+      <Side
+        p={m.b ? v.players.get(m.b) : undefined}
+        v={v}
+        winner={m.result === 'b'}
+        odds={odds?.right}
+      />
       <ChevronRight size={16} />
     </article>
   )
@@ -176,6 +190,12 @@ export function Matches({ v, round }: { v: View; round?: number }) {
           <button className="plainLink" onClick={() => v.navigate('Matches')}>
             Follow the latest round <ArrowRight size={14} />
           </button>
+        )}
+        {shown.some((m) => !m.result && v.matchOdds(m)) && (
+          <p className="explain">
+            Percentages estimate win chances from earlier rounds using only the legends. Open a
+            match for the breakdown.
+          </p>
         )}
         <div className="sheet">
           {shown.slice(0, limit).map((m) => (

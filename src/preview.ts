@@ -8,7 +8,8 @@ import {
   table,
   type LocationState,
 } from './presentation'
-import { legendTitle } from './legends'
+import { legendName, legendTitle } from './legends'
+import { rateLabel, selection, estimate } from './legend-stats'
 
 const tournament = 'Riftbound NA Regional Championships'
 const label = (r: Round) => (r.stage === 3 ? stageName(r.number) : 'Round ' + r.number)
@@ -117,6 +118,44 @@ export function preview(snapshot: Snapshot, where: LocationState) {
     }
   }
   const tab = where.tab ?? 'Matches'
+  if (tab === 'Legends') {
+    const book = v.legends()
+    const { left, right } = selection(book, where.legend, where.vs)
+    const pair = left && right && (where.legend || where.vs)
+    const heading = pair
+      ? legendName(left.code) + ' vs ' + legendName(right.code)
+      : 'Most played legends'
+    const rows = (pair ? [left, right] : book.rows.slice(0, 3)).map((row) => ({
+      code: row.code,
+      players: row.players.size,
+      rate: rateLabel(row),
+      record: record(row),
+    }))
+    const odds = pair ? estimate(book, left.code, right.code) : null
+    const note = odds
+      ? 'Legend estimate   ' +
+        odds.left +
+        '% – ' +
+        odds.right +
+        '%   ·   ' +
+        odds.meetings +
+        ' decisive meetings'
+      : book.fieldSize + ' players · ' + book.reported + ' matches'
+    return {
+      ...base,
+      kind: 'legends' as const,
+      heading,
+      rows,
+      note,
+      title: (pair ? heading : 'Legend rankings') + ' — ' + tournament,
+      description: [
+        ...rows.map(
+          (row) => legendName(row.code) + ' · ' + row.players + ' players · ' + row.rate + ' WR',
+        ),
+        note,
+      ].join(' / '),
+    }
+  }
   if (tab === 'Standings') {
     const r = where.round ? v.rounds.get(where.round) : v.standings
     const standings = r?.standings ?? []

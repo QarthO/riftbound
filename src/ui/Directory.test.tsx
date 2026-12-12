@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Detail } from './Detail'
 import { Directory } from './Directory'
 import { MatchRow } from './Matches'
+import { Legends } from './Legends'
 
 function view(): View {
   const standing = { points: 3, wins: 1, draws: 0, losses: 0, gw: 1, ogw: 0.33 }
@@ -48,6 +49,7 @@ function view(): View {
     }),
     saved: new Set(),
     navigate: vi.fn(),
+    compare: vi.fn(),
     openRound: vi.fn(),
     openMatch: vi.fn(),
     openPlayer: vi.fn(),
@@ -301,4 +303,42 @@ it('shows a double loss as a loss for each player without declaring a winner or 
   )
   expect(screen.getAllByText('Double loss')).toHaveLength(4)
   expect(screen.queryByText('Draw')).toBeNull()
+})
+
+it('sorts legend rankings, changes opponents and opens a past meeting', async () => {
+  const v = view()
+  const user = userEvent.setup()
+  render(<Legends v={v} where={{ legend: 'ogn-247', vs: 'rad-149' }} />)
+  expect(screen.getAllByRole('row')[1].textContent).toContain('Riven')
+  await user.click(screen.getByRole('button', { name: 'Win rate' }))
+  expect(screen.getAllByRole('row')[1].textContent).toContain("Kai'Sa")
+  await user.click(screen.getByLabelText('Swap legends'))
+  expect(v.compare).toHaveBeenCalledWith('rad-149', 'ogn-247')
+  await user.click(screen.getByRole('combobox', { name: /opponent ·/ }))
+  await user.type(await screen.findByLabelText('Search opponent'), 'daughter')
+  expect(screen.getAllByRole('option')).toHaveLength(1)
+  await user.keyboard('{Enter}')
+  expect(v.compare).toHaveBeenCalledTimes(2)
+  await user.click(screen.getByText(/Head-to-head matches/))
+  await user.click(screen.getByTitle('Table 1'))
+  expect(v.openMatch).toHaveBeenCalledWith('match')
+  await user.type(screen.getByLabelText('Search legends'), 'exile')
+  expect(screen.getAllByRole('row')).toHaveLength(2)
+})
+it('displays complementary pre-round odds on live rows and opens the same legend pair from details', async () => {
+  const v = playing()
+  const m = v.event.matches[0]
+  v.event.matches.push({ ...m, id: 'previous', round: 1, result: 'a' })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MatchRow v={v} m={m} />
+      <Detail v={v} where={{ match: m.id }} close={vi.fn()} />
+    </QueryClientProvider>,
+  )
+  expect(screen.getByText('· 55%')).toBeTruthy()
+  expect(screen.getByText('· 45%')).toBeTruthy()
+  expect(screen.getByText('55%')).toBeTruthy()
+  expect(screen.getByText(/1 decisive meeting · Small sample/)).toBeTruthy()
+  await userEvent.click(screen.getByText('Compare legends'))
+  expect(v.compare).toHaveBeenCalledWith('ogn-247', 'rad-149')
 })
