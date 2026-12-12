@@ -2,7 +2,15 @@ import { useRef } from 'react'
 import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, ChevronsUpDown } from 'lucide-react'
 import { lookupLegend } from '../legend-data'
 import { legendName, legendTitle, Portrait } from '../legends'
-import { estimate, played, rateLabel, selection, winRate, type LegendStats } from '../legend-stats'
+import {
+  estimate,
+  played,
+  rankLegends,
+  rateLabel,
+  selection,
+  winRate,
+  type LegendStats,
+} from '../legend-stats'
 import { normalizeSearch, record, table, type LocationState, type View } from '../presentation'
 import { useUpdateState } from '../updates'
 import { Filter } from './Filter'
@@ -118,12 +126,7 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
     if (sort === 'matches') return played(row)
     return winRate(sort === 'rate' ? row : row.opponents.get(right?.code ?? ''))
   }
-  const ranked = book.rows.slice().sort((a, b) => {
-    const x = value(a),
-      y = value(b)
-    if (x == null || y == null) return Number(x == null) - Number(y == null)
-    return (x - y) * (desc ? -1 : 1)
-  })
+  const ranked = rankLegends(book, value, desc)
   function meetsMinimum(row: LegendStats) {
     if (min === 'vs') {
       const pair = right && row.opponents.get(right.code)

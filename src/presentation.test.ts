@@ -102,6 +102,39 @@ describe('Share previews', () => {
     expect(preview(snapshot, { tab: 'Standings' })).toMatchObject({ after: 'After round 1' })
     expect(preview(snapshot, { tab: 'Bracket' })).toMatchObject({ published: false })
   })
+  it('shares the highest legend win rates while preserving explicit matchup order', () => {
+    const players = ['rad-149', 'ven-145', 'ven-145', 'sfd-195', 'ogn-247'].map((legend, i) => ({
+      ...event.players[0],
+      id: String(i),
+      legend,
+    }))
+    const matches = [
+      ['0', '1'],
+      ['0', '3'],
+      ['3', '2'],
+      ['4', '1'],
+    ].map(([a, b], i): Match => ({
+      ...pair,
+      id: String(i),
+      a,
+      b,
+      result: i === 3 ? null : 'a',
+    }))
+    const data = { ...snapshot, event: { ...event, players, matches } }
+    expect(preview(data, { tab: 'Legends' })).toMatchObject({
+      heading: 'Highest win rates',
+      rows: [
+        { code: 'rad-149', rate: '100.0%' },
+        { code: 'sfd-195', rate: '50.0%' },
+        { code: 'ven-145', rate: '0.0%' },
+      ],
+      description: expect.stringMatching(/^Riven · 1 player · 100.0% WR/),
+    })
+    expect(preview(data, { tab: 'Legends', legend: 'ven-145', vs: 'rad-149' })).toMatchObject({
+      heading: 'Nasus vs Riven',
+      rows: [{ code: 'ven-145' }, { code: 'rad-149' }],
+    })
+  })
   it('versions shared links when scores change or the upstream feed goes stale', () => {
     const key = revision(snapshot)
     expect(revision({ ...snapshot, checkedAt: '2026-12-11T21:03:03Z' })).toBe(key)

@@ -9,7 +9,7 @@ import {
   type LocationState,
 } from './presentation'
 import { legendName, legendTitle } from './legends'
-import { rateLabel, selection, estimate } from './legend-stats'
+import { played, rankLegends, rateLabel, selection, estimate } from './legend-stats'
 
 const tournament = 'Riftbound NA Regional Championships'
 const label = (r: Round) => (r.stage === 3 ? stageName(r.number) : 'Round ' + r.number)
@@ -39,7 +39,7 @@ function playerMatch(m: Match, id: string, players: Map<string, Player>) {
   return prefix + '   ·   ' + summary + opponent.name
 }
 export function revision({ event, stale }: Snapshot) {
-  return '2-' + Date.parse(event.updatedAt).toString(36) + (stale ? '-cached' : '')
+  return '3-' + Date.parse(event.updatedAt).toString(36) + (stale ? '-cached' : '')
 }
 export function preview(snapshot: Snapshot, where: LocationState) {
   const { event, stale } = snapshot
@@ -124,8 +124,14 @@ export function preview(snapshot: Snapshot, where: LocationState) {
     const pair = left && right && (where.legend || where.vs)
     const heading = pair
       ? legendName(left.code) + ' vs ' + legendName(right.code)
-      : 'Most played legends'
-    const rows = (pair ? [left, right] : book.rows.slice(0, 3)).map((row) => ({
+      : 'Highest win rates'
+    const rows = (
+      pair
+        ? [left, right]
+        : rankLegends(book)
+            .filter((row) => played(row) > 0)
+            .slice(0, 3)
+    ).map((row) => ({
       code: row.code,
       players: row.players.size,
       rate: rateLabel(row),
@@ -147,10 +153,16 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       heading,
       rows,
       note,
-      title: (pair ? heading : 'Legend rankings') + ' — ' + tournament,
+      title: (pair ? heading : 'Highest legend win rates') + ' — ' + tournament,
       description: [
         ...rows.map(
-          (row) => legendName(row.code) + ' · ' + row.players + ' players · ' + row.rate + ' WR',
+          (row) =>
+            legendName(row.code) +
+            ' · ' +
+            row.players +
+            (row.players === 1 ? ' player · ' : ' players · ') +
+            row.rate +
+            ' WR',
         ),
         note,
       ].join(' / '),

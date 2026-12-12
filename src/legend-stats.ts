@@ -78,6 +78,19 @@ export function legendStats(event: Tournament, players: Map<string, Player>, bef
 }
 export type LegendBook = ReturnType<typeof legendStats>
 
+export function rankLegends(
+  book: LegendBook,
+  value: (row: LegendStats) => number | null = winRate,
+  desc = true,
+) {
+  return book.rows.slice().sort((a, b) => {
+    const x = value(a),
+      y = value(b)
+    if (x == null || y == null) return Number(x == null) - Number(y == null)
+    return (x - y) * (desc ? -1 : 1)
+  })
+}
+
 export function selection(book: LegendBook, legend?: string, vs?: string) {
   const left = book.byCode.get(legend ?? '') ?? book.rows[0]
   const right = book.byCode.get(vs ?? '')

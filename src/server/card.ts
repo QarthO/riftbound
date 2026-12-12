@@ -195,11 +195,11 @@ export async function renderCard(data: Preview) {
       line(48, y - 46, 1104)
       await portrait(row.code, 86, y, 33)
       text(legendName(row.code), 147, y + 15, 46, 300, white, display)
-      text(row.players + ' players', 470, y + 11, 30, 213, muted)
+      text(row.players + (row.players === 1 ? ' player' : ' players'), 470, y + 11, 30, 213, muted)
       text(row.record, 790, y + 14, 41, 175, white, display, 'center')
       text(row.rate + ' WR', 1150, y + 14, 42, 230, gold, display, 'right')
     }
-    if (!data.rows.length) text('Awaiting pairings', 48, 288, 42, 1100, muted)
+    if (!data.rows.length) text('Awaiting match results', 48, 288, 42, 1100, muted)
     if (data.rows.length === 2) footer('Win rates across all reported matches · Excludes byes')
   } else if (data.kind === 'standings') {
     await header('NA Regionals   /   Standings')
