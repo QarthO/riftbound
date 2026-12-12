@@ -303,7 +303,7 @@ export function Directory({
                           ? 'Draw'
                           : m.result === 'bye'
                             ? 'Bye'
-                            : (m.result === 'a') === (m.a === p.id)
+                            : m.result === (m.a === p.id ? 'a' : 'b')
                               ? 'Win'
                               : 'Loss'
                         : 'Paired'}

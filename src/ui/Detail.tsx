@@ -70,7 +70,9 @@ function Profile({ p, v }: { p: Player; v: View }) {
     next &&
     next.round !== 6 &&
     next.round !== 12 &&
-    (next.round < 13 || next.result === 'bye' || (next.result === 'a' ? next.a : next.b) === p.id)
+    (next.round < 13 ||
+      next.result === 'bye' ||
+      ((next.result === 'a' || next.result === 'b') && next[next.result] === p.id))
   return (
     <>
       <div className="profile">
@@ -146,7 +148,7 @@ function Profile({ p, v }: { p: Player; v: View }) {
               <span>
                 <span className="matchOutcome">
                   <span className={'status ' + status}>{status}</span>
-                  {m.b && (m.result || m.games.length > 0)
+                  {m.b && m.result !== 'double-loss' && (m.result || m.games.length > 0)
                     ? (first ? m.scoreA : m.scoreB) + '–' + (first ? m.scoreB : m.scoreA)
                     : null}
                 </span>
@@ -194,6 +196,8 @@ function MatchDetail({ v, m }: { v: View; m: Match }) {
       <div className="summary">
         {winner ? (
           winner.name + ' won'
+        ) : m.result === 'double-loss' ? (
+          'Double loss'
         ) : m.result === 'draw' ? (
           'Draw'
         ) : m.result === 'bye' ? (
@@ -233,7 +237,7 @@ function MatchDetail({ v, m }: { v: View; m: Match }) {
                       {p.name} won <ChevronRight size={14} />
                     </button>
                   ) : (
-                    'Draw'
+                    <span>{g === 'double-loss' ? 'Double loss' : 'Draw'}</span>
                   )}
                 </div>
               )

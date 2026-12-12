@@ -65,7 +65,9 @@ export function MatchRow({ v, m }: { v: View; m: Match }) {
         <span>{table(m)}</span>
         <small>
           {m.result ? (
-            m.result === 'draw' ? (
+            m.result === 'double-loss' ? (
+              'Double loss'
+            ) : m.result === 'draw' ? (
               'Draw'
             ) : (
               'Final'

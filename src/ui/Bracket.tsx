@@ -54,7 +54,14 @@ export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProp
   function renderPair(match: Match | undefined, stage: number, index: number) {
     const round = event.rounds.find((r) => r.number === 13 + stage)
     const live = round?.status === 'IN_PROGRESS' && match && !match.result
-    const status = match?.result ? 'Final' : live ? 'Live' : 'Paired'
+    const status =
+      match?.result === 'double-loss'
+        ? 'Double loss'
+        : match?.result
+          ? 'Final'
+          : live
+            ? 'Live'
+            : 'Paired'
     const name = label(stage, index)
     const sides = (['a', 'b'] as const).map((side, position) => {
       const feeder = index * 2 + position

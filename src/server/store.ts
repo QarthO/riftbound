@@ -3,7 +3,7 @@ import { DateTime, Effect, Schema as S } from 'effect'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 import { createPool, type RowDataPacket } from 'mysql2/promise'
 import { createClient } from 'redis'
-import type { Match, Player, Round, Snapshot, Tournament } from '../model'
+import type { GameResult, Match, Player, Round, Snapshot, Tournament } from '../model'
 
 const eventId = '117670866933751199'
 const url = 'https://playriftbound.com/en-US/events/' + eventId
@@ -90,6 +90,9 @@ const tournament = S.Struct({
 })
 const decodeTournament = S.decodeUnknownSync(tournament)
 
+// Only log our own validation messages. Schema and JSON errors can include raw page data.
+class EventDataError extends Error {}
+
 // Only read JSON in the public page's React server component stream. No script evaluation.
 export function parseEvent(html: string): Tournament {
   const chunks = html.matchAll(/self\.__next_f\.push\((\[1,.*?\])\)<\/script>/gs)
@@ -103,7 +106,7 @@ export function parseEvent(html: string): Tournament {
     })
     if (event) return normalize(decodeTournament(event))
   }
-  throw new Error('Missing tournament in event page')
+  throw new EventDataError('Missing tournament in event page')
 }
 
 function normalize(source: typeof tournament.Type): Tournament {
@@ -122,7 +125,7 @@ function normalize(source: typeof tournament.Type): Tournament {
   )
   const playerId = (id: string) => {
     const player = teams.get(id)
-    if (!player) throw new Error('Missing tournament participant')
+    if (!player) throw new EventDataError('Missing tournament participant')
     return player
   }
   const rounds: Round[] = []
@@ -142,16 +145,20 @@ function normalize(source: typeof tournament.Type): Tournament {
         if (cut && (ids.length < 2 || ids.some((id) => !teams.has(id)))) continue
         const [left, right] = ids
         if (ids.length !== 2 || !left || !right || left === right)
-          throw new Error('Invalid pairing')
+          throw new EventDataError('Invalid pairing')
         const bye = right.startsWith('bye-opponent-')
-        const result = (rows: typeof m.teamOutcomes): 'a' | 'b' | 'draw' | null => {
+        const result = (rows: typeof m.teamOutcomes): GameResult | null => {
           if (!rows?.length) return null
           const a = rows.find((t) => t.esportsTeamId === left)?.outcome
           const b = rows.find((t) => t.esportsTeamId === right)?.outcome
           if (a === 'WIN' && b === 'LOSS') return 'a'
           if (a === 'LOSS' && b === 'WIN') return 'b'
+          // Riot can award losses to both sides, at both game and match level.
+          if (a === 'LOSS' && b === 'LOSS') return 'double-loss'
           if (a === b && (a === 'TIE' || a === 'DRAW')) return 'draw'
-          throw new Error('Inconsistent team outcomes')
+          throw new EventDataError(
+            `Inconsistent outcomes at round ${number}, table ${m.tableNumber ?? 'unknown'}: ${a}/${b}`,
+          )
         }
         const games: Match['games'] = []
         for (const g of [...(m.games ?? [])].sort((a, b) => a.number - b.number)) {
@@ -225,19 +232,21 @@ function validate(event: Tournament, previous?: Tournament) {
     ) ||
     !Number.isFinite(millis(event.updatedAt))
   ) {
-    throw new Error('Incomplete event data')
+    throw new EventDataError('Incomplete event data')
   }
   if (!previous) return event
-  if (millis(event.updatedAt) < millis(previous.updatedAt)) throw new Error('Superseded event data')
+  if (millis(event.updatedAt) < millis(previous.updatedAt))
+    throw new EventDataError('Superseded event data')
   for (const old of previous.rounds) {
     const round = event.rounds.find((r) => r.number === old.number)
-    if (!round) throw new Error('Missing published round')
+    if (!round) throw new EventDataError('Missing published round')
     if (old.status !== 'FINALIZED') continue
     if (old.standings.length && !round.standings.length)
-      throw new Error('Missing finalized standings')
+      throw new EventDataError('Missing finalized standings')
     const countPairs = (snapshot: Tournament) =>
       snapshot.matches.filter((m) => m.round === old.number).length
-    if (countPairs(event) < countPairs(previous)) throw new Error('Missing finalized pairings')
+    if (countPairs(event) < countPairs(previous))
+      throw new EventDataError('Missing finalized pairings')
   }
   return event
 }
@@ -264,7 +273,17 @@ const fetchEvent = Effect.fn('PlayRiftbound.fetchEvent')(
       return yield* Effect.fail(new UpstreamError(response.status, response.headers['retry-after']))
     }
     const html = yield* response.text
-    return yield* Effect.try(() => parseEvent(html))
+    return yield* Effect.try({
+      try: () => parseEvent(html),
+      catch: (cause) =>
+        cause instanceof EventDataError
+          ? cause
+          : new EventDataError(
+              cause instanceof SyntaxError
+                ? 'Invalid event page JSON'
+                : 'Event data failed schema validation',
+            ),
+    })
   },
   Effect.provide(FetchHttpClient.layer),
   Effect.timeout('18 seconds'),
@@ -465,12 +484,18 @@ function createStore() {
       next = now() + delay
       console.warn(
         '[scores] Refresh failed',
-        error instanceof UpstreamError ? error.status : 'network or data error',
+        error instanceof UpstreamError
+          ? error.status
+          : error instanceof EventDataError
+            ? error.message
+            : 'network error',
         'retry in',
         delay,
         'ms',
       )
-      await cache.defer(delay)
+      // Keep the minute lease, but let a corrected build retry a local parsing failure
+      // without inheriting the old process's backoff. Always share upstream cooldowns.
+      if (!(error instanceof EventDataError)) await cache.defer(delay)
     }
   }
 

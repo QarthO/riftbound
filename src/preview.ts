@@ -13,15 +13,17 @@ import { legendTitle } from './legends'
 const tournament = 'Riftbound NA Regional Championships'
 const label = (r: Round) => (r.stage === 3 ? stageName(r.number) : 'Round ' + r.number)
 const matchState = (m: Match, round?: Round) =>
-  m.result === 'draw'
-    ? 'Draw'
-    : m.result === 'bye'
-      ? 'Bye'
-      : m.result
-        ? 'Final'
-        : isPlaying(round?.status)
-          ? 'Live'
-          : 'Paired'
+  m.result === 'double-loss'
+    ? 'Double loss'
+    : m.result === 'draw'
+      ? 'Draw'
+      : m.result === 'bye'
+        ? 'Bye'
+        : m.result
+          ? 'Final'
+          : isPlaying(round?.status)
+            ? 'Live'
+            : 'Paired'
 const score = (m: Match) =>
   m.result === 'bye' ? 'Bye' : m.result || m.games.length ? m.scoreA + '–' + m.scoreB : 'vs'
 function playerMatch(m: Match, id: string, players: Map<string, Player>) {
@@ -29,6 +31,7 @@ function playerMatch(m: Match, id: string, players: Map<string, Player>) {
   const opponent = players.get((first ? m.b : m.a) ?? '')
   const prefix = 'R' + m.round + '   /   ' + table(m)
   if (!opponent) return prefix
+  if (m.result === 'double-loss') return prefix + '   ·   Double loss vs ' + opponent.name
   const outcome = m.result === 'draw' ? 'Draw' : (first ? 'a' : 'b') === m.result ? 'Won' : 'Lost'
   const scores = first ? [m.scoreA, m.scoreB] : [m.scoreB, m.scoreA]
   const summary = m.result ? outcome + ' ' + scores.join('–') + ' vs ' : 'vs '

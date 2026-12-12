@@ -128,6 +128,50 @@ test('resolves team IDs, game order, byes, day two and the knockout bracket', ()
   expect(event.matches.at(-1)).toMatchObject({ slot: 'r1_m1', round: 13, result: null })
   expect(event.matches).toHaveLength(185)
 })
+test('keeps later rounds when both players receive match and game losses', () => {
+  const losses = win.map((t) => ({ ...t, outcome: 'LOSS' }))
+  const fourth = {
+    ...swiss,
+    roundNumber: 4,
+    matches: [
+      {
+        ...pairs[0],
+        esportsMatchId: 'both-lost',
+        tableNumber: 162,
+        teamOutcomes: losses,
+        games: [1, 2, 3].map((number) => ({ number, teamOutcomes: losses })),
+      },
+    ],
+  }
+  const fifth = {
+    ...swiss,
+    roundNumber: 5,
+    matches: [{ ...pairs[0], esportsMatchId: 'after', teamOutcomes: win }],
+  }
+  const event = parseEvent(
+    page({
+      ...fixture,
+      stages: [{ sections: [{ type: 'SWISS', rounds: [swiss, fourth, fifth] }] }],
+    }),
+  )
+  expect(event.matches.at(-2)).toMatchObject({
+    table: 162,
+    scoreA: 0,
+    scoreB: 0,
+    result: 'double-loss',
+    games: ['double-loss', 'double-loss', 'double-loss'],
+  })
+  expect(event.matches.at(-1)).toMatchObject({ round: 5, result: 'a' })
+})
+
+test('rejects contradictory wins with the affected round and table', () => {
+  const conflict = { ...pairs[0], teamOutcomes: win.map((t) => ({ ...t, outcome: 'WIN' })) }
+  const round = { ...swiss, matches: [conflict, ...pairs.slice(1)] }
+  expect(() =>
+    parseEvent(page({ ...fixture, stages: [{ sections: [{ type: 'SWISS', rounds: [round] }] }] })),
+  ).toThrow('Inconsistent outcomes at round 1, table 1: WIN/WIN')
+})
+
 test('rejects an interstitial, another event, or a partial roster', () => {
   expect(() => parseEvent('maintenance')).toThrow()
   expect(() => parseEvent(page({ ...fixture, id: 'other' }))).toThrow()

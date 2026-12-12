@@ -282,3 +282,23 @@ it('shows each post-match rank, keeping missing standings distinct from unchange
   )
   expect(rows[3].querySelector('.afterMatchRank')?.textContent).toBe('#39')
 })
+
+it('shows a double loss as a loss for each player without declaring a winner or draw', () => {
+  const v = view()
+  const m = v.event.matches[0]
+  m.result = 'double-loss'
+  m.games = ['double-loss', 'double-loss', 'double-loss']
+  m.scoreA = 0
+  const { rerender } = render(<Directory v={v} tab="Players" />)
+  expect(screen.getAllByText('Loss')).toHaveLength(2)
+  rerender(<MatchRow v={v} m={m} />)
+  expect(screen.getByText('Double loss')).toBeTruthy()
+  expect(document.querySelector('.winner')).toBeNull()
+  rerender(
+    <QueryClientProvider client={new QueryClient()}>
+      <Detail v={v} where={{ match: m.id }} close={vi.fn()} />
+    </QueryClientProvider>,
+  )
+  expect(screen.getAllByText('Double loss')).toHaveLength(4)
+  expect(screen.queryByText('Draw')).toBeNull()
+})

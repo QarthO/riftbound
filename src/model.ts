@@ -16,6 +16,7 @@ export type Standing = {
   gw: number
   ogw: number
 }
+export type GameResult = 'a' | 'b' | 'draw' | 'double-loss'
 export type Match = {
   id: string
   round: number // global 1-15
@@ -24,8 +25,8 @@ export type Match = {
   b: string | null // null = bye
   scoreA: number
   scoreB: number
-  games: ('a' | 'b' | 'draw')[]
-  result: 'a' | 'b' | 'draw' | 'bye' | null
+  games: GameResult[]
+  result: GameResult | 'bye' | null
   slot?: string // structural ID for bracket
 }
 export type Round = {
