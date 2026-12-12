@@ -92,9 +92,13 @@ export function rankLegends(
 }
 
 export function selection(book: LegendBook, legend?: string, vs?: string) {
-  const left = book.byCode.get(legend ?? '') ?? book.rows[0]
-  const right = book.byCode.get(vs ?? '')
-  return { left, right: right && right !== left ? right : book.rows.find((row) => row !== left) }
+  const requested = book.byCode.get(legend ?? '')
+  const opponent = book.byCode.get(vs ?? '')
+  if (requested && opponent && requested !== opponent) return { left: requested, right: opponent }
+  const ranked = rankLegends(book)
+  const left = requested ?? ranked.find((row) => row !== opponent) ?? ranked[0]
+  const right = opponent && opponent !== left ? opponent : ranked.find((row) => row !== left)
+  return { left, right }
 }
 
 // Model a decisive match. Compare smoothed odds against other legends (Log5),

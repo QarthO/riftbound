@@ -305,6 +305,31 @@ it('shows a double loss as a loss for each player without declaring a winner or 
   expect(screen.queryByText('Draw')).toBeNull()
 })
 
+it('opens with the win-rate leaders and keeps their live stats until a new visit or a shared pair', async () => {
+  const v = view()
+  const { rerender, unmount } = render(<Legends v={v} where={{}} />)
+  const first = () => screen.getByRole('combobox', { name: /first legend ·/ }).getAttribute('title')
+  const second = () => screen.getByRole('combobox', { name: /opponent ·/ }).getAttribute('title')
+  expect([first(), second()]).toEqual(["Kai'Sa", 'Riven'])
+  await userEvent.click(screen.getByRole('button', { name: 'Players' }))
+  expect([first(), second()]).toEqual(["Kai'Sa", 'Riven'])
+  const updated = {
+    ...v,
+    ...indexEvent({
+      ...v.event,
+      matches: [{ ...v.event.matches[0], result: 'b' }, v.event.matches[1]],
+    }),
+  }
+  rerender(<Legends v={updated} where={{}} />)
+  expect([first(), second()]).toEqual(["Kai'Sa", 'Riven'])
+  expect(document.querySelector('.compareLines')?.textContent).toContain('0–1–0W–L–D1–0–0')
+  rerender(<Legends v={updated} where={{ legend: 'rad-149', vs: 'ogn-247' }} />)
+  expect([first(), second()]).toEqual(['Riven', "Kai'Sa"])
+  unmount()
+  render(<Legends v={updated} where={{}} />)
+  expect([first(), second()]).toEqual(['Riven', "Kai'Sa"])
+})
+
 it('sorts legend rankings, changes opponents and opens a past meeting', async () => {
   const v = view()
   const user = userEvent.setup()

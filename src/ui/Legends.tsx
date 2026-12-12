@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, ChevronsUpDown } from 'lucide-react'
 import { lookupLegend } from '../legend-data'
 import { legendName, legendTitle, Portrait } from '../legends'
@@ -114,7 +114,14 @@ function Comparison({ v, left, right }: { v: View; left: LegendStats; right: Leg
 type Sort = 'players' | 'matches' | 'rate' | 'vs'
 export function Legends({ v, where }: { v: View; where: LocationState }) {
   const book = v.legends()
-  const { left, right } = selection(book, where.legend, where.vs)
+  // Keep the opening pair stable while live scores update their records and the table.
+  const [leaders] = useState(() =>
+    rankLegends(book)
+      .slice(0, 2)
+      .map((row) => row.code),
+  )
+  const { left, right } =
+    where.legend || where.vs ? selection(book, where.legend, where.vs) : selection(book, ...leaders)
   const [search, set] = useUpdateState('legendSearch', '')
   const [min, filter] = useUpdateState('minMatches', '0')
   const [sort, order] = useUpdateState<Sort>('legendSort', 'rate')
