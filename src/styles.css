@@ -478,7 +478,7 @@ select,
 }
 .matchRow > svg,
 .leader > svg,
-.history svg:not(.star svg),
+.history .outcome > svg,
 .last svg,
 .scheduleLink > svg,
 .roundInfo svg,
@@ -627,6 +627,30 @@ select,
   min-width: 16px;
   font-size: 13px;
   font-weight: 600;
+}
+.leader .rank {
+  display: grid;
+  justify-items: center;
+  width: 36px;
+  flex: none;
+}
+.rankChange {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rankChange[data-direction='Up'] {
+  color: var(--live);
+}
+.rankChange[data-direction='Down'] {
+  color: #ff989a;
+}
+.leader .rankChange {
+  font-size: 11px;
 }
 .leader:nth-child(-n + 4) .rank {
   color: var(--gold);
@@ -821,7 +845,7 @@ main:has(.filterbar) {
 }
 .board table {
   table-layout: fixed;
-  min-width: 800px;
+  min-width: 904px;
   width: 100%;
   border-spacing: 0;
   white-space: nowrap;
@@ -842,6 +866,9 @@ main:has(.filterbar) {
 }
 .rankCol {
   width: 90px;
+}
+.changeCol {
+  width: 104px;
 }
 .recordCol {
   width: 110px;
@@ -868,16 +895,16 @@ main:has(.filterbar) {
 .board .topRank {
   color: var(--gold);
 }
-.board tr > *:nth-child(2) {
+.board tr > *:nth-child(3) {
   text-align: left;
 }
-.board td:nth-child(2) button {
+.board td:nth-child(3) button {
   width: 100%;
 }
-.board tr > *:first-child {
+.board tr > *:nth-child(-n + 2) {
   text-align: center;
 }
-.board td:nth-child(4) {
+.board td:nth-child(5) {
   font-weight: bold;
 }
 .board .empty {
@@ -1104,6 +1131,22 @@ dialog::backdrop {
   font-weight: 550;
   font-size: 13px;
 }
+.history .outcome {
+  text-align: right;
+  white-space: nowrap;
+}
+.matchOutcome,
+.afterMatchRank {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.afterMatchRank {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .status {
   font-size: 12px;
 }
@@ -1194,10 +1237,13 @@ dialog::backdrop {
     padding-inline: 12px;
   }
   .board table {
-    min-width: 704px;
+    min-width: 790px;
   }
   .rankCol {
     width: 76px;
+  }
+  .changeCol {
+    width: 88px;
   }
   .recordCol {
     width: 88px;
@@ -1259,14 +1305,14 @@ dialog::backdrop {
   .roundPick {
     width: auto;
   }
-  .board tr > *:nth-child(2) {
+  .board tr > *:nth-child(3) {
     position: sticky;
     left: 0;
     z-index: 1;
     background: var(--panel);
     border-right: 1px solid var(--line);
   }
-  .board th:nth-child(2) {
+  .board th:nth-child(3) {
     background: #202228;
   }
 }
@@ -1475,10 +1521,13 @@ dialog::backdrop {
     margin: 0;
   }
   .board table {
-    min-width: 602px;
+    min-width: 680px;
   }
   .rankCol {
     width: 64px;
+  }
+  .changeCol {
+    width: 80px;
   }
   .recordCol {
     width: 74px;

@@ -1,11 +1,29 @@
-import { ArrowRight, Check, ChevronRight, Link2, Search, Star, X } from 'lucide-react'
+import {
+  ArrowUp,
+  ArrowDown,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Link2,
+  Search,
+  Star,
+  X,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { scores } from '../data'
 import { revision } from '../preview'
 import type { Match, Player, Standing } from '../model'
 import { legendName, legendTitle, Portrait } from '../legends'
-import { isPlaying, normalizeSearch, playerLabel, record, table, type View } from '../presentation'
+import {
+  isPlaying,
+  normalizeSearch,
+  playerLabel,
+  record,
+  table,
+  type RankedStanding,
+  type View,
+} from '../presentation'
 export function SearchBox({
   value,
   set,
@@ -154,11 +172,39 @@ export function Result({ m, v }: { m: Match; v: View }) {
     </span>
   )
 }
+export function RankChange({ standing }: { standing: RankedStanding }) {
+  const { rank, change } = standing
+  if (change == null) return null
+  const count = Math.abs(change)
+  const direction = change > 0 ? 'Up' : change < 0 ? 'Down' : 'Unchanged'
+  const Icon = change > 0 ? ArrowUp : change < 0 ? ArrowDown : ArrowRight
+  const label =
+    change === 0
+      ? `Unchanged at #${rank}`
+      : `${direction} ${count} ${count === 1 ? 'place' : 'places'} from #${rank + change} to #${rank}`
+  return (
+    <span
+      className="rankChange"
+      data-direction={direction}
+      role="img"
+      aria-label={label}
+      title={label}
+    >
+      <Icon size={13} strokeWidth={2.5} aria-hidden />
+      {count}
+    </span>
+  )
+}
+
 export function Leader({ s, v }: { s: Standing; v: View }) {
   const p = v.players.get(s.playerId)
+  const standing = v.board.get(s.playerId)
   return p ? (
     <button className="leader" onClick={() => v.openPlayer(p.id)}>
-      <span className="rank">{s.rank}</span>
+      <span className="rank">
+        {s.rank}
+        {standing && <RankChange standing={standing} />}
+      </span>
       <Identity p={p} size={32} detail={record(s)} />
       <b>
         {s.points}

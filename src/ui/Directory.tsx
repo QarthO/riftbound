@@ -12,7 +12,15 @@ import { Filter } from './Filter'
 import { lookupLegend } from '../legend-data'
 import { legendName } from '../legends'
 import { currentMatch, progress, pct, record, table, type View } from '../presentation'
-import { CurrentMatch, Empty, Identity, includes, SearchBox, StarButton } from './shared'
+import {
+  CurrentMatch,
+  Empty,
+  Identity,
+  includes,
+  RankChange,
+  SearchBox,
+  StarButton,
+} from './shared'
 import type { Standing } from '../model'
 const columns = [
   ['rank', 'Rank'],
@@ -21,7 +29,7 @@ const columns = [
   ['gw', 'GW'],
   ['ogw', 'OGW'],
 ] as const
-type Sort = (typeof columns)[number][0]
+type Sort = (typeof columns)[number][0] | 'change'
 export function Directory({
   v,
   tab,
@@ -43,7 +51,7 @@ export function Directory({
   const current = (board && published.find((r) => r.number === round)) || v.standings
   const pending = v.latest && v.latest.stage !== 3 && !v.latest.standings.length ? v.latest : null
   const stats = progress(v.event.matches.filter((m) => m.round === pending?.number))
-  const results = new Map(current?.standings.map((s) => [s.playerId, s]))
+  const results = current ? v.boards.get(current.number)! : v.board
   const roster = v.event.players.filter((p) => !saved || v.saved.has(p.id))
   const heroes = new Map(roster.map((p) => [legendName(p.legend), p.legend]))
   const statuses = new Set(roster.map((p) => p.status))
@@ -59,7 +67,11 @@ export function Directory({
       if (!board) return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })
       const A = results.get(a.id)!,
         B = results.get(b.id)!
-      return (A[sort] - B[sort]) * (desc ? -1 : 1) || A.rank - B.rank
+      const left = A[sort],
+        right = B[sort]
+      if (left == null || right == null)
+        return Number(left == null) - Number(right == null) || A.rank - B.rank
+      return (left - right) * (desc ? -1 : 1) || A.rank - B.rank
     })
   function heading(key: Sort, text: string) {
     const Icon = key !== sort ? ChevronsUpDown : desc ? ArrowDown : ArrowUp
@@ -77,7 +89,7 @@ export function Directory({
       </th>
     )
   }
-  function value(s: Standing, key: Sort) {
+  function value(s: Standing, key: Exclude<Sort, 'change'>) {
     return (
       <td key={key} className={key === 'rank' && s.rank <= 8 ? 'topRank' : undefined}>
         {key === 'rank' || key === 'points' ? s[key] : pct(s[key])}
@@ -197,6 +209,7 @@ export function Directory({
           <table>
             <colgroup>
               <col className="rankCol" />
+              <col className="changeCol" />
               <col />
               <col className="recordCol" />
               <col className="pointsCol" />
@@ -206,6 +219,7 @@ export function Directory({
             <thead>
               <tr>
                 {heading('rank', 'Rank')}
+                {heading('change', 'Change')}
                 <th>Player</th>
                 <th>Record</th>
                 {columns.slice(1).map(([k, t]) => heading(k, t))}
@@ -218,6 +232,15 @@ export function Directory({
                 return (
                   <tr key={p.id} onClick={() => v.openPlayer(p.id)}>
                     {value(s, 'rank')}
+                    <td>
+                      {s.change == null ? (
+                        <span className="muted" title="No previous rank">
+                          —
+                        </span>
+                      ) : (
+                        <RankChange standing={s} />
+                      )}
+                    </td>
                     <td>
                       <button
                         onClick={(e) => {

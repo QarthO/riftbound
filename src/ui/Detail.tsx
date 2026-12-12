@@ -13,7 +13,7 @@ import {
   type View,
   type LocationState,
 } from '../presentation'
-import { CurrentMatch, Empty, Identity, Result, Share, StarButton } from './shared'
+import { CurrentMatch, Empty, Identity, RankChange, Result, Share, StarButton } from './shared'
 import { Clock } from './Matches'
 
 export function Detail({ where, v, close }: { where: LocationState; v: View; close: () => void }) {
@@ -113,6 +113,8 @@ function Profile({ p, v }: { p: Player; v: View }) {
       )}
       {!history.length && <Empty>No matches published.</Empty>}
       {schedule.map((m) => {
+        const standing = v.boards.get(m.round)?.get(p.id)
+        const pendingRank = m.result && m.round <= 12 && !v.rounds.get(m.round)?.standings.length
         const first = m.a === p.id
         const other = v.players.get((first ? m.b : m.a) ?? '')
         const won = (first ? 'a' : 'b') === m.result
@@ -141,10 +143,22 @@ function Profile({ p, v }: { p: Player; v: View }) {
               <span>No opponent</span>
             )}
             <button className="outcome" onClick={() => v.openMatch(m.id)}>
-              <span className={'status ' + status}>{status}</span>
-              {m.b && (m.result || m.games.length > 0)
-                ? (first ? m.scoreA : m.scoreB) + '–' + (first ? m.scoreB : m.scoreA)
-                : null}
+              <span>
+                <span className="matchOutcome">
+                  <span className={'status ' + status}>{status}</span>
+                  {m.b && (m.result || m.games.length > 0)
+                    ? (first ? m.scoreA : m.scoreB) + '–' + (first ? m.scoreB : m.scoreA)
+                    : null}
+                </span>
+                {standing ? (
+                  <span className="afterMatchRank">
+                    #{standing.rank}
+                    <RankChange standing={standing} />
+                  </span>
+                ) : pendingRank ? (
+                  <small>Rank pending</small>
+                ) : null}
+              </span>
               <ChevronRight size={16} />
             </button>
           </div>

@@ -28,12 +28,24 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
     share: id(raw.share),
   }
 }
+export type RankedStanding = Standing & { change: number | null }
+
 export function indexEvent(event: Tournament) {
   const players = new Map(event.players.map((p) => [p.id, p]))
   const rounds = new Map(event.rounds.map((r) => [r.number, r]))
   const matches = new Map(event.matches.map((m) => [m.id, m]))
   const standings = event.rounds.findLast((r) => r.standings.length > 0)
-  const board = new Map(standings?.standings.map((s) => [s.playerId, s]))
+  const boards = new Map<number, Map<string, RankedStanding>>()
+  for (const round of event.rounds) {
+    const previous = boards.get(round.number - 1)
+    const rows = new Map<string, RankedStanding>()
+    for (const s of round.standings) {
+      const before = previous?.get(s.playerId)
+      rows.set(s.playerId, { ...s, change: before ? before.rank - s.rank : null })
+    }
+    boards.set(round.number, rows)
+  }
+  const board = standings ? boards.get(standings.number)! : new Map<string, RankedStanding>()
   const latest = event.rounds.at(-1)
   const history = new Map<string, Match[]>()
   for (const match of event.matches)
@@ -44,7 +56,7 @@ export function indexEvent(event: Tournament) {
       history.set(id, list)
     }
   for (const list of history.values()) list.sort((a, b) => a.round - b.round)
-  return { event, players, rounds, matches, history, standings, board, latest }
+  return { event, players, rounds, matches, history, standings, board, boards, latest }
 }
 export type Info = ReturnType<typeof indexEvent>
 export type Actions = {

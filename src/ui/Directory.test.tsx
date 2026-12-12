@@ -56,6 +56,13 @@ function view(): View {
 }
 
 beforeEach(() => {
+  // jsdom does not implement the native dialog lifecycle.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -183,13 +190,6 @@ it('opens the live table from either card and removes the action when the result
 
 it('features the live opponent once on the profile with working match, player and round links', async () => {
   const v = playing()
-  // jsdom does not implement the native dialog lifecycle.
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false
-  }
   const client = new QueryClient()
   render(
     <QueryClientProvider client={client}>
@@ -202,4 +202,83 @@ it('features the live opponent once on the profile with working match, player an
   expect(v.openPlayer).toHaveBeenCalledWith('b')
   expect(v.openRound).toHaveBeenCalledWith(2)
   expect(v.openMatch).toHaveBeenCalledWith('match')
+})
+
+function rankedView(): View {
+  const v = view()
+  const [a, b] = v.event.rounds[0].standings
+  const round = v.event.rounds[0]
+  const pair = v.event.matches[0]
+  const event = {
+    ...v.event,
+    rounds: [
+      {
+        ...round,
+        standings: [
+          { ...a, rank: 39 },
+          { ...b, rank: 3 },
+        ],
+      },
+      {
+        ...round,
+        number: 2,
+        standings: [
+          { ...b, rank: 3 },
+          { ...a, rank: 15 },
+        ],
+      },
+      {
+        ...round,
+        number: 3,
+        standings: [
+          { ...a, rank: 53 },
+          { ...b, rank: 1 },
+          { ...a, playerId: 'c', rank: 2 },
+        ],
+      },
+      { ...round, number: 4, status: 'IN_PROGRESS', standings: [] },
+    ],
+    matches: [1, 2, 3, 4].map((round) => ({ ...pair, id: 'm' + round, round })),
+  }
+  return { ...v, ...indexEvent(event) }
+}
+
+it('sorts by signed movement and compares the selected round to its immediate predecessor', async () => {
+  const v = rankedView()
+  const { rerender } = render(<Directory v={v} tab="Standings" />)
+  expect(screen.getByLabelText('Down 38 places from #15 to #53')).toBeTruthy()
+  expect(screen.getByLabelText('Up 2 places from #3 to #1')).toBeTruthy()
+  expect(screen.getByTitle('No previous rank').closest('tr')?.textContent).toContain('Third')
+  const sort = screen.getByRole('button', { name: 'Change' })
+  await userEvent.click(sort)
+  expect(screen.getAllByRole('row')[1].textContent).toContain('Second')
+  await userEvent.click(sort)
+  expect(screen.getAllByRole('row')[1].textContent).toContain('First')
+  expect(screen.getAllByRole('row')[3].textContent).toContain('Third')
+  rerender(<Directory v={v} tab="Standings" round={2} />)
+  expect(screen.getByLabelText('Up 24 places from #39 to #15')).toBeTruthy()
+  expect(screen.getByLabelText('Unchanged at #3')).toBeTruthy()
+  await userEvent.type(screen.getByLabelText(/Search players/), 'First')
+  expect(screen.getByLabelText('Up 24 places from #39 to #15')).toBeTruthy()
+  rerender(<Directory v={v} tab="Standings" round={1} />)
+  expect(screen.getByTitle('No previous rank')).toBeTruthy()
+})
+
+it('shows each post-match rank, keeping missing standings distinct from unchanged ranks', () => {
+  const v = rankedView()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Detail v={v} where={{ player: 'a' }} close={vi.fn()} />
+    </QueryClientProvider>,
+  )
+  const rows = Array.from(document.querySelectorAll('.history'))
+  expect(rows[0].textContent).toContain('Rank pending')
+  expect(rows[1].querySelector('.afterMatchRank')?.textContent).toContain('#53')
+  expect(rows[1].querySelector('.rankChange')?.getAttribute('aria-label')).toBe(
+    'Down 38 places from #15 to #53',
+  )
+  expect(rows[2].querySelector('.rankChange')?.getAttribute('aria-label')).toBe(
+    'Up 24 places from #39 to #15',
+  )
+  expect(rows[3].querySelector('.afterMatchRank')?.textContent).toBe('#39')
 })
