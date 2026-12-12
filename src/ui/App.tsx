@@ -147,8 +147,8 @@ export function App({
   const v: View = {
     forecast: odds.data,
     forecastFailed: odds.isError,
-    openPrizes: (prizes) =>
-      change({ tab: 'Standings', prizes }, !!where.player || tab !== 'Standings'),
+    openPrizes: (prizes, legend) =>
+      change({ tab: 'Standings', prizes, legend }, !!where.player || tab !== 'Standings'),
     ...info,
     ...stars,
     compare: (legend, vs) =>
@@ -258,7 +258,7 @@ export function App({
           </div>
         )}
         {tab === 'Standings' && where.prizes ? (
-          <PrizeRace v={v} page={where.prizes} />
+          <PrizeRace v={v} page={where.prizes} legend={where.legend} />
         ) : tab === 'Matches' ? (
           <Matches v={v} round={where.round} />
         ) : tab === 'Legends' ? (

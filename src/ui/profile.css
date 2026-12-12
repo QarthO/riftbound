@@ -1,0 +1,541 @@
+dialog.profileDialog {
+  max-width: none;
+  width: min(910px, calc(100% - 24px));
+  max-height: calc(100dvh - 20px);
+}
+.profileLayout {
+  display: grid;
+  position: relative;
+  grid-template-columns: 40% minmax(0, 1fr);
+}
+.playerMeta {
+  background: #14161c;
+  padding: 24px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border-right: 1px solid var(--line);
+}
+.profile {
+  gap: 15px;
+}
+.profile > div {
+  min-width: 0;
+}
+.profile h2 {
+  outline: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.05;
+}
+.profile p {
+  color: var(--gold);
+  margin: 4px 0 2px;
+  font-size: 13px;
+}
+.profile small {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.profileStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding: 14px 0;
+  color: var(--muted);
+  border-block: 1px solid var(--line);
+  font-size: 12px;
+}
+.profileStats strong {
+  display: block;
+  margin: 2px 0 4px;
+  color: var(--text);
+  font-size: 27px;
+}
+.profileStats small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.profileStats > div + div {
+  border-left: 1px solid var(--line);
+}
+.playerMeta .raceNote {
+  margin: 0;
+  font-size: 12px;
+}
+.profilePrizeHead,
+.profileTargets > div,
+.bestLink,
+.playerActions,
+.scheduleHead,
+.phaseTabs {
+  display: flex;
+  align-items: center;
+}
+.profilePrizeHead,
+.bestLink {
+  justify-content: space-between;
+}
+.profilePrizeHead > span,
+.profileTargets > div,
+.bestLink b {
+  font-size: 12px;
+  color: var(--muted);
+}
+.profilePrizeHead b,
+.profileTargets strong {
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 610;
+}
+.profilePrizeHead b {
+  margin-left: 3px;
+}
+.profileTargets {
+  display: grid;
+  gap: 12px;
+  margin: 15px 0;
+}
+.profileTargets > div {
+  display: grid;
+  grid-template-columns: 46px 1fr 54px;
+  gap: 12px;
+}
+.profileTargets strong {
+  text-align: right;
+}
+.profileTargets .chanceBar {
+  height: 5px;
+  color: var(--gold);
+}
+.profileTargets > div:nth-child(2) .chanceBar {
+  color: #96c4ff;
+}
+.profileTargets > div:nth-child(3) .chanceBar {
+  color: var(--live);
+}
+.bestLink {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  padding: 12px 0 0;
+}
+.bestLink b {
+  font-weight: 450;
+  margin-left: 4px;
+}
+.bestLink strong {
+  color: var(--gold);
+}
+.playerSchedule {
+  padding: 0 22px 10px;
+  min-width: 0;
+}
+.scheduleHead {
+  min-height: 58px;
+  gap: 14px;
+}
+.scheduleHead h3 {
+  font-size: 23px;
+}
+.playerActions {
+  margin-left: auto;
+  gap: 3px;
+}
+.playerActions .icon {
+  width: 36px;
+  height: 36px;
+}
+.phaseTabs {
+  gap: 2px;
+}
+.phaseTabs button {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.phaseTabs button[aria-pressed='true'] {
+  color: var(--gold);
+  background: #f7c86514;
+}
+.phaseTabs button:hover {
+  color: var(--gold);
+}
+.playerSchedule .history {
+  padding: 0;
+  min-height: 59px;
+  gap: 9px;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+}
+.playerSchedule .history:hover {
+  background: var(--hover);
+}
+.playerSchedule .history > button {
+  padding-block: 6px;
+}
+.playerSchedule .history .opponent {
+  gap: 10px;
+}
+.playerSchedule .opponent strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.playerSchedule .opponentMeta {
+  line-height: 1.25;
+}
+.playerSchedule .waiting {
+  font-size: 12px;
+  padding-bottom: 10px;
+}
+.playerSchedule .currentMatch {
+  margin: 0 0 8px;
+}
+.playerSchedule .currentMatch > div,
+.playerSchedule .currentMatch .currentAction {
+  padding: 7px 10px;
+}
+@media (min-width: 760px) and (max-width: 880px) {
+  .playerMeta {
+    padding: 20px 14px;
+  }
+  .playerSchedule {
+    padding-inline: 14px;
+  }
+  .profileStats small {
+    font-size: 10px;
+  }
+  .playerSchedule .history {
+    gap: 6px;
+  }
+  .scheduleHead {
+    gap: 6px;
+  }
+  .phaseTabs button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 759px) {
+  dialog.profileDialog {
+    width: min(500px, calc(100% - 14px));
+    max-height: calc(100dvh - 12px);
+    border-radius: 14px;
+  }
+  .profileLayout {
+    display: block;
+  }
+  .playerMeta {
+    padding: 14px 15px 12px;
+    gap: 11px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .profile {
+    gap: 10px;
+  }
+  .profile img {
+    width: 48px;
+    height: 48px;
+  }
+  .profile h2 {
+    font-size: 26px;
+    padding-right: 104px;
+  }
+  .profile p {
+    font-size: 12px;
+    margin: 3px 0 0;
+  }
+  .profile small {
+    font-size: 11px;
+  }
+  .playerActions {
+    position: absolute;
+    top: 8px;
+    right: 7px;
+    gap: 0;
+  }
+  .profileStats {
+    padding: 8px 0;
+    font-size: 11px;
+  }
+  .profileStats strong {
+    font-size: 23px;
+    margin: 0;
+  }
+  .profileStats small {
+    font-size: 10px;
+  }
+  .profileTargets {
+    display: flex;
+    gap: 18px;
+    margin: 7px 0 9px;
+  }
+  .profileTargets > div {
+    flex: 1;
+    grid-template-columns: auto auto;
+    gap: 4px 2px;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+  .profileTargets .chanceBar {
+    grid-area: 2/1/3/3;
+    height: 3px;
+  }
+  .profileTargets strong,
+  .profilePrizeHead b {
+    font-size: 12px;
+  }
+  .bestLink {
+    font-size: 12px;
+    padding: 8px 0 0;
+  }
+  .playerSchedule {
+    padding: 0 15px 6px;
+  }
+  .scheduleHead {
+    min-height: 42px;
+    justify-content: space-between;
+  }
+  .scheduleHead h3 {
+    font-size: 21px;
+  }
+  .playerSchedule .history {
+    min-height: 50px;
+    grid-template-columns: 53px minmax(0, 1fr) auto;
+    gap: 5px;
+  }
+  .playerSchedule .history .opponent {
+    gap: 7px;
+  }
+  .playerSchedule .history .opponent strong {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .playerSchedule .history > button {
+    padding-block: 5px;
+  }
+  .playerSchedule .history .roundLink {
+    font-size: 12px;
+  }
+  .playerSchedule .waiting {
+    font-size: 11px;
+    padding-bottom: 7px;
+  }
+  .history .afterMatchRank {
+    margin-top: 1px;
+  }
+  .playerSchedule .currentMatch > div,
+  .playerSchedule .currentMatch .currentAction {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 389px) {
+  .playerMeta,
+  .playerSchedule {
+    padding-inline: 10px;
+  }
+  .profileTargets {
+    gap: 10px;
+  }
+  .playerSchedule .opponent img {
+    display: none !important;
+  }
+  .playerSchedule .history {
+    grid-template-columns: 49px minmax(0, 1fr) auto;
+  }
+  .playerSchedule .opponentMeta {
+    column-gap: 4px;
+  }
+  .playerSchedule .opponentMeta small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 759px) and (max-height: 710px) {
+  .playerMeta {
+    padding-block: 10px;
+    gap: 8px;
+  }
+  .profile h2 {
+    font-size: 23px;
+  }
+  .profileStats {
+    padding-block: 6px;
+  }
+  .playerSchedule .history {
+    min-height: 46px;
+  }
+  .playerSchedule .history > button {
+    padding-block: 3px;
+  }
+  .playerSchedule .history .opponent img {
+    display: none !important;
+  }
+  .playerSchedule .waiting {
+    padding-bottom: 5px;
+  }
+  .scheduleHead {
+    min-height: 38px;
+  }
+}
+@media (max-width: 759px) and (max-height: 620px) {
+  .playerMeta {
+    padding-block: 8px;
+    gap: 6px;
+  }
+  .profile {
+    line-height: 1.2;
+  }
+  .profile h2 {
+    font-size: 20px;
+    padding-right: 91px;
+  }
+  .profile img {
+    width: 38px;
+    height: 38px;
+  }
+  .profile {
+    gap: 6px;
+  }
+  .playerActions .icon {
+    width: 32px;
+    height: 32px;
+  }
+  .playerActions {
+    top: 3px;
+    right: 4px;
+  }
+  .profileStats {
+    padding-block: 5px;
+    line-height: 1.2;
+  }
+  .profileStats strong {
+    font-size: 20px;
+  }
+  .profileTargets {
+    margin: 4px 0 6px;
+  }
+  .profileTargets > div {
+    line-height: 1.1;
+  }
+  .bestLink {
+    padding-top: 5px;
+  }
+  .playerSchedule {
+    padding-bottom: 3px;
+  }
+  .playerSchedule .history {
+    min-height: 44px;
+  }
+  .playerSchedule .history > button {
+    padding-block: 2px;
+  }
+  .playerSchedule .waiting {
+    font-size: 10px;
+  }
+}
+@media (min-width: 760px) and (max-height: 480px) {
+  .playerMeta {
+    padding-block: 12px;
+    gap: 10px;
+  }
+  .profile h2 {
+    font-size: 24px;
+  }
+  .profile {
+    gap: 10px;
+  }
+  .profile img {
+    width: 42px;
+    height: 42px;
+  }
+  .profile p {
+    font-size: 12px;
+  }
+  .profileStats strong {
+    font-size: 22px;
+  }
+  .playerSchedule {
+    padding-bottom: 4px;
+  }
+  .profileStats {
+    padding-block: 8px;
+  }
+  .profileTargets {
+    margin-block: 10px;
+    gap: 8px;
+  }
+  .scheduleHead {
+    min-height: 44px;
+  }
+  .playerSchedule .waiting {
+    padding-bottom: 5px;
+  }
+  .playerSchedule .history {
+    min-height: 45px;
+    line-height: 1.2;
+  }
+  .playerSchedule .history > button {
+    padding-block: 3px;
+  }
+}
+
+.currentMatch .liveShort {
+  display: none;
+}
+@media (max-height: 710px) {
+  .playerSchedule .currentMatch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin: 0 0 4px;
+    background: #65dfb10b;
+  }
+  .currentMatch .liveShort {
+    display: block;
+  }
+  .playerSchedule .currentMatch > div {
+    padding: 5px;
+    gap: 4px;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+  .currentMatch > div button:first-child > small,
+  .currentMatch > div button:last-child > span:first-child,
+  .currentMatch > div button:last-child > svg,
+  .currentMatch .currentAction strong > span:first-of-type {
+    display: none;
+  }
+  .currentMatch > div button:last-child {
+    width: 53px;
+    text-align: left;
+  }
+  .currentMatch .liveShort small {
+    display: block;
+    font-size: 10px;
+  }
+  .playerSchedule .currentMatch .currentAction {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    gap: 1px 4px;
+    border: 0;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .currentMatch .currentAction strong {
+    gap: 4px;
+  }
+  .currentMatch .currentAction b {
+    font-size: 12px;
+    grid-column: 1;
+  }
+  .currentMatch .currentAction > svg {
+    grid-area: 1/2/3/3;
+  }
+}

@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useMediaQuery } from '@base-ui/react/unstable-use-media-query'
 import { ArrowLeft, ChevronRight, Trophy, ExternalLink, Star } from 'lucide-react'
 import {
   bestLegend,
@@ -10,7 +12,7 @@ import {
 } from '../prizes'
 import type { Player } from '../model'
 import type { LocationState, View } from '../presentation'
-import { legendName, legendTitle, Portrait } from '../legends'
+import { legendArt, legendName, legendTitle, Portrait } from '../legends'
 import { useUpdateState } from '../updates'
 import { includes, SearchBox } from './shared'
 import './prizes.css'
@@ -91,26 +93,34 @@ export function PlayerPrizes({ v, p }: { v: View; p: Player }) {
   if (!f || !c) return <p className="raceNote">{loading(v)}</p>
   return (
     <section className="profileRace">
-      <button className="raceLink" onClick={() => v.openPrizes?.('odds')}>
-        <Trophy size={15} />
-        {f.trials ? 'Prize odds' : 'Prizes'}
-        <ChevronRight size={14} />
-      </button>
+      <div className="profilePrizeHead">
+        <button className="raceLink" onClick={() => v.openPrizes?.('odds')}>
+          <Trophy size={15} />
+          {f.trials ? 'Prize odds' : 'Prizes'}
+          <ChevronRight size={14} />
+        </button>
+        <span>
+          Min. cash <b>{money(c.minimum)}</b>
+        </span>
+      </div>
       <div className="profileTargets">
         {goals.map((goal) => (
           <div key={goal[0]}>
-            {goal[1]}
+            <span>{goal[1]}</span>
+            <span className="chanceBar">
+              <i style={{ width: c[goal[0]] * 100 + '%' }} />
+            </span>
             <strong>{rate(f, c, goal)}</strong>
           </div>
         ))}
-        <div>
-          Min. cash<strong>{money(c.minimum)}</strong>
-        </div>
       </div>
       {c.best === null ? (
-        <p className="raceNote">Best-Of · This Legend is outside the eligible sets.</p>
+        <p className="raceNote">This Legend isn’t eligible for Best-Of.</p>
       ) : (
-        <button className="bestLink" onClick={() => v.openPrizes?.('best')}>
+        <button
+          className="bestLink"
+          onClick={() => v.openPrizes?.('best', bestLegend(p.legend) ?? undefined)}
+        >
           <span>
             Best-Of · {legendName(p.legend)}{' '}
             <b>
@@ -122,7 +132,6 @@ export function PlayerPrizes({ v, p }: { v: View; p: Player }) {
           </strong>
         </button>
       )}
-      <Method f={f} />
     </section>
   )
 }
@@ -164,7 +173,9 @@ function Rewards() {
 }
 
 type Row = { player: Player; c: Chances }
-function Leaders({ v, rows, f }: { v: View; rows: Row[]; f: Forecast }) {
+// Each header plus the gap below a panel occupies about two player rows.
+// Place long lists first, then fill the shortest column with the remaining races.
+function raceColumns(rows: Row[], count: number) {
   const groups = new Map<string, Row[]>()
   for (const row of rows) {
     const code = bestLegend(row.player.legend)
@@ -172,34 +183,88 @@ function Leaders({ v, rows, f }: { v: View; rows: Row[]; f: Forecast }) {
     if (!groups.has(code)) groups.set(code, [])
     groups.get(code)!.push(row)
   }
+  const lanes = Array.from({ length: Math.min(count, groups.size) }, () => ({
+    size: 0,
+    groups: [] as [string, Row[]][],
+  }))
+  const races = [...groups]
+  if (lanes.length > 1) races.sort((a, b) => b[1].length - a[1].length)
+  for (const race of races) {
+    const lane = lanes.reduce((a, b) => (a.size <= b.size ? a : b))
+    lane.groups.push(race)
+    lane.size += race[1].length + 2
+  }
+  return lanes
+}
+function jumpToLegend(code: string) {
+  document.getElementById('best-' + code)?.scrollIntoView({ block: 'start' })
+}
+function Leaders({ v, rows, f, legend }: { v: View; rows: Row[]; f: Forecast; legend?: string }) {
+  const medium = useMediaQuery('(min-width: 740px)', {})
+  const wide = useMediaQuery('(min-width: 1120px)', {})
+  const lanes = raceColumns(rows, wide ? 3 : medium ? 2 : 1)
+  useEffect(() => {
+    if (!legend) return
+    const frame = requestAnimationFrame(() => jumpToLegend(legend))
+    return () => cancelAnimationFrame(frame)
+  }, [legend])
   return (
     <>
       <p className="raceNote">
-        One race per eligible Legend among Day 2 qualifiers from Unleashed, Vendetta and Radiance.
-        Percentages track the chance of leading after round 12. Riot confirms the awards separately.
+        {f.trials
+          ? 'Odds of finishing first on each Legend after round 12.'
+          : 'Final Swiss positions by Legend.'}{' '}
+        Gold marks the current leader. Only Day 2 players on Unleashed, Vendetta and Radiance
+        qualify.
       </p>
+      {!medium && lanes[0] && lanes[0].groups.length > 1 && (
+        <div className="legendJumps" role="group" aria-label="Jump to Legend">
+          {lanes[0].groups.map(([code]) => (
+            <button
+              key={code}
+              aria-label={'Jump to ' + legendName(code)}
+              title={legendName(code)}
+              onClick={() => jumpToLegend(code)}
+            >
+              <Portrait player={{ legend: code }} size={32} />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="bestGrid">
-        {[...groups].map(([code, group]) => (
-          <section key={code} className="sheet">
-            <header>
-              <Portrait player={{ legend: code }} size={38} />
-              <div>
-                <h3>{legendName(code)}</h3>
-                <small>{legendTitle(code).split(', ')[1]}</small>
-              </div>
-              <span>
-                {group.length} {group.length === 1 ? 'player' : 'players'}
-              </span>
-            </header>
-            {group.map(({ player, c }) => (
-              <button key={player.id} onClick={() => v.openPlayer(player.id)}>
-                <span>#{c.rank}</span>
-                <b>{player.name}</b>
-                <strong>{bestRate(f, c)}</strong>
-                <ChevronRight size={14} />
-              </button>
+        {lanes.map((lane, index) => (
+          <div className="bestColumn" key={index}>
+            {lane.groups.map(([code, group]) => (
+              <section
+                id={'best-' + code}
+                key={code}
+                className="sheet"
+                aria-label={legendTitle(code)}
+              >
+                <header>
+                  <img src={legendArt(code)} alt="" />
+                  <h3>{legendName(code)}</h3>
+                  <span>
+                    {group.length} {group.length === 1 ? 'player' : 'players'}
+                  </span>
+                  <small>{legendTitle(code).split(', ')[1]}</small>
+                </header>
+                {group.map(({ player, c }) => (
+                  <button key={player.id} onClick={() => v.openPlayer(player.id)}>
+                    <span>#{c.rank}</span>
+                    <b>{player.name}</b>
+                    <strong>
+                      {bestRate(f, c)}
+                      <span className="chanceBar">
+                        <i style={{ width: (c.best ?? 0) * 100 + '%' }} />
+                      </span>
+                    </strong>
+                    <ChevronRight size={14} />
+                  </button>
+                ))}
+              </section>
             ))}
-          </section>
+          </div>
         ))}
       </div>
     </>
@@ -291,7 +356,7 @@ function Odds({ v, rows, f }: { v: View; rows: Row[]; f: Forecast }) {
   )
 }
 
-export function PrizeRace({ v, page }: { v: View; page: Page }) {
+export function PrizeRace({ v, page, legend }: { v: View; page: Page; legend?: string }) {
   const f = v.forecast
   const rows = f
     ? Object.entries(f.players)
@@ -331,7 +396,11 @@ export function PrizeRace({ v, page }: { v: View; page: Page }) {
       ) : (
         <>
           <Method f={f} />
-          {page === 'best' ? <Leaders v={v} rows={rows} f={f} /> : <Odds v={v} rows={rows} f={f} />}
+          {page === 'best' ? (
+            <Leaders v={v} rows={rows} f={f} legend={legend} />
+          ) : (
+            <Odds v={v} rows={rows} f={f} />
+          )}
         </>
       )}
     </section>

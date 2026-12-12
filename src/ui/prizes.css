@@ -6,7 +6,6 @@
 .raceTabs,
 .raceSearch,
 .raceSearch button,
-.bestGrid header,
 .bestGrid button,
 .bestLink,
 .bestLink strong,
@@ -163,7 +162,7 @@
   width: 100%;
 }
 .raceTable td button > span:first-child,
-.bestGrid button span {
+.bestGrid button > span {
   color: var(--muted);
   min-width: 34px;
   font-size: 12px;
@@ -205,20 +204,74 @@
 .raceTable td strong {
   font-weight: 550;
 }
-.bestGrid,
 .raceRewards {
   display: grid;
-  gap: 18px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   align-items: start;
   margin-top: 16px;
 }
+.bestGrid {
+  display: flex;
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+.bestColumn {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+}
 .bestGrid header {
-  padding: 14px;
-  gap: 12px;
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  align-items: center;
+  padding: 13px 16px;
+  background: linear-gradient(105deg, #252832, #1a1c24);
+}
+.bestGrid header img {
+  z-index: -1;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 125px;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 37%;
+  mask-image: linear-gradient(90deg, transparent, #000 65%);
+}
+.bestGrid header small {
+  grid-column: 1/-1;
 }
 .bestGrid header > span {
-  margin-left: auto;
+  justify-self: start;
+  color: #c9cdd7;
+}
+.bestGrid button:first-of-type {
+  background: #f7c86508;
+}
+.bestGrid button:first-of-type:hover {
+  background: #f7c86512;
+}
+.bestGrid button .chanceBar {
+  margin-top: 4px;
+}
+.chanceBar {
+  display: block;
+  height: 3px;
+  border-radius: 4px;
+  background: #373b45;
+  overflow: hidden;
+}
+.chanceBar i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  border-radius: inherit;
 }
 .bestGrid h3,
 .raceRewards h3 {
@@ -233,9 +286,14 @@
 }
 .bestGrid button strong {
   margin-left: auto;
+  min-width: 64px;
+  text-align: right;
+  color: #a7cbfa;
+  font-size: 12px;
+  font-weight: 600;
 }
 .bestGrid button:first-of-type strong,
-.bestGrid button:first-of-type span,
+.bestGrid button:first-of-type > span,
 .raceRewards .sheet strong {
   color: var(--gold);
 }
@@ -251,53 +309,6 @@
 }
 .raceRewards .sheet :is(h3, div) {
   padding: 13px 18px;
-}
-.profileRace {
-  margin: 12px 0;
-  padding: 12px;
-  background: #111318;
-  border-radius: 10px;
-}
-.profileRace .raceLink {
-  width: 100%;
-  text-align: left;
-}
-.profileRace .raceLink svg:last-child {
-  margin-left: auto;
-}
-.profileTargets {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin: 12px 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-.profileTargets strong {
-  display: block;
-  font-size: 16px;
-  color: var(--text);
-  font-weight: 620;
-}
-.profileTargets div:last-child {
-  text-align: right;
-}
-.bestLink {
-  width: 100%;
-  border-top: 1px solid var(--line);
-  padding: 10px 0;
-  font-size: 13px;
-  text-align: left;
-}
-.bestLink b {
-  font-weight: 450;
-  color: var(--muted);
-  margin-left: 5px;
-}
-.bestLink strong {
-  color: var(--gold);
-}
-.profileRace :is(.raceNote, .raceMethod) {
-  font-size: 12px;
 }
 @media (max-width: 870px) {
   .cutSummary .cutText {
@@ -377,12 +388,6 @@
   .raceSearch input::placeholder {
     font-size: 13px;
   }
-  .profileTargets {
-    font-size: 11px;
-  }
-  .profileTargets strong {
-    font-size: 14px;
-  }
 }
 @media (max-width: 370px) {
   .cutSummary,
@@ -406,11 +411,30 @@
   .raceTable th button {
     font-size: 10px;
   }
-  .profileRace {
-    margin-inline: -6px;
-    padding: 10px;
-  }
-  .profileTargets strong {
-    font-size: 13px;
-  }
+}
+.legendJumps {
+  display: flex;
+  gap: 2px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.legendJumps button {
+  display: grid;
+  place-items: center;
+  flex: 1 1 48px;
+  min-width: 34px;
+  max-width: 48px;
+  height: 42px;
+}
+.legendJumps img {
+  max-width: 85%;
+  height: auto;
+  outline: 1px solid var(--line);
+  outline-offset: 1px;
+}
+.legendJumps button:hover img {
+  outline-color: var(--gold);
+}
+.bestGrid section {
+  scroll-margin-top: 12px;
 }

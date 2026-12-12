@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Trophy, X } from 'lucide-react'
 import { Portrait, legendName, legendTitle } from '../legends'
 import type { Match, Player } from '../model'
@@ -17,6 +17,7 @@ import { CurrentMatch, Empty, Opponent, RankChange, Result, Share, StarButton } 
 import { PlayerPrizes } from './PrizeRace'
 import { MatchOdds } from './LegendOdds'
 import { Clock } from './Matches'
+import './profile.css'
 
 export function Detail({ where, v, close }: { where: LocationState; v: View; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -25,11 +26,12 @@ export function Detail({ where, v, close }: { where: LocationState; v: View; clo
   useEffect(() => {
     const el = ref.current!
     el.showModal()
+    el.querySelector<HTMLElement>('.profile h2')?.focus({ preventScroll: true })
     return () => el.close()
   }, [])
   return (
     <dialog
-      className={m && !p ? 'matchDialog' : undefined}
+      className={p ? 'profileDialog' : m ? 'matchDialog' : undefined}
       aria-label={p?.name ?? 'Match details'}
       ref={ref}
       onCancel={(e) => {
@@ -40,30 +42,39 @@ export function Detail({ where, v, close }: { where: LocationState; v: View; clo
         if (e.target === e.currentTarget) close()
       }}
     >
-      <div className="dialogBody">
-        <div className="dialogHead">
-          {m && !p ? <MatchHeading m={m} v={v} /> : <span>{p ? 'Player profile' : 'Details'}</span>}
-          <Share />
-          <button className="icon" aria-label="Close" onClick={close}>
-            <X size={20} />
-          </button>
+      {p ? (
+        <Profile key={p.id} p={p} v={v} close={close} />
+      ) : (
+        <div className="dialogBody">
+          <div className="dialogHead">
+            {m ? <MatchHeading m={m} v={v} /> : <span>Details</span>}
+            <Share />
+            <button className="icon" aria-label="Close" onClick={close}>
+              <X size={20} />
+            </button>
+          </div>
+          {m ? (
+            <MatchDetail v={v} m={m} />
+          ) : (
+            <Empty>We couldn’t find this player or match in the event.</Empty>
+          )}
         </div>
-        {p ? (
-          <Profile p={p} v={v} />
-        ) : m ? (
-          <MatchDetail v={v} m={m} />
-        ) : (
-          <Empty>We couldn’t find this player or match in the event.</Empty>
-        )}
-      </div>
+      )}
     </dialog>
   )
 }
-function Profile({ p, v }: { p: Player; v: View }) {
+const phases = ['Day 1', 'Day 2', 'Top 8'] as const
+const phaseOf = (m: Match) => (m.round <= 6 ? 0 : m.round <= 12 ? 1 : 2)
+
+function Profile({ p, v, close }: { p: Player; v: View; close: () => void }) {
   const s = v.latestByPlayer.get(p.id)
   const history = v.history.get(p.id) ?? []
   const live = currentMatch(v, p)
-  const schedule = history.filter((m) => m !== live).reverse()
+  const [chosen, setPhase] = useState<ReturnType<typeof phaseOf> | null>(null)
+  const available = Array.from(new Set(history.map(phaseOf)))
+  const latest = available.at(-1)
+  const phase = chosen !== null && available.includes(chosen) ? chosen : latest
+  const schedule = history.filter((m) => m !== live && phaseOf(m) === phase).reverse()
   const next = history.at(-1)
   const status = v.playerStatus(p)
   const active = status === 'ACTIVE' && v.event.status !== 'COMPLETED'
@@ -75,102 +86,141 @@ function Profile({ p, v }: { p: Player; v: View }) {
     (next.round < 13 ||
       next.result === 'bye' ||
       ((next.result === 'a' || next.result === 'b') && next[next.result] === p.id))
+  const qualified = v.dayTwo.get(p.id) === 'Advanced'
+  const awaiting = waiting && (stillIn || (next.round === 6 && qualified))
   return (
-    <>
-      <div className="profile">
-        <Portrait player={p} size={70} />
-        <div>
-          <h2>{p.name}</h2>
-          <p>{legendTitle(p.legend)}</p>
-          <small>
-            {playerLabel(p)} · {status.toLowerCase()}
-            {status !== p.status && p.status === 'DROPPED' && ' · dropped'}
-          </small>
+    <div className="profileLayout">
+      <div className="playerMeta">
+        <div className="profile">
+          <Portrait player={p} size={58} />
+          <div>
+            <h2 tabIndex={-1} title={playerLabel(p)}>
+              {p.name}
+            </h2>
+            <p>{legendTitle(p.legend)}</p>
+            <small>
+              {p.tag && '#' + p.tag + ' · '}
+              <span
+                data-cut={
+                  status === 'ELIMINATED'
+                    ? 'Eliminated'
+                    : qualified && active
+                      ? 'Advanced'
+                      : undefined
+                }
+              >
+                {status.toLowerCase()}
+              </span>
+              {status !== p.status && p.status === 'DROPPED' && ' · dropped'}
+              {s && ' · After R' + s.round}
+            </small>
+          </div>
         </div>
-        <StarButton p={p} v={v} />
-      </div>
-      {s && (
-        <>
-          <div className="stats">
+        {s && (
+          <div className="profileStats">
             {[
-              ['Rank', '#' + s.rank],
-              ['Record', record(s)],
-              ['Points', s.points],
-            ].map(([label, val]) => (
+              ['Rank', '#' + s.rank, 'OMW', pct(s.omw)],
+              ['Record', record(s), 'GW', pct(s.gw)],
+              ['Points', s.points, 'OGW', pct(s.ogw)],
+            ].map(([label, val, tie, percent]) => (
               <div key={label}>
-                <small>{label}</small>
+                {label}
                 <strong>{val}</strong>
+                <small>
+                  {tie} {percent}
+                </small>
               </div>
             ))}
           </div>
-          <p className="ties">
-            After round {s.round} · OMW {pct(s.omw)} · GW {pct(s.gw)} · OGW {pct(s.ogw)}
-          </p>
-        </>
-      )}
-      {live && <CurrentMatch v={v} p={p} m={live} />}
-      <PlayerPrizes v={v} p={p} />
-      {(!live || schedule.length > 0) && <h3>Match schedule</h3>}
-      {waiting && stillIn && (
-        <div className="waiting">Round {next.round + 1} · Awaiting pairings</div>
-      )}
-      {waiting && next.round === 6 && v.dayTwo.get(p.id) === 'Advanced' && (
-        <div className="waiting">Qualified for Day 2 · Awaiting pairings</div>
-      )}
-      {!history.length && <Empty>No matches published.</Empty>}
-      {schedule.map((m) => {
-        const standing = v.boards.get(m.round)?.get(p.id)
-        const pendingRank = m.result && m.round <= 12 && !v.rounds.get(m.round)?.standings.length
-        const first = m.a === p.id
-        const other = v.players.get((first ? m.b : m.a) ?? '')
-        const won = (first ? 'a' : 'b') === m.result
-        const status = m.result
-          ? m.result === 'bye'
-            ? 'Bye'
-            : m.result === 'draw'
-              ? 'Draw'
-              : won
-                ? 'Win'
-                : 'Loss'
-          : isPlaying(v.rounds.get(m.round)?.status)
-            ? 'Live'
-            : 'Paired'
-        return (
-          <div className="history" key={m.id}>
-            <button className="roundLink" onClick={() => v.openRound(m.round)}>
-              R{m.round}
-              <small>{table(m)}</small>
-            </button>
-            {other ? (
-              <button onClick={() => v.openPlayer(other.id)}>
-                <Opponent p={other} v={v} />
-              </button>
-            ) : (
-              <span>No opponent</span>
-            )}
-            <button className="outcome" onClick={() => v.openMatch(m.id)}>
-              <span>
-                <span className="matchOutcome">
-                  <span className={'status ' + status}>{status}</span>
-                  {m.b && m.result !== 'double-loss' && (m.result || m.games.length > 0)
-                    ? (first ? m.scoreA : m.scoreB) + '–' + (first ? m.scoreB : m.scoreA)
-                    : null}
-                </span>
-                {standing ? (
-                  <span className="afterMatchRank">
-                    #{standing.rank}
-                    <RankChange standing={standing} />
-                  </span>
-                ) : pendingRank ? (
-                  <small>Rank pending</small>
-                ) : null}
-              </span>
-              <ChevronRight size={16} />
+        )}
+        <PlayerPrizes v={v} p={p} />
+      </div>
+      <div className="playerSchedule">
+        <div className="scheduleHead">
+          <h3>Matches</h3>
+          {available.length > 1 && (
+            <div className="phaseTabs" role="group" aria-label="Match schedule">
+              {available.map((i) => (
+                <button
+                  key={i}
+                  aria-pressed={phase === i}
+                  onClick={() => setPhase(i === latest ? null : i)}
+                >
+                  {phases[i]}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="playerActions">
+            <StarButton p={p} v={v} />
+            <Share />
+            <button className="icon" aria-label="Close" onClick={close}>
+              <X size={20} />
             </button>
           </div>
-        )
-      })}
-    </>
+        </div>
+        {live && phase === phaseOf(live) && <CurrentMatch v={v} p={p} m={live} />}
+        {awaiting && phase === latest && (
+          <div className="waiting">
+            {next.round === 6 ? 'Qualified for Day 2' : 'Round ' + (next.round + 1)} · Awaiting
+            pairings
+          </div>
+        )}
+        {!history.length && <Empty>No matches published.</Empty>}
+        {schedule.map((m) => {
+          const standing = v.boards.get(m.round)?.get(p.id)
+          const pendingRank = m.result && m.round <= 12 && !v.rounds.get(m.round)?.standings.length
+          const first = m.a === p.id
+          const other = v.players.get((first ? m.b : m.a) ?? '')
+          const won = (first ? 'a' : 'b') === m.result
+          const status = m.result
+            ? m.result === 'bye'
+              ? 'Bye'
+              : m.result === 'draw'
+                ? 'Draw'
+                : won
+                  ? 'Win'
+                  : 'Loss'
+            : isPlaying(v.rounds.get(m.round)?.status)
+              ? 'Live'
+              : 'Paired'
+          return (
+            <div className="history" key={m.id}>
+              <button className="roundLink" onClick={() => v.openRound(m.round)}>
+                R{m.round}
+                <small>{table(m)}</small>
+              </button>
+              {other ? (
+                <button onClick={() => v.openPlayer(other.id)}>
+                  <Opponent p={other} v={v} />
+                </button>
+              ) : (
+                <span>No opponent</span>
+              )}
+              <button className="outcome" onClick={() => v.openMatch(m.id)}>
+                <span>
+                  <span className="matchOutcome">
+                    <span className={'status ' + status}>{status}</span>
+                    {m.b && m.result !== 'double-loss' && (m.result || m.games.length > 0)
+                      ? (first ? m.scoreA : m.scoreB) + '–' + (first ? m.scoreB : m.scoreA)
+                      : null}
+                  </span>
+                  {standing ? (
+                    <span className="afterMatchRank">
+                      #{standing.rank}
+                      <RankChange standing={standing} />
+                    </span>
+                  ) : pendingRank ? (
+                    <small>Rank pending</small>
+                  ) : null}
+                </span>
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 type MatchProps = { v: View; m: Match }

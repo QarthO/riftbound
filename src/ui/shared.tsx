@@ -154,7 +154,8 @@ export function CurrentMatch({
       <span>
         <strong>
           <i />
-          View current match
+          <span>View current match</span>
+          {!compact && <span className="liveShort">Live</span>}
         </strong>
         {compact && <small>{matchup}</small>}
       </span>
@@ -173,7 +174,11 @@ export function CurrentMatch({
           </button>
         )}
         <button onClick={() => v.openRound(m.round)}>
-          {place}
+          <span>{place}</span>
+          <span className="liveShort">
+            R{m.round}
+            <small>{table(m)}</small>
+          </span>
           <ChevronRight size={14} />
         </button>
       </div>

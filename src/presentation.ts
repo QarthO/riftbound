@@ -127,7 +127,7 @@ export type Actions = {
   openPlayer: (id: string) => void
   openMatch: (id: string) => void
   navigate: (tab: Page) => void
-  openPrizes?: (page: NonNullable<LocationState['prizes']>) => void
+  openPrizes?: (page: NonNullable<LocationState['prizes']>, legend?: string) => void
   forecast?: import('./prizes').Forecast | null
   forecastFailed?: boolean
   saved: Set<string>

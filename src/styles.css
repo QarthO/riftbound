@@ -68,7 +68,7 @@ h2,
 h3,
 .game,
 .result,
-.stats strong {
+.profileStats strong {
   font: 700 32px/1.08 var(--display);
 }
 h3 {
@@ -1294,42 +1294,6 @@ dialog::backdrop {
 .dialogHead span {
   margin-right: auto;
 }
-.profile {
-  gap: 17px;
-  margin: 12px 0 22px;
-}
-.profile > div {
-  min-width: 0;
-}
-.profile .star {
-  margin-left: auto;
-}
-.profile p {
-  color: var(--gold);
-  margin: 3px 0;
-}
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 14px 0;
-  text-align: center;
-  background: #111318;
-  border-radius: 10px;
-}
-.stats > div + div {
-  border-left: 1px solid var(--line);
-}
-.stats strong {
-  display: block;
-  font-size: 26px;
-  margin-top: 3px;
-}
-.ties {
-  text-align: center;
-  font-size: 12px;
-  color: var(--muted);
-  margin: 12px 0;
-}
 .dialogBody h3 {
   margin: 22px 0 14px;
 }
@@ -2103,22 +2067,6 @@ dialog::backdrop {
   }
   .dialogBody {
     padding: 0 15px 14px;
-  }
-  .profile {
-    gap: 12px;
-  }
-  .profile img {
-    width: 54px;
-    height: 54px;
-  }
-  .profile h2 {
-    font-size: 26px;
-  }
-  .profile p {
-    font-size: 12px;
-  }
-  .ties {
-    font-size: 11px;
   }
   .history {
     gap: 6px;

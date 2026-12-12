@@ -599,3 +599,76 @@ it('sorts prize odds, links to the right player and groups only eligible Legends
   rerender(<PrizeRace v={v} page="rewards" />)
   expect(screen.getByText('$10,000')).toBeTruthy()
 })
+
+it('opens a long player schedule on the latest phase and keeps all rounds reachable', async () => {
+  const v = view()
+  const user = userEvent.setup()
+  const pair = v.event.matches[0]
+  const matches = Array.from({ length: 15 }, (_, i) => ({
+    ...pair,
+    id: 'match' + (i + 1),
+    round: i + 1,
+  }))
+  const playerView = { ...v, ...indexEvent({ ...v.event, matches }) }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Detail where={{ player: 'a' }} v={playerView} close={vi.fn()} />
+    </QueryClientProvider>,
+  )
+  const rounds = () =>
+    Array.from(
+      document.querySelectorAll('.history .roundLink'),
+      (btn) => btn.textContent?.match(/^R\d+/)?.[0],
+    )
+  expect(rounds()).toEqual(['R15', 'R14', 'R13'])
+  await user.click(screen.getByRole('button', { name: 'Day 2' }))
+  expect(rounds()).toEqual(['R12', 'R11', 'R10', 'R9', 'R8', 'R7'])
+  await user.click(screen.getByRole('button', { name: 'Day 1' }))
+  expect(rounds()).toEqual(['R6', 'R5', 'R4', 'R3', 'R2', 'R1'])
+  await user.click(document.querySelector('.history .outcome')!)
+  expect(v.openMatch).toHaveBeenCalledWith('match6')
+})
+
+it('retains all eligible Best-Of players when distributing the groups across desktop columns', () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  const v = view()
+  const players = ['rad-149', 'rad-173', 'ven-145', 'unl-189', 'unl-183', 'unl-183'].map(
+    (legend, i) => ({ ...v.event.players[0], name: 'Player ' + i, id: 'p' + i, legend }),
+  )
+  const chances = players.map(
+    (p, i) =>
+      [
+        p.id,
+        {
+          rank: i + 1,
+          top8: 0,
+          top58: 0,
+          cash: 0,
+          minimum: 0,
+          worst: 90,
+          best: 0.5,
+          legendRank: 1,
+          field: 1,
+        },
+      ] as const,
+  )
+  v.players = new Map(players.map((p) => [p.id, p]))
+  v.forecast = {
+    round: 6,
+    live: null,
+    trials: 5000,
+    reset: false,
+    players: Object.fromEntries(chances),
+  }
+  render(<PrizeRace v={v} page="best" />)
+  expect(document.querySelectorAll('.bestColumn')).toHaveLength(3)
+  expect(document.querySelectorAll('.bestGrid section')).toHaveLength(4)
+  expect(document.querySelectorAll('.bestGrid button')).toHaveLength(players.length)
+  expect(
+    [...document.querySelectorAll('#best-rad-149 button b')].map((node) => node.textContent),
+  ).toEqual(['Player 0', 'Player 1'])
+})
