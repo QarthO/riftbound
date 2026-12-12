@@ -522,8 +522,27 @@ it('keeps the tiebreaker sort visible when the extra stats are collapsed on mobi
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
   await user.click(toggle)
   expect(toggle.getAttribute('aria-expanded')).toBe('true')
-  await user.click(screen.getByRole('button', { name: 'OMW' }))
+  const sort = screen.getByRole('combobox', { name: 'Sort standings' }) as HTMLSelectElement
+  await user.selectOptions(sort, 'omw-desc')
   await user.click(toggle)
-  expect(toggle.textContent).toContain('Sorted by OMW')
+  expect(sort.value).toBe('omw-desc')
   expect(screen.getAllByRole('row')[1].textContent).toContain('Second')
+  await user.selectOptions(sort, 'change-asc')
+  expect(screen.getByRole('columnheader', { name: 'Change' }).getAttribute('aria-sort')).toBe(
+    'ascending',
+  )
+})
+
+it('shows tiebreaker definitions on demand and closes them with Escape', async () => {
+  const user = userEvent.setup()
+  render(<Directory tab="Standings" v={view()} />)
+  expect(screen.queryByText('Game win rate')).toBeNull()
+  const info = screen.getByRole('button', { name: 'About standings tiebreakers' })
+  info.focus()
+  await user.keyboard('{Enter}')
+  expect(await screen.findByText('Opponents’ match win rate')).toBeTruthy()
+  expect(screen.getByText('Game win rate')).toBeTruthy()
+  expect(screen.getByText('Opponents’ game win rate')).toBeTruthy()
+  await user.keyboard('{Escape}')
+  expect(info.getAttribute('aria-expanded')).toBe('false')
 })

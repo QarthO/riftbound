@@ -1,3 +1,4 @@
+import { Popover } from '@base-ui/react/popover'
 import { useUpdateState } from '../updates'
 import {
   ArrowRight,
@@ -6,6 +7,7 @@ import {
   ChevronsUpDown,
   ChevronDown,
   ChevronRight,
+  Info,
   Star,
 } from 'lucide-react'
 import { Filter } from './Filter'
@@ -38,8 +40,33 @@ const columns = [
   ['gw', 'GW'],
   ['ogw', 'OGW'],
 ] as const
-type Sort = (typeof columns)[number][0] | 'change'
+const sortOptions = [columns[0], ['change', 'Change'], ...columns.slice(1)] as const
+type Sort = (typeof sortOptions)[number][0]
 const isTieStat = (key: Sort) => key === 'omw' || key === 'gw' || key === 'ogw'
+function TiebreakerInfo() {
+  return (
+    <Popover.Root>
+      <Popover.Trigger className="tieInfo" aria-label="About standings tiebreakers" openOnHover>
+        <Info size={16} />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner className="tiePosition" sideOffset={6} collisionPadding={12}>
+          <Popover.Popup className="tieHelp" aria-label="Standings tiebreakers">
+            <dl>
+              <dt>OMW</dt>
+              <dd>Opponents’ match win rate</dd>
+              <dt>GW</dt>
+              <dd>Game win rate</dd>
+              <dt>OGW</dt>
+              <dd>Opponents’ game win rate</dd>
+            </dl>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+
 export function Directory({
   v,
   tab,
@@ -158,9 +185,12 @@ export function Directory({
   return (
     <section className={board && showTies ? 'showTies' : undefined}>
       <div className="dirTitle">
-        <h2>
-          {tab} <small>{list.length}</small>
-        </h2>
+        <div className="directoryHeading">
+          <h2>
+            {tab} <small>{list.length}</small>
+          </h2>
+          {board && <TiebreakerInfo />}
+        </div>
         {!board && (
           <span>{roster.filter((p) => v.playerStatus(p) === 'ACTIVE').length} active</span>
         )}
@@ -244,19 +274,28 @@ export function Directory({
               ))}
             </div>
           )}
-          <button
-            className="tiesToggle"
-            aria-expanded={showTies}
-            onClick={() => setShowTies(!showTies)}
-          >
-            {showTies ? 'Hide tiebreakers' : 'Show tiebreakers'}
-            {!showTies && isTieStat(sort) && ' · Sorted by ' + sort.toUpperCase()}
-            <ChevronDown size={14} />
-          </button>
-          <p className="explain standingsKey">
-            OMW is opponents’ match win rate, GW is game win rate, and OGW is opponents’ game win
-            rate.
-          </p>
+          <div className="mobileStandings">
+            <button aria-expanded={showTies} onClick={() => setShowTies(!showTies)}>
+              {showTies ? 'Hide tiebreakers' : 'Show tiebreakers'}
+              <ChevronDown size={14} />
+            </button>
+            <select
+              aria-label="Sort standings"
+              value={sort + (desc ? '-desc' : '-asc')}
+              onChange={(e) => {
+                const [key, direction] = e.target.value.split('-')
+                order(key as Sort)
+                reverse(direction === 'desc')
+              }}
+            >
+              {sortOptions.map(([key, label]) => (
+                <optgroup key={key} label={label}>
+                  <option value={key + '-asc'}>Sort by {label} ↑</option>
+                  <option value={key + '-desc'}>Sort by {label} ↓</option>
+                </optgroup>
+              ))}
+            </select>
+          </div>
         </>
       )}
       {board ? (

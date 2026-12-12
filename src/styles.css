@@ -707,6 +707,49 @@ select,
   margin: auto;
   gap: 8px;
 }
+.dirTitle {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.directoryHeading {
+  display: flex;
+  align-items: center;
+}
+.tieInfo {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+}
+.tieInfo:hover,
+.tieInfo[data-popup-open] {
+  color: var(--gold);
+}
+.tiePosition {
+  z-index: 5;
+}
+.tieHelp {
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 6px 24px #0006;
+  font-size: 13px;
+}
+.tieHelp dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+.tieHelp dt {
+  color: var(--gold);
+  font-weight: 600;
+}
+.tieHelp dd {
+  margin: 0;
+}
 .dirTitle small {
   font:
     500 16px 'Inter Variable',
@@ -829,7 +872,7 @@ main:has(.filterbar) {
   font-size: 12px;
   margin-bottom: 15px;
 }
-.tiesToggle {
+.mobileStandings {
   display: none;
 }
 .cutSummary {
@@ -1478,16 +1521,29 @@ dialog::backdrop {
   .roundPick {
     width: auto;
   }
-  .tiesToggle {
-    display: inline-flex;
+  .mobileStandings {
+    display: flex;
+    justify-content: space-between;
     align-items: center;
-    gap: 5px;
-    min-height: 34px;
     color: var(--muted);
     margin: -7px 0 7px;
     font-size: 12px;
   }
-  .showTies .tiesToggle svg {
+  .mobileStandings button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+  }
+  .mobileStandings select {
+    color: inherit;
+    background: transparent;
+    border: none;
+    padding: 0;
+    height: 34px;
+    font: inherit;
+  }
+  .showTies .mobileStandings svg {
     transform: rotate(180deg);
   }
   .board {
@@ -1499,8 +1555,8 @@ dialog::backdrop {
     display: block;
     min-width: 0;
   }
-  .board colgroup,
-  section:not(.showTies) .standingsKey {
+  .board th[data-stat='Change'],
+  .board colgroup {
     display: none;
   }
   .board tr {
@@ -1524,15 +1580,15 @@ dialog::backdrop {
     text-align: center;
     border: 0;
   }
-  .board tr > :first-child,
-  .board tr > :nth-child(2) {
+  .board td:first-child,
+  .board td:nth-child(2) {
     grid-column: 1;
     grid-row: 1;
     align-self: end;
     padding: 0;
     line-height: 18px;
   }
-  .board tr > :nth-child(2) {
+  .board td:nth-child(2) {
     grid-row: 2;
     align-self: start;
   }
@@ -1586,7 +1642,7 @@ dialog::backdrop {
     font-size: 11px;
     padding: 3px 0 6px;
   }
-  .showTies .board tr > .tieStat {
+  .showTies .board td.tieStat {
     display: block;
   }
   .board tr > [data-stat='GW'] {
