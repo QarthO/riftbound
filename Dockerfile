@@ -1,11 +1,13 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 RUN npm install -g pnpm@10.34.6
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm build
-RUN CI=true pnpm prune --prod
+# Keep the pnpm store and build-only dependencies off the relay's disk.
+RUN --mount=type=tmpfs,target=/tmp \
+    cp -a /app /tmp/build && cd /tmp/build && \
+    pnpm install --frozen-lockfile --store-dir=/tmp/store && \
+    pnpm build && cp -a dist /app/ && cd /app && \
+    pnpm install --prod --offline --frozen-lockfile --store-dir=/tmp/store
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules

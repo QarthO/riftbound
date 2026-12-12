@@ -34,22 +34,37 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
     share: id(raw.share),
   }
 }
-export type RankedStanding = Standing & { change: number | null }
+export const dayTwoPoints = 12
+export type RankedStanding = Standing & { change: number | null; round: number }
 
 export function indexEvent(event: Tournament) {
   const players = new Map(event.players.map((p) => [p.id, p]))
   const rounds = new Map(event.rounds.map((r) => [r.number, r]))
   const matches = new Map(event.matches.map((m) => [m.id, m]))
   const standings = event.rounds.findLast((r) => r.standings.length > 0)
+  // Players missing from the next stage keep their last published rank and record.
+  const latestByPlayer = new Map<string, RankedStanding>()
   const boards = new Map<number, Map<string, RankedStanding>>()
   for (const round of event.rounds) {
     const previous = boards.get(round.number - 1)
     const rows = new Map<string, RankedStanding>()
     for (const s of round.standings) {
       const before = previous?.get(s.playerId)
-      rows.set(s.playerId, { ...s, change: before ? before.rank - s.rank : null })
+      const row = { ...s, round: round.number, change: before ? before.rank - s.rank : null }
+      rows.set(s.playerId, row)
+      latestByPlayer.set(s.playerId, row)
     }
     boards.set(round.number, rows)
+  }
+  // The cut is based on the final Day 1 points, even if later Swiss standings reset.
+  const dayOne = rounds.get(6)
+  const dayTwo = new Map<string, 'Advanced' | 'Eliminated'>()
+  if (dayOne?.status === 'FINALIZED') {
+    for (const s of dayOne.standings)
+      dayTwo.set(s.playerId, s.points >= dayTwoPoints ? 'Advanced' : 'Eliminated')
+  }
+  function playerStatus(p: Player) {
+    return dayTwo.get(p.id) === 'Eliminated' ? 'ELIMINATED' : p.status
   }
   const board = standings ? boards.get(standings.number)! : new Map<string, RankedStanding>()
   const latest = event.rounds.at(-1)
@@ -88,6 +103,9 @@ export function indexEvent(event: Tournament) {
     standings,
     board,
     boards,
+    latestByPlayer,
+    dayTwo,
+    playerStatus,
     latest,
     legends,
     matchOdds,
@@ -121,7 +139,7 @@ export const stageName = (n: number) =>
 export const playerLabel = (p: Player) => p.name + (p.tag ? '#' + p.tag : '')
 export const isPlaying = (s?: string) => s === 'IN_PROGRESS'
 export function currentMatch(v: Info, p: Player) {
-  if (p.status !== 'ACTIVE' || v.event.status !== 'IN_PROGRESS') return
+  if (v.playerStatus(p) !== 'ACTIVE' || v.event.status !== 'IN_PROGRESS') return
   return v.history
     .get(p.id)
     ?.findLast((m) => m.b && !m.result && isPlaying(v.rounds.get(m.round)?.status))

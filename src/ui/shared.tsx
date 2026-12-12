@@ -78,6 +78,53 @@ export function Identity({ p, detail, size = 38 }: { p: Player; detail?: string;
     </span>
   )
 }
+export function CurrentRank({ v, p }: { v: View; p: Player }) {
+  const s = v.latestByPlayer.get(p.id)
+  if (!s) return null
+  const label = 'Rank #' + s.rank + ' after round ' + s.round
+  return (
+    <span className="matchRank" title={label} aria-label={label}>
+      #{s.rank}
+    </span>
+  )
+}
+
+export function PlayerStatus({ v, p }: { v: View; p: Player }) {
+  const state = v.playerStatus(p)
+  if (state === 'ELIMINATED')
+    return (
+      <small className="cutLabel" data-cut="Eliminated">
+        Eliminated
+      </small>
+    )
+  if (state !== 'ACTIVE') return <small>{state.toLowerCase()}</small>
+  if (v.dayTwo.get(p.id) === 'Advanced')
+    return (
+      <small className="cutLabel" data-cut="Advanced">
+        Day 2
+      </small>
+    )
+  return null
+}
+
+export function Opponent({ v, p }: { v: View; p: Player }) {
+  return (
+    <span className="identity opponent" title={playerLabel(p)}>
+      <Portrait player={p} size={32} />
+      <span>
+        <span className="sideName">
+          <CurrentRank p={p} v={v} />
+          <strong>{p.name}</strong>
+        </span>
+        <span className="opponentMeta">
+          <small>{legendName(p.legend)}</small>
+          <PlayerStatus v={v} p={p} />
+        </span>
+      </span>
+    </span>
+  )
+}
+
 export function CurrentMatch({
   v,
   p,
@@ -119,7 +166,7 @@ export function CurrentMatch({
         {opponent && (
           <button onClick={() => v.openPlayer(opponent.id)}>
             <small>vs</small>
-            <Identity p={opponent} size={34} />
+            <Opponent v={v} p={opponent} />
           </button>
         )}
         <button onClick={() => v.openRound(m.round)}>

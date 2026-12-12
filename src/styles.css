@@ -829,6 +829,53 @@ main:has(.filterbar) {
   font-size: 12px;
   margin-bottom: 15px;
 }
+.cutSummary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.cutSummary button {
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  padding: 5px 9px;
+  background: var(--panel);
+}
+.cutSummary button:hover,
+.cutSummary button[aria-pressed='true'] {
+  border-color: currentColor;
+  background: var(--hover);
+}
+.cutLabel {
+  display: block;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+[data-cut='Advanced'] {
+  color: var(--live);
+}
+[data-cut='Eliminated'] {
+  color: #ff989a;
+}
+@media (max-width: 480px) {
+  .cutSummary {
+    gap: 5px;
+    font-size: 11px;
+  }
+  .cutSummary button {
+    padding: 6px;
+  }
+  .board .cutLabel {
+    font-size: 10px;
+  }
+  .person .metrics {
+    gap: 10px;
+  }
+}
 .board {
   overflow-x: auto;
 }
@@ -1112,8 +1159,21 @@ dialog::backdrop {
   font-size: 13px;
   font-weight: 600;
 }
-.history .identity {
+.opponent {
   max-width: 100%;
+}
+.opponentMeta {
+  display: flex;
+  align-items: baseline;
+  column-gap: 7px;
+  flex-wrap: wrap;
+}
+.opponentMeta small + small {
+  font-size: 11px;
+  font-weight: 550;
+}
+.opponent .matchRank {
+  font-size: 11px;
 }
 .outcome {
   gap: 9px;

@@ -11,12 +11,21 @@ import {
 import { Filter } from './Filter'
 import { lookupLegend } from '../legend-data'
 import { legendName } from '../legends'
-import { currentMatch, progress, pct, record, table, type View } from '../presentation'
+import {
+  currentMatch,
+  dayTwoPoints,
+  progress,
+  pct,
+  record,
+  table,
+  type View,
+} from '../presentation'
 import {
   CurrentMatch,
   Empty,
   Identity,
   includes,
+  PlayerStatus,
   RankChange,
   SearchBox,
   StarButton,
@@ -41,6 +50,7 @@ export function Directory({
 }) {
   const [search, set] = useUpdateState('search', '')
   const [status, choose] = useUpdateState('status', '')
+  const [cut, setCut] = useUpdateState('dayTwoCut', '')
   const [champ, filter] = useUpdateState('champ', '')
   const [sort, order] = useUpdateState<Sort>('sort', 'rank')
   const [desc, reverse] = useUpdateState('desc', false)
@@ -54,12 +64,16 @@ export function Directory({
   const results = current ? v.boards.get(current.number)! : v.board
   const roster = v.event.players.filter((p) => !saved || v.saved.has(p.id))
   const heroes = new Map(roster.map((p) => [legendName(p.legend), p.legend]))
-  const statuses = new Set(roster.map((p) => p.status))
+  const statuses = new Set(roster.map(v.playerStatus))
+  const showCut = board && current && current.number >= 6 && v.dayTwo.size > 0
+  const outcomes = ['Advanced', 'Eliminated'] as const
+  const showCounts = showCut && current.number === 6
   const list = roster
     .filter(
       (p) =>
         includes(p, search) &&
-        (!status || p.status === status) &&
+        (!status || v.playerStatus(p) === status) &&
+        (!showCounts || !cut || v.dayTwo.get(p.id) === cut) &&
         (!champ || legendName(p.legend) === champ) &&
         (!board || results.has(p.id)),
     )
@@ -118,6 +132,7 @@ export function Directory({
         <button
           onClick={() => {
             choose('')
+            setCut('')
             set('')
             filter('')
           }}
@@ -133,7 +148,9 @@ export function Directory({
         <h2>
           {tab} <small>{list.length}</small>
         </h2>
-        {!board && <span>{roster.filter((p) => p.status === 'ACTIVE').length} active</span>}
+        {!board && (
+          <span>{roster.filter((p) => v.playerStatus(p) === 'ACTIVE').length} active</span>
+        )}
         {board && current && <span>Official through round {current.number}</span>}
       </div>
       <div className="filterbar directory">
@@ -198,6 +215,22 @@ export function Directory({
               </button>
             </div>
           )}
+          {showCounts && (
+            <div className="cutSummary" role="group" aria-label="Day 2 qualification">
+              <span>Day 2 cut · {dayTwoPoints} pts</span>
+              {outcomes.map((outcome) => (
+                <button
+                  key={outcome}
+                  data-cut={outcome}
+                  aria-pressed={cut === outcome}
+                  onClick={() => setCut(cut === outcome ? '' : outcome)}
+                >
+                  {[...v.dayTwo.values()].filter((value) => value === outcome).length}{' '}
+                  {outcome.toLowerCase()}
+                </button>
+              ))}
+            </div>
+          )}
           <p className="explain">
             OMW is opponents’ match win rate, GW is game win rate, and OGW is opponents’ game win
             rate.
@@ -229,6 +262,7 @@ export function Directory({
             <tbody>
               {list.slice(0, limit).map((p) => {
                 const s = results.get(p.id)!
+                const outcome = showCut ? v.dayTwo.get(p.id) : undefined
                 return (
                   <tr key={p.id} onClick={() => v.openPlayer(p.id)}>
                     {value(s, 'rank')}
@@ -251,7 +285,18 @@ export function Directory({
                         <Identity p={p} />
                       </button>
                     </td>
-                    <td>{record(s)}</td>
+                    <td>
+                      {record(s)}
+                      {outcome && (
+                        <small
+                          className="cutLabel"
+                          data-cut={outcome}
+                          title="Day 2 qualification after round 6"
+                        >
+                          {outcome === 'Advanced' ? 'Day 2' : outcome}
+                        </small>
+                      )}
+                    </td>
                     {columns.slice(1).map(([key]) => value(s, key))}
                     <td onClick={(e) => e.stopPropagation()}>
                       <StarButton v={v} p={p} />
@@ -270,7 +315,7 @@ export function Directory({
           {list.slice(0, limit).map((p) => {
             const live = currentMatch(v, p)
             const m = v.history.get(p.id)?.at(-1),
-              s = results.get(p.id)
+              s = v.latestByPlayer.get(p.id)
             const other = m?.b ? v.players.get(m.a === p.id ? m.b : m.a) : null
             return (
               <article className="sheet person" key={p.id}>
@@ -288,7 +333,7 @@ export function Directory({
                   <b>{s ? '#' + s.rank : 'Unranked'}</b>
                   <span>{record(s)}</span>
                   <span>{s?.points ?? 0} pts</span>
-                  {p.status !== 'ACTIVE' && <small>{p.status.toLowerCase()}</small>}
+                  <PlayerStatus v={v} p={p} />
                 </button>
                 {live ? (
                   <CurrentMatch v={v} p={p} m={live} compact />

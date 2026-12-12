@@ -403,3 +403,114 @@ it('keeps both schedules, records, follow actions, game winners and the round in
   await user.click(screen.getByRole('button', { name: /Round 2 · Table 1/ }))
   expect(v.openRound).toHaveBeenCalledWith(2)
 })
+
+function cutView(finalized = true): View {
+  const v = view()
+  const round = v.event.rounds[0]
+  const [a, b] = round.standings
+  const standings = [
+    { ...a, points: 12, wins: 4, losses: 2, draws: 0 },
+    { ...b, points: 11, wins: 3, losses: 1, draws: 2 },
+    { ...b, playerId: 'c', rank: 3, points: 9, wins: 3, losses: 3, draws: 0 },
+  ]
+  return {
+    ...v,
+    ...indexEvent({
+      ...v.event,
+      players: [...v.event.players, { ...v.event.players[1], name: 'Unranked drop', id: 'd' }],
+      rounds: [
+        round,
+        { ...round, number: 6, status: finalized ? 'FINALIZED' : 'IN_PROGRESS', standings },
+      ],
+    }),
+  }
+}
+
+it('applies the 12-point cut only to finalized Day 1 standings and keeps earlier rounds intact', async () => {
+  const user = userEvent.setup()
+  const { rerender } = render(<Directory tab="Standings" v={cutView(false)} />)
+  expect(screen.queryByText('Eliminated')).toBeNull()
+  const v = cutView()
+  rerender(<Directory tab="Standings" v={v} />)
+  expect(screen.getByText('Day 2').closest('tr')?.textContent).toContain('4–2–0')
+  expect(screen.getAllByText('Eliminated').map((x) => x.closest('td')?.textContent)).toEqual([
+    '3–1–2Eliminated',
+    '3–3–0Eliminated',
+  ])
+  await user.click(screen.getByRole('button', { name: '2 eliminated' }))
+  expect(screen.queryByText('First')).toBeNull()
+  expect(screen.getByText('Second')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: '1 advanced' }))
+  expect(screen.getByText('First')).toBeTruthy()
+  expect(screen.queryByText('Second')).toBeNull()
+  rerender(<Directory tab="Standings" v={v} round={1} />)
+  expect(screen.queryByText('Day 2')).toBeNull()
+  expect(screen.queryByText('Eliminated')).toBeNull()
+  expect(screen.getByText('Second')).toBeTruthy()
+})
+
+it('filters all players below the cut as eliminated and leaves unranked drops separate', async () => {
+  const user = userEvent.setup()
+  const v = cutView()
+  render(<Directory tab="Players" v={v} />)
+  expect(screen.getByText('1 active')).toBeTruthy()
+  expect(screen.getAllByText('Eliminated')).toHaveLength(2)
+  expect(screen.getByText('dropped').closest('article')?.textContent).toContain('Unranked drop')
+  await user.click(screen.getByTitle('All players'))
+  await user.click(await screen.findByRole('option', { name: 'Eliminated' }))
+  expect(screen.queryByText('First')).toBeNull()
+  expect(screen.getByText('Second')).toBeTruthy()
+  expect(screen.getByText('Third')).toBeTruthy()
+  expect(screen.queryByText('Unranked drop')).toBeNull()
+})
+
+it('uses the Day 1 cut when Day 2 publishes a new board with reset points', () => {
+  const v = cutView()
+  const six = v.event.rounds[1]
+  const seven = {
+    ...six,
+    number: 7,
+    stage: 2 as const,
+    standings: [{ ...six.standings[0], points: 0 }],
+  }
+  const next = { ...v, ...indexEvent({ ...v.event, rounds: [...v.event.rounds, seven] }) }
+  const { rerender } = render(<Directory v={next} tab="Standings" />)
+  expect(screen.getByText('Day 2')).toBeTruthy()
+  expect(screen.queryByText('Eliminated')).toBeNull()
+  rerender(<Directory v={next} tab="Players" />)
+  expect(screen.getAllByText('Eliminated')).toHaveLength(2)
+})
+
+it('shows the opponent’s latest rank and cut result beside their name in historical matches', async () => {
+  const v = cutView()
+  const [one, six] = v.event.rounds
+  const match = { ...v.event.matches[0], round: 1 }
+  const seven = {
+    ...six,
+    number: 7,
+    stage: 2 as const,
+    standings: [{ ...six.standings[0], rank: 9 }],
+  }
+  const latest = {
+    ...v,
+    ...indexEvent({ ...v.event, rounds: [one, six, seven], matches: [match] }),
+  }
+  const profile = (id: string) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <Detail v={latest} where={{ player: id }} close={vi.fn()} />
+    </QueryClientProvider>
+  )
+  const { rerender } = render(profile('a'))
+  const opponent = screen.getByText('Second').closest('button')!
+  expect(opponent.textContent).toContain('#2Second')
+  expect(opponent.textContent).toContain('Eliminated')
+  expect(screen.getByTitle('Rank #2 after round 6')).toBeTruthy()
+  expect(document.querySelector('.afterMatchRank')?.textContent).toBe('#1')
+  await userEvent.click(opponent)
+  expect(v.openPlayer).toHaveBeenCalledWith('b')
+  rerender(profile('b'))
+  expect(screen.getByText('First').closest('button')?.textContent).toContain('#9First')
+  expect(screen.getByText('Day 2')).toBeTruthy()
+  expect(screen.getByTitle('Rank #9 after round 7')).toBeTruthy()
+  expect(document.querySelector('.afterMatchRank')?.textContent).toBe('#2')
+})

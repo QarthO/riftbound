@@ -5,7 +5,7 @@ import { legendName, Portrait } from '../legends'
 import { Filter } from './Filter'
 import { progress, isPlaying, stageName, table, type View } from '../presentation'
 import type { Match, Player, Round } from '../model'
-import { Empty, includes, Leader, Result, SearchBox } from './shared'
+import { CurrentRank, Empty, includes, Leader, Result, SearchBox } from './shared'
 export function Clock({ round }: { round: Round }) {
   const [now, setNow] = useState(0)
   useEffect(() => {
@@ -31,17 +31,12 @@ export function Clock({ round }: { round: Round }) {
 }
 function Side({ p, v, winner, odds }: { p?: Player; v: View; winner: boolean; odds?: number }) {
   if (!p) return <span className="side muted">No opponent</span>
-  const rank = v.board.get(p.id)?.rank
   return (
     <button className={'side' + (winner ? ' winner' : '')} onClick={() => v.openPlayer(p.id)}>
       <Portrait player={p} size={40} />
       <span>
         <span className="sideName">
-          {rank != null && (
-            <span className="matchRank" title={`Rank #${rank} after round ${v.standings?.number}`}>
-              #{rank}
-            </span>
-          )}
+          <CurrentRank v={v} p={p} />
           <strong title={p.name}>
             {v.saved.has(p.id) && <Star size={12} fill="var(--gold)" color="var(--gold)" />}
             {p.name}

@@ -13,7 +13,7 @@ import {
   type View,
   type LocationState,
 } from '../presentation'
-import { CurrentMatch, Empty, Identity, RankChange, Result, Share, StarButton } from './shared'
+import { CurrentMatch, Empty, Opponent, RankChange, Result, Share, StarButton } from './shared'
 import { MatchOdds } from './LegendOdds'
 import { Clock } from './Matches'
 
@@ -59,12 +59,13 @@ export function Detail({ where, v, close }: { where: LocationState; v: View; clo
   )
 }
 function Profile({ p, v }: { p: Player; v: View }) {
-  const s = v.board.get(p.id)
+  const s = v.latestByPlayer.get(p.id)
   const history = v.history.get(p.id) ?? []
   const live = currentMatch(v, p)
   const schedule = history.filter((m) => m !== live).reverse()
   const next = history.at(-1)
-  const active = p.status === 'ACTIVE' && v.event.status !== 'COMPLETED'
+  const status = v.playerStatus(p)
+  const active = status === 'ACTIVE' && v.event.status !== 'COMPLETED'
   const waiting = active && !!next?.result && next.round === v.latest?.number && next.round < 15
   const stillIn =
     next &&
@@ -81,7 +82,8 @@ function Profile({ p, v }: { p: Player; v: View }) {
           <h2>{p.name}</h2>
           <p>{legendTitle(p.legend)}</p>
           <small>
-            {playerLabel(p)} · {p.status.toLowerCase()}
+            {playerLabel(p)} · {status.toLowerCase()}
+            {status !== p.status && p.status === 'DROPPED' && ' · dropped'}
           </small>
         </div>
         <StarButton p={p} v={v} />
@@ -101,7 +103,7 @@ function Profile({ p, v }: { p: Player; v: View }) {
             ))}
           </div>
           <p className="ties">
-            After round {v.standings?.number} · OMW {pct(s.omw)} · GW {pct(s.gw)} · OGW {pct(s.ogw)}
+            After round {s.round} · OMW {pct(s.omw)} · GW {pct(s.gw)} · OGW {pct(s.ogw)}
           </p>
         </>
       )}
@@ -110,7 +112,7 @@ function Profile({ p, v }: { p: Player; v: View }) {
       {waiting && stillIn && (
         <div className="waiting">Round {next.round + 1} · Awaiting pairings</div>
       )}
-      {waiting && next.round === 6 && v.standings?.number === 6 && s && s.points >= 12 && (
+      {waiting && next.round === 6 && v.dayTwo.get(p.id) === 'Advanced' && (
         <div className="waiting">Qualified for Day 2 · Awaiting pairings</div>
       )}
       {!history.length && <Empty>No matches published.</Empty>}
@@ -139,7 +141,7 @@ function Profile({ p, v }: { p: Player; v: View }) {
             </button>
             {other ? (
               <button onClick={() => v.openPlayer(other.id)}>
-                <Identity p={other} size={32} />
+                <Opponent p={other} v={v} />
               </button>
             ) : (
               <span>No opponent</span>
@@ -195,7 +197,7 @@ function MatchHeading({ v, m }: MatchProps) {
 }
 
 function Competitor({ v, p, won }: { v: View; p: Player; won: boolean }) {
-  const s = v.board.get(p.id)
+  const s = v.latestByPlayer.get(p.id)
   const label = p.name + (won ? ' won · ' : ' · ') + 'View player schedule'
   return (
     <div className={won ? 'competitor winner' : 'competitor'}>
