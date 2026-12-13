@@ -4,7 +4,8 @@ import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canva
 import { readSnapshot } from './store'
 import { legendArt, legendName } from '../legends'
 import { parseLocation, record } from '../presentation'
-import { preview, type Preview } from '../preview'
+import { draftGroups } from '../draft'
+import { draftPreview, preview, type Preview } from '../preview'
 
 const root = existsSync('dist/client/art/banner.webp') ? 'dist/client' : 'public'
 const path = (asset: string) => resolve(root, '.' + asset)
@@ -45,9 +46,12 @@ for (const subset of ['latin', 'latin-ext', 'vietnamese']) {
 GlobalFonts.registerFromPath(path('/fonts/noto-sc-event.ttf'), 'Roster')
 const display = 'Scorelatin, Scorelatin-ext, Scorevietnamese, Roster'
 const body = 'Labellatin, Labellatin-ext, Labelvietnamese, Roster'
-export async function renderCard(data: Preview) {
-  const canvas = createCanvas(1200, 480)
+export async function renderCard(data: Preview, fullDraft = false) {
+  const height = fullDraft ? 1000 : 480
+  const scale = fullDraft ? 1.5 : 1
+  const canvas = createCanvas(1200 * scale, height * scale)
   const ctx = canvas.getContext('2d')
+  ctx.scale(scale, scale)
   function text(
     str: string,
     x: number,
@@ -125,8 +129,46 @@ export async function renderCard(data: Preview) {
     line(48, 391, 1104)
     text(str, 48, 447, 33, 1100, color)
   }
-  line(0, 0, 1200, ink, 480)
-  if (data.kind === 'player') {
+  line(0, 0, 1200, ink, height)
+  if (data.kind === 'draft') {
+    await header('European Regional Championship')
+    text('Foil plated Legend draft', 45, 151, 64, 770, white, display)
+    text(fullDraft ? 'All 58 picks' : 'First 10 picks', 1152, 147, 32, 300, gold, body, 'right')
+    for (const [i, group] of draftGroups.entries()) {
+      if (!fullDraft && i > 0) break
+      const y = 180 + i * 126
+      const w = fullDraft ? 101 : 111
+      const start = fullDraft ? 146 : 48
+      if (fullDraft) {
+        line(48, y, 88, group.color + '20', 116)
+        text('Picks', 92, y + 45, 18, 80, group.color, body, 'center')
+        text(group.range, 92, y + 83, 32, 80, group.color, display, 'center')
+      }
+      for (const [j, pick] of group.items.entries()) {
+        const x = start + j * w
+        const size = w - 7
+        ctx.drawImage(await image(legendArt(pick.code)), x, y, size, size)
+        line(x, y, 29, group.color, 25)
+        text(String(pick.rank), x + 14.5, y + 20, 21, 26, ink, display, 'center')
+        const center = x + size / 2
+        text(
+          legendName(pick.code),
+          center,
+          y + size + (fullDraft ? 21 : 36),
+          fullDraft ? 22 : 26,
+          size,
+          white,
+          display,
+          'center',
+        )
+      }
+    }
+    if (fullDraft) {
+      line(48, 946, 1104)
+      text('Pick order from Riftbound Organized Play', 48, 981, 21, 660, muted)
+      text('riftbound.qdev.gg', 1152, 981, 21, 360, gold, body, 'right')
+    } else footer('See all 58 picks and the players who drafted them')
+  } else if (data.kind === 'player') {
     await background(legendArt(data.player.legend))
     await header('NA Regionals' + (data.after ? '   /   After round ' + data.after : ''))
     text(data.player.name, 46, 166, 93, 695, white, display)
@@ -289,23 +331,31 @@ export async function renderCard(data: Preview) {
     line(48, 428, 1104, '#ffffff38', 10)
     if (s.total) line(48, 428, (1104 * s.reported) / s.total, gold, 10)
   }
-  return canvas.encode('jpeg', 92)
+  return fullDraft ? canvas.encode('png') : canvas.encode('jpeg', 92)
 }
 
 export async function card({ searchParams }: URL) {
-  const data = preview(await readSnapshot(), parseLocation(Object.fromEntries(searchParams)))
+  const where = parseLocation(Object.fromEntries(searchParams))
+  const download = where.prizes === 'draft' && searchParams.get('download') === 'png'
+  const data = download ? draftPreview : preview(await readSnapshot(), where)
   // Cache only resolved public views. Ignore arbitrary query strings and stale client version hints.
-  const key = JSON.stringify(data)
+  const key = download ? 'eu-draft.png' : JSON.stringify(data)
   let buffer = cache.get(key)
   if (!buffer) {
     if (cache.size >= 64) cache.delete(cache.keys().next().value!)
-    buffer = renderCard(data).catch((error) => {
+    buffer = renderCard(data, download).catch((error) => {
       cache.delete(key)
       throw error
     })
     cache.set(key, buffer)
   }
   return new Response(new Uint8Array(await buffer), {
-    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public,max-age=30,must-revalidate' },
+    headers: download
+      ? {
+          'Content-Type': 'image/png',
+          'Content-Disposition': 'attachment; filename="riftline-eu-draft.png"',
+          'Cache-Control': 'public,max-age=86400',
+        }
+      : { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public,max-age=30,must-revalidate' },
   })
 }

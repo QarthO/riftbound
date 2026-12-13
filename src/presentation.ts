@@ -1,3 +1,4 @@
+import { draftTitle } from './draft'
 import { legendStats, estimate } from './legend-stats'
 import type { Tournament, Standing, Match, Player } from './model'
 
@@ -13,7 +14,7 @@ export const pages = [
 export type Page = (typeof pages)[number]
 export type LocationState = {
   tab?: Page
-  prizes?: 'odds' | 'best' | 'rewards'
+  prizes?: 'odds' | 'best' | 'rewards' | 'draft'
   round?: number
   legend?: string
   vs?: string
@@ -31,7 +32,10 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
   const n = Number(raw.round)
   return {
     prizes:
-      raw.prizes === 'odds' || raw.prizes === 'best' || raw.prizes === 'rewards'
+      raw.prizes === 'odds' ||
+      raw.prizes === 'best' ||
+      raw.prizes === 'rewards' ||
+      raw.prizes === 'draft'
         ? raw.prizes
         : undefined,
     tab: pages.find((p) => p === raw.tab),
@@ -161,6 +165,7 @@ export function titleFor(event: Tournament, where: LocationState) {
   const m = event.matches.find((m) => m.id === where.match)
   if (m) return [name(m.a), m.b ? name(m.b) : 'Bye'].join(' vs ') + ' · Round ' + m.round
   if (where.player && name(where.player)) return name(where.player) + ' · Player schedule'
+  if (where.prizes === 'draft' && activePage(where) === 'Standings') return draftTitle
   return (
     (where.prizes
       ? 'Prizes · ' +

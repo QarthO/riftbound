@@ -123,6 +123,7 @@ export function App({
   const stars = useStars()
   const info = useMemo(() => indexEvent(event), [event])
   const tab = activePage(where)
+  const draft = tab === 'Standings' && where.prizes === 'draft'
   const odds = useQuery({
     queryKey: [
       'forecast',
@@ -134,7 +135,7 @@ export function App({
     enabled:
       typeof window !== 'undefined' &&
       info.dayTwo.size > 0 &&
-      (tab === 'Standings' || !!where.player),
+      ((tab === 'Standings' && !draft) || !!where.player),
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/forecast', { signal })
       if (!response.ok) throw Error('Forecast unavailable')
@@ -189,7 +190,7 @@ export function App({
           </div>
         </div>
       </header>
-      <div className="hero">
+      <div className="hero" hidden={draft}>
         <div className="wrap">
           <div className="heroTitle">
             <div className="eventLine">
@@ -247,7 +248,7 @@ export function App({
         </div>
       </nav>
       <main className="wrap">
-        {stale && (
+        {stale && !draft && (
           <div className="notice" role="status">
             Showing saved scores from{' '}
             {new Date(checkedAt).toLocaleString('en-US', {

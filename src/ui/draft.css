@@ -1,0 +1,158 @@
+.draftTools,
+.draftSteps,
+.draftSteps button {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+.draftTools {
+  margin: 14px 0;
+}
+.draftTools .search {
+  max-width: 390px;
+}
+.draftTools a {
+  height: 40px;
+}
+.draftTier {
+  display: grid;
+  grid-template-columns: 84px repeat(10, minmax(0, 1fr));
+  gap: 5px;
+  padding: 5px;
+  margin: 7px 0;
+  border-radius: 10px;
+  background: var(--panel);
+}
+.draftTier h3 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  font: 700 25px/1.1 var(--display);
+  background: color-mix(in srgb, var(--tier) 13%, var(--bg));
+  border-radius: 6px;
+  color: var(--tier);
+}
+.draftTier h3 span {
+  font:
+    600 12px/1.6 'Inter Variable',
+    sans-serif;
+}
+.draftTier button {
+  position: relative;
+  isolation: isolate;
+  border-radius: 6px;
+  overflow: hidden;
+  aspect-ratio: 1.04;
+  width: 100%;
+  background: var(--bg);
+}
+.draftTier img,
+.draftTier button::after {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  z-index: -2;
+}
+.draftTier button::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(transparent 48%, #090b1199 75%, #080a0ff7);
+}
+.draftTier button:hover,
+.draftTier button:focus-visible {
+  outline: 2px solid var(--tier);
+  color: var(--tier);
+}
+.draftTier button span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border-radius: 0 0 6px 0;
+  background: var(--tier);
+  font: 700 16px/1.32 var(--display);
+  color: #111319;
+  min-width: 23px;
+}
+.draftTier b {
+  position: absolute;
+  inset: auto 0 5px;
+  font: 700 clamp(14px, 1.45vw, 19px)/1 var(--display);
+  text-shadow: 0 1px 4px #000;
+}
+.draftDetail {
+  width: min(400px, 94%);
+  text-align: center;
+}
+.draftDetail > div {
+  padding: 0 18px;
+}
+.draftDetail img {
+  border-radius: 10px;
+}
+.draftDetail h3 {
+  font: 700 26px/1.1 var(--display);
+  margin: 12px 0 6px;
+}
+.draftDetail strong,
+.draftSteps button {
+  color: var(--gold);
+}
+.draftSteps {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
+.draftSteps button {
+  height: 50px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 3px;
+}
+.draftSteps button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 970px) {
+  .draftTier {
+    grid-template-columns: 64px repeat(5, minmax(0, 1fr));
+  }
+  .draftTier h3 {
+    grid-row: span 2;
+    font-size: 21px;
+  }
+  .draftTier b {
+    font-size: clamp(13px, 2.55vw, 19px);
+  }
+}
+@media (max-width: 640px) {
+  .draftTier {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+  }
+  .draftTier h3 {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    flex-direction: row;
+    gap: 6px;
+    font-size: 18px;
+    min-height: 28px;
+  }
+  .draftTier button {
+    aspect-ratio: 0.82;
+  }
+  .draftTier button span {
+    font-size: 13px;
+    min-width: 18px;
+  }
+  .draftTier b {
+    font-size: clamp(11px, 3.42vw, 17px);
+    bottom: 4px;
+  }
+  .draftTools a {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}

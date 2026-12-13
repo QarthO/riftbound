@@ -672,3 +672,30 @@ it('retains all eligible Best-Of players when distributing the groups across des
     [...document.querySelectorAll('#best-rad-149 button b')].map((node) => node.textContent),
   ).toEqual(['Player 0', 'Player 1'])
 })
+
+it('groups all EU prize picks in tens and preserves pick numbers when searching without a forecast', async () => {
+  const user = userEvent.setup()
+  render(<PrizeRace v={view()} page="draft" />)
+  const tiles = () => Array.from(document.querySelectorAll('.draftTier button'))
+  expect(
+    Array.from(
+      document.querySelectorAll('.draftTier'),
+      (row) => row.querySelectorAll('button').length,
+    ),
+  ).toEqual([10, 10, 10, 10, 10, 8])
+  expect(new Set(tiles().map((t) => t.querySelector('img')?.src)).size).toBe(58)
+  const search = screen.getByRole('textbox')
+  await user.type(search, 'master yi')
+  expect(tiles().map((t) => t.querySelector('span')?.textContent)).toEqual(['13', '44'])
+  await user.clear(search)
+  await user.type(search, 'Vendorty')
+  await user.click(screen.getByRole('button', { name: /#15 Riven, The Exile/ }))
+  expect(screen.getByRole('dialog').textContent).toContain('Drafted by Vendorty')
+  await user.click(screen.getByRole('button', { name: 'Next pick' }))
+  expect(screen.getByRole('dialog').textContent).toContain('Lee Sin')
+  await user.click(screen.getByRole('button', { name: 'Close' }))
+  await user.clear(search)
+  await user.type(search, '#58')
+  expect(tiles()).toHaveLength(1)
+  expect(tiles()[0].textContent).toContain("K'Sante")
+})

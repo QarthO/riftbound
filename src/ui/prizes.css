@@ -336,7 +336,8 @@
     gap: 2px;
   }
   .raceTabs button {
-    flex: 1;
+    flex: auto;
+    font-size: 12px;
     padding-inline: 0;
   }
   .raceTable {

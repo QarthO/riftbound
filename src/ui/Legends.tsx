@@ -1,5 +1,12 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, ChevronsUpDown } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  Layers,
+  ChevronRight,
+  ChevronsUpDown,
+} from 'lucide-react'
 import { lookupLegend } from '../legend-data'
 import { legendName, legendTitle, Portrait } from '../legends'
 import {
@@ -179,6 +186,9 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
         <h2>
           Legends <small>{book.rows.length}</small>
         </h2>
+        <button className="prizeLink" onClick={() => v.openPrizes?.('draft')}>
+          <Layers size={15} /> EU prize draft
+        </button>
         <span>
           {book.fieldSize} players · {book.reported} matches
         </span>

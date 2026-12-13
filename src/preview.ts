@@ -1,3 +1,4 @@
+import { draftTitle, draftPicks } from './draft'
 import type { Match, Player, Round, Snapshot } from './model'
 import {
   activePage,
@@ -11,6 +12,19 @@ import {
 } from './presentation'
 import { legendName, legendTitle } from './legends'
 import { played, rankLegends, rateLabel, selection, estimate } from './legend-stats'
+
+export const draftPreview = {
+  kind: 'draft' as const,
+  tag: 'eu-draft-1',
+  stale: false,
+  title: draftTitle,
+  description:
+    'All 58 foil plated Legend picks in order. ' +
+    draftPicks
+      .slice(0, 3)
+      .map((p) => '#' + p.rank + ' ' + legendName(p.code))
+      .join(' · '),
+}
 
 const tournament = 'Riftbound NA Regional Championships'
 const label = (r: Round) => (r.stage === 3 ? stageName(r.number) : 'Round ' + r.number)
@@ -169,6 +183,7 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       ].join(' / '),
     }
   }
+  if (tab === 'Standings' && where.prizes === 'draft') return draftPreview
   if (tab === 'Standings') {
     const r = where.round ? v.rounds.get(where.round) : v.standings
     const standings = r?.standings ?? []

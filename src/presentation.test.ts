@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { loadImage } from '@napi-rs/canvas'
 import { preview, revision } from './preview'
-import { renderCard } from './server/card'
+import { card, renderCard } from './server/card'
 import { describe, expect, it } from 'vitest'
 import type { Tournament, Match } from './model'
 import { indexEvent, parseLocation, titleFor, pages, type LocationState } from './presentation'
@@ -147,9 +147,26 @@ describe('Share previews', () => {
       revision({ ...snapshot, event: { ...event, updatedAt: '2026-12-11T21:03:03Z' } }),
     ).not.toBe(key)
   })
+  it('shares the EU draft independently of live NA standings and downloads a full PNG', async () => {
+    const where = parseLocation({ prizes: 'draft' })
+    expect(titleFor(event, where)).toContain('European')
+    expect(preview({ ...snapshot, stale: true }, where)).toMatchObject({
+      kind: 'draft',
+      stale: false,
+    })
+    const response = await card(
+      new URL('https://riftbound.qdev.gg/api/card?prizes=draft&download=png'),
+    )
+    expect(response.headers.get('Content-Type')).toBe('image/png')
+    expect(await loadImage(Buffer.from(await response.arrayBuffer()))).toMatchObject({
+      width: 1800,
+      height: 1500,
+    })
+  })
   it('renders a distinct wide JPEG for every tab, player and match even with shared art', async () => {
     const views: LocationState[] = [
       ...pages.map((tab) => ({ tab })),
+      { prizes: 'draft' },
       { player: 'abc' },
       { player: 'def' },
       { match: pair.id },

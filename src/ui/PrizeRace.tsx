@@ -15,6 +15,8 @@ import type { LocationState, View } from '../presentation'
 import { legendArt, legendName, legendTitle, Portrait } from '../legends'
 import { useUpdateState } from '../updates'
 import { includes, SearchBox } from './shared'
+import { DraftBoard } from './DraftBoard'
+import { draftSource } from '../draft'
 import './prizes.css'
 
 const goals = [
@@ -22,7 +24,7 @@ const goals = [
   ['top58', 'Top 58', 58],
   ['cash', 'Top 64', 64],
 ] as const
-const tabs = { odds: 'Player odds', best: 'Best-Of', rewards: 'Rewards' }
+const tabs = { odds: 'Player odds', best: 'Best-Of', rewards: 'Rewards', draft: 'EU draft' }
 type Page = NonNullable<LocationState['prizes']>
 type Sort = 'rank' | (typeof goals)[number][0] | 'minimum'
 
@@ -136,7 +138,7 @@ export function PlayerPrizes({ v, p }: { v: View; p: Player }) {
   )
 }
 
-function Rewards() {
+function Rewards({ v }: { v: View }) {
   return (
     <div className="raceRewards">
       <section className="sheet">
@@ -162,6 +164,9 @@ function Rewards() {
           Pick an overnumbered foil plated Legend in finishing order, starting with the champion.
           All Legends can qualify. Places 59–64 still earn $250.
         </p>
+        <button className="raceLink" onClick={() => v.openPrizes?.('draft')}>
+          See Europe’s draft order <ChevronRight size={14} />
+        </button>
         <h3>Best-Of · Foil plated Legend</h3>
         <p>
           Highest finisher on each eligible Legend from Unleashed, Vendetta or Radiance. Requires
@@ -373,12 +378,12 @@ export function PrizeRace({ v, page, legend }: { v: View; page: Page; legend?: s
           <ArrowLeft size={15} />
           Standings
         </button>
-        <a href={prizeRules} target="_blank" rel="noreferrer">
-          Riot prize rules <ExternalLink size={13} />
+        <a href={page === 'draft' ? draftSource : prizeRules} target="_blank" rel="noreferrer">
+          {page === 'draft' ? 'Official EU picks' : 'Riot prize rules'} <ExternalLink size={13} />
         </a>
       </div>
       <div className="raceHeading">
-        <h2>Prize race</h2>
+        <h2>{page === 'draft' ? 'European Legend draft' : 'Prize race'}</h2>
         <div className="raceTabs">
           {(Object.keys(tabs) as Page[]).map((key) => (
             <button key={key} aria-pressed={page === key} onClick={() => v.openPrizes?.(key)}>
@@ -387,8 +392,10 @@ export function PrizeRace({ v, page, legend }: { v: View; page: Page; legend?: s
           ))}
         </div>
       </div>
-      {page === 'rewards' ? (
-        <Rewards />
+      {page === 'draft' ? (
+        <DraftBoard />
+      ) : page === 'rewards' ? (
+        <Rewards v={v} />
       ) : !f ? (
         <p className="raceNote" role="status">
           {loading(v)}
