@@ -940,3 +940,13 @@ it('labels the profile follow toggle and keeps table stars compact', async () =>
   render(<Directory tab="Players" v={v} />)
   expect(screen.getByLabelText('Follow First').textContent).toBe('')
 })
+
+it('shows an explicit DQ alongside ordinary drops without inferring penalties', () => {
+  const v = view()
+  v.event.players[0].status = 'DISQUALIFIED'
+  const { rerender } = render(<Directory tab="Players" v={v} />)
+  expect(screen.getByTitle('Disqualified').closest('article')?.textContent).toContain('First')
+  expect(screen.getByText('dropped').closest('article')?.textContent).toContain('Second')
+  rerender(<Directory tab="Standings" v={v} />)
+  expect(screen.getByText('DQ').closest('tr')?.textContent).toContain('First')
+})

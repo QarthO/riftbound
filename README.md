@@ -14,6 +14,21 @@ UVS results share a stable UVS identifier. Only 2026 NA championship entrants ca
 
 The health check schedules one historical city every 12 hours through the cached Riot regional finder, coordinated by Redis. A completed public Riot tournament with results matching the location, type and date replaces its UVS counterpart in the directory, profiles and rankings. The check only sees public events exposed in the finder. Opening a matching Riot event also triggers reconciliation.
 
+### Qualifier awards
+
+`src/server/qualifier-awards.json` records each published Best-Of by UVS event ID, Legend code and original player key. The server applies it before linking accounts, aggregating stats or building profiles. A published award can fill a missing Legend. A conflicting registration suppresses the award. Recheck the source and update the mapping if a reimport changes an ID. When a Riot result replaces a UVS tournament its award mapping retires with it.
+
+| Card pool | Published Best-Of lists | Awards per event |
+| --- | --- | ---: |
+| Origins | [Houston](https://riftbound.gg/houston-regional-qualifier-top-decks-for-every-champion/) and [Riot's recap](https://playriftbound.com/en-us/news/announcements/from-garen-to-annie-rq-houstons-top-decks/) | 16 |
+| Spiritforged | [Bologna](https://playriftbound.com/en-us/news/organizedplay/the-best-decks-out-of-bologna/), [Las Vegas](https://playriftbound.com/en-us/news/organizedplay/vegas-top-decks/), [Lille](https://playriftbound.com/en-us/news/organizedplay/lilles-top-decks/), [Atlanta](https://playriftbound.com/en-us/news/organizedplay/atlantas-top-decks/) | 28 |
+| Unleashed | [Sydney](https://playriftbound.com/en-us/news/organizedplay/sydneys-top-decks/), [Vancouver](https://playriftbound.com/en-us/news/organizedplay/vancouvers-top-decks/), [Utrecht](https://playriftbound.com/en-us/news/organizedplay/utrechts-top-decks/), [Hartford](https://playriftbound.com/en-us/news/hartfords-top-decks/) | 40 |
+| Vendetta | [Barcelona](https://playriftbound.com/en-us/news/organizedplay/barcelonas-top-decks/), [Singapore](https://playriftbound.com/en-us/news/organizedplay/singapores-top-decks/), [Los Angeles](https://playriftbound.com/en-us/news/organizedplay/los-angeles-top-decks/) | 33 |
+
+Final placements can differ from Swiss rank, and handles can change. The crosswalk uses event results, playoff progression and Legend registrations. Los Angeles credits Gremello for Rumble as published by Riot, despite the article listing a Legend rank of 2.
+
+Only an explicit `DISQUALIFIED` participant or UVS registration status triggers a DQ. Drops, cancellations, missing ranks and match losses are inconclusive. Preserve match history and exclude disqualified entrants from prize eligibility. The public Riot participant statuses observed in December 2026 are `ACTIVE`, `DROPPED` and `ELIMINATED`.
+
 ## Historical Legend stats
 
 [Stats](https://riftbound.qdev.gg/stats) reads completed solo Constructed tournaments with published Legends from the saved archive, including the featured European and North American regionals. The page has no 100-event comparison cap. Each entry counts once per tournament. Combined win rates use summed records. The timeline shows changes in percentage points between appearances. Filter by set, event type, or inclusive UTC start dates. A [Legend matchup](https://riftbound.qdev.gg/stats?legend=rad-149&vs=ogn-247) can be shared directly.

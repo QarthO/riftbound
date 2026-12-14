@@ -133,3 +133,16 @@ it('uses final Swiss ranks and raises the cash floor for verified playoff wins',
   expect(f.players.p58).toMatchObject({ top58: 0, minimum: 250 })
   expect(f.players.p64).toMatchObject({ cash: 0, minimum: 0 })
 })
+
+it('excludes explicit disqualifications from prize projections and the final awards', async () => {
+  const t = event()
+  const { featured, NA } = await import('../events')
+  const { bestOfWinners } = await import('../prizes')
+  t.info = featured[NA]
+  t.players[0].status = 'DISQUALIFIED'
+  advance(t, 12)
+  const stats = await simulate(t)
+  expect(stats?.players.p0).toBeUndefined()
+  expect(stats?.players.p1.best).toBe(1)
+  expect(bestOfWinners(t)).toEqual(new Set(['p1', 'p2']))
+})

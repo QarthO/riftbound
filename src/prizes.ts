@@ -1,3 +1,4 @@
+import { disqualified } from './model'
 import { EU, NA } from './events'
 import { lookupLegend } from './legend-data'
 
@@ -50,6 +51,11 @@ export function chance(value: number, decided = false) {
 export function bestOfWinners(event: import('./model').Tournament) {
   const winners = new Set<string>()
   const info = event.info
+  if (info?.id.startsWith('uvs-') && event.archiveAwards) {
+    for (const p of event.players)
+      if (!disqualified(p) && event.archiveAwards.includes(p.id)) winners.add(p.id)
+    return winners
+  }
   if (!info || ![NA, EU].includes(info.id)) return winners
   const board = (n?: number) =>
     event.rounds.find((r) => r.number === n && ['FINALIZED', 'COMPLETED'].includes(r.status))
@@ -57,8 +63,11 @@ export function bestOfWinners(event: import('./model').Tournament) {
   const dayOne = board(info.dayOne),
     final = board(info.swiss)
   if (!dayOne || !final || info.threshold == null) return winners
+  const excluded = new Set(event.players.filter(disqualified).map((p) => p.id))
   const qualified = new Set(
-    dayOne.filter((s) => s.points >= info.threshold!).map((s) => s.playerId),
+    dayOne
+      .filter((s) => s.points >= info.threshold! && !excluded.has(s.playerId))
+      .map((s) => s.playerId),
   )
   const rows = final.filter((s) => qualified.has(s.playerId)).sort((a, b) => a.rank - b.rank)
   if (rows.length !== qualified.size && !(info.id === EU && event.status === 'COMPLETED'))

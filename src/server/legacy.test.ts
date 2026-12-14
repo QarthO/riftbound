@@ -124,3 +124,52 @@ it('uses the packaged archive, resolves exact UVS identities and retires an impo
   expect(after.rosters.some((e) => e.info.id === la.event.info.id)).toBe(false)
   expect(after.entries.some((e) => e.stats?.info.id === la.event.info.id)).toBe(false)
 })
+
+it('credits published qualifier awards on the right profile and Legend, including playoff winners', async () => {
+  const { legacyIndex } = await import('./legacy')
+  const { entries, rosters } = legacyIndex(rosterEvent(europe as Tournament)!, [])
+  const counts = []
+  for (const e of entries) {
+    const winners = e.event.rows.filter((p) => p.bestOf)
+    counts.push(winners.length)
+    expect(new Set(winners.map((p) => p.legend)).size).toBe(winners.length)
+    for (const p of winners) {
+      expect(p.legend).toBeTruthy()
+      const profile = careerFor(p.id, [e.appearance(p.id)!])!
+      expect(profile.entries[0].bestOf).toBe(true)
+      expect(profile.entries[0].player.legend).toBe(p.legend)
+      expect(profile.total).toBeGreaterThan(0)
+    }
+  }
+  expect(counts).toEqual([16, 28, 28, 28, 28, 40, 40, 40, 40, 33, 33, 33])
+  const houston = entries.find((e) => e.event.info.city === 'Houston')!
+  expect(houston.event.rows.find((p) => p.name === 'TrinityJohn')).toMatchObject({
+    bestOf: true,
+    legend: 'ogn-267',
+  })
+  const vegas = rosters.filter((e) => e.info.id === 'uvs-365709')
+  const draven = topPlayers(vegas, 'sfd-185').filter((p) => p.bestOf)
+  expect(draven.map((p) => p.name)).toEqual(['ASC samdsherman'])
+  expect(draven[0].bestOfEvents).toEqual(['Regional Qualifier · Las Vegas'])
+  expect(topPlayers(rosters, 'sfd-185').flatMap((p) => p.bestOfEvents ?? [])).toHaveLength(11)
+  expect(
+    topPlayers(
+      rosters.filter((e) => e.info.city === 'Los Angeles'),
+      'ogs-019',
+    ).some((p) => p.bestOf),
+  ).toBe(false)
+})
+
+it('fails closed on mismatched cards, disqualifications and unrelated qualifiers', async () => {
+  const { withQualifierAwards } = await import('./legacy')
+  const winner = qualifier('eu-5939168', 'New name', 45, 'uvs-291931')
+  expect(withQualifierAwards(winner).awards).toEqual(['eu-5939168'])
+  expect(
+    withQualifierAwards({ ...winner, players: [['eu-5939168', 'New name', 'sfd-185']] }).awards,
+  ).toEqual([])
+  const dq = { ...winner, disqualified: ['eu-5939168'] }
+  expect(withQualifierAwards(dq).awards).toEqual([])
+  const na = { info: featured[NA], rows: [row('na', 'New name')] }
+  expect(linkAccounts([dq], { info: featured[EU], rows: [] }, [na]).links.size).toBe(0)
+  expect(withQualifierAwards(qualifier('eu-5939168', 'New name')).awards).toEqual([])
+})

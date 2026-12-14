@@ -16,7 +16,15 @@ import { gzipSync, gunzipSync } from 'node:zlib'
 import { DateTime, Effect, Schema as S } from 'effect'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 import { createPool, type RowDataPacket } from 'mysql2/promise'
-import type { GameResult, Match, Player, Round, Snapshot, Tournament } from '../model'
+import {
+  disqualified,
+  type GameResult,
+  type Match,
+  type Player,
+  type Round,
+  type Snapshot,
+  type Tournament,
+} from '../model'
 
 import { eventInfo, NA, EU, CN, WORLDS, featured, validId, official, cardPool } from '../events'
 import {
@@ -930,7 +938,9 @@ async function attachHistory(id: string, snapshot: Snapshot): Promise<Snapshot> 
     if (!cut) return []
     const ids = new Set(e.matches.filter((m) => m.round === cut.number).flatMap((m) => [m.a, m.b]))
     if (ids.size !== 8 || ids.has(null)) return []
-    return e.players.filter((p) => ids.has(p.id)).map((player) => ({ event: e.info!.id, player }))
+    return e.players
+      .filter((p) => ids.has(p.id) && !disqualified(p))
+      .map((player) => ({ event: e.info!.id, player }))
   })
   const info = snapshot.event.info!
   const samples = [

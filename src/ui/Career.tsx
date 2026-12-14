@@ -111,7 +111,7 @@ export function CareerPage({
                         {level(t) > 0 && <Honors tier={level(t)} bestOf={e.bestOf} />}
                       </div>
                       <div className="careerFinish">
-                        <b>
+                        <b title={e.placement === 'DQ' ? 'Disqualified' : undefined}>
                           {e.placement === 'Champion' && <Trophy size={14} />}
                           {e.placement ??
                             (e.status === 'UNSTARTED' ? 'Registered' : formatLabel(e.status))}

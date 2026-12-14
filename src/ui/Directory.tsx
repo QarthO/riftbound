@@ -422,6 +422,7 @@ export function Directory({
                     </td>
                     <td>
                       {record(s)}
+                      {p.status === 'DISQUALIFIED' && <PlayerStatus v={v} p={p} />}
                       {outcome && (
                         <small
                           className="cutLabel"

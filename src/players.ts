@@ -99,6 +99,7 @@ export type PlayerSummary = {
   tier: number
   rank?: number
   bestOf?: boolean
+  bestOfEvents?: string[]
   sourceId?: string
   score: number
 }
@@ -129,7 +130,11 @@ export function summarize(events: PlayerEvent[], legend?: string) {
         players.set(id, p)
       }
       if (row.sourceId) p.sourceId = row.sourceId
-      if (row.bestOf) p.bestOf = true
+      if (row.bestOf) {
+        p.bestOf = true
+        p.bestOfEvents ??= []
+        p.bestOfEvents.push(e.info.name)
+      }
       const alias = name + (tag ? '#' + tag : '')
       if (!p.aliases.includes(alias)) p.aliases.push(alias)
       if (!row.paired) continue

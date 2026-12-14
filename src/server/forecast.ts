@@ -1,7 +1,7 @@
 import { EU } from '../events'
 import { setImmediate } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
-import type { Match, Tournament } from '../model'
+import { disqualified, type Match, type Tournament } from '../model'
 import { estimate, legendStats, type LegendBook } from '../legend-stats'
 import { dayTwoPoints } from '../presentation'
 import { bestLegend, payout, type Chances, type Forecast } from '../prizes'
@@ -51,7 +51,9 @@ export async function simulate(
   if (!board || !cut) return
   const entries = new Map(event.players.map((p) => [p.id, p]))
   const qualified = new Set(
-    cut.standings.filter((s) => s.points >= dayTwoPoints).map((s) => s.playerId),
+    cut.standings
+      .filter((s) => s.points >= dayTwoPoints && !disqualified(entries.get(s.playerId)))
+      .map((s) => s.playerId),
   )
   const field = board.standings
     .filter((s) => qualified.has(s.playerId))

@@ -1,6 +1,6 @@
 import { bestOfWinners } from './prizes'
 import { EU, NA, eventInfo } from './events'
-import type { Tournament } from './model'
+import { disqualified, type Tournament } from './model'
 import { legendCode } from './legend-stats'
 
 export const playerKey = (id: string) => /^[A-Za-z0-9_-]{1,90}$/.test(id)
@@ -66,9 +66,9 @@ export function careerFor(canonical: string, events: Tournament[], legacy?: stri
           bestOf: bestOfWinners(event).has(id),
           player,
           matches,
-          placement,
+          placement: disqualified(player) ? 'DQ' : placement,
           status: event.status,
-          rank: swiss?.rank ?? event.archiveRank,
+          rank: disqualified(player) ? undefined : (swiss?.rank ?? event.archiveRank),
           updatedAt: event.updatedAt,
           ...results(matches),
         },

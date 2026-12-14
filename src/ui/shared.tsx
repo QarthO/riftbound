@@ -107,6 +107,12 @@ export function CurrentRank({ v, p }: { v: View; p: Player }) {
 
 export function PlayerStatus({ v, p }: { v: View; p: Player }) {
   const state = v.playerStatus(p)
+  if (state === 'DISQUALIFIED')
+    return (
+      <small className="cutLabel" data-cut="Eliminated" title="Disqualified">
+        DQ
+      </small>
+    )
   if (state === 'ELIMINATED')
     return (
       <small className="cutLabel" data-cut="Eliminated">

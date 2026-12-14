@@ -3,7 +3,7 @@ import { validId, eventInfo, NA } from './events'
 import { unpackSample, compatible, type Sample } from './history'
 import { draftTitle } from './draft'
 import { legendStats, estimate } from './legend-stats'
-import type { Tournament, Standing, Match, Player } from './model'
+import { disqualified, type Tournament, type Standing, type Match, type Player } from './model'
 
 export const pages = [
   'Standings',
@@ -91,9 +91,11 @@ export function indexEvent(event: Tournament, samples: Sample[] = [], scope?: st
   const dayTwo = new Map<string, 'Advanced' | 'Eliminated'>()
   if (dayOne && info.threshold != null && ['FINALIZED', 'COMPLETED'].includes(dayOne.status)) {
     for (const s of dayOne.standings)
-      dayTwo.set(s.playerId, s.points >= info.threshold ? 'Advanced' : 'Eliminated')
+      if (!disqualified(players.get(s.playerId)))
+        dayTwo.set(s.playerId, s.points >= info.threshold ? 'Advanced' : 'Eliminated')
   }
   function playerStatus(p: Player) {
+    if (disqualified(p)) return p.status
     return dayTwo.get(p.id) === 'Eliminated' ? 'ELIMINATED' : p.status
   }
   const board = standings ? boards.get(standings.number)! : new Map<string, RankedStanding>()

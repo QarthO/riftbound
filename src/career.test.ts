@@ -81,3 +81,21 @@ test('moves legacy standings prize links to the dedicated prizes tab', () => {
   const url = readPath(new URL('https://example.org/events/' + NA + '/prizes'))
   expect(parseLocation(Object.fromEntries(url.searchParams)).tab).toBe('Prizes')
 })
+
+test('a DQ replaces the event placement, preserves matches and does not label a drop', () => {
+  const t = {
+    ...event,
+    archiveRank: 10,
+    players: event.players.map((p) => ({
+      ...p,
+      status: p.id === 'aa' ? 'DISQUALIFIED' : 'DROPPED',
+    })),
+  }
+  expect(careerFor('aa', [t])!.entries[0]).toMatchObject({
+    placement: 'DQ',
+    rank: undefined,
+    total: 1,
+    bestOf: false,
+  })
+  expect(careerFor('bb', [t])!.entries[0].placement).toBe('#10')
+})

@@ -63,10 +63,13 @@ def archive(i, city):
     board = rows(rounds[swiss-1][0], 'standings')
     players, ranks, pairs, index = [], [], [], {}
     end = start
+    disqualified = set()
 
     def entrant(p, rank=0):
         status = p['user_event_status']
         sid = status['id']
+        if status.get('registration_status') == 'DISQUALIFIED':
+            disqualified.add(sid)
         if sid in index:
             return index[sid]
         uid = p['player']['id']
@@ -116,7 +119,10 @@ def archive(i, city):
                 format='CONSTRUCTED', pool=['Origins','Spiritforged','Unleashed','Vendetta'][sum(
                     start[:10] >= date for date in ['2026-02-13','2026-05-08','2026-07-31'])])
     print(city, len(players), len(pairs), flush=True)
-    return dict(info=info, players=players, pairs=pairs, ranks=ranks, end=end)
+    event = dict(info=info, players=players, pairs=pairs, ranks=ranks, end=end)
+    if disqualified:
+        event['disqualified'] = sorted(players[index[sid]][0] for sid in disqualified)
+    return event
 
 
 if __name__ == '__main__':

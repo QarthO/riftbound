@@ -59,7 +59,7 @@ export function TopPlayers({
               {p.events === 1 ? 'event' : 'events'}
             </small>
           </span>
-          <Honors tier={p.tier} bestOf={p.bestOf} />
+          <Honors tier={p.tier} bestOf={p.bestOf} events={p.bestOfEvents} />
           <span>
             <strong>{((100 * p.wins) / p.total).toFixed(1)}%</strong>
             <small>{record(p)}</small>

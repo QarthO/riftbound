@@ -5,8 +5,9 @@ import { unpackSample, type Sample } from '../history'
 import type { Tournament, Match, Player } from '../model'
 import { playerEvent, type PlayerEvent } from '../players'
 import { eventStats } from '../stats'
+import qualifierAwards from './qualifier-awards.json'
 
-type Archive = Sample & { ranks: number[] }
+type Archive = Sample & { ranks: number[]; disqualified?: string[] }
 const handle = (name: string) => name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
 function add(index: Map<string, Set<string>>, key: string, id: string) {
   const set = index.get(key) ?? new Set<string>()
@@ -19,6 +20,8 @@ function add(index: Map<string, Set<string>>, key: string, id: string) {
 export function linkAccounts(archive: Archive[], eu: PlayerEvent, riot: PlayerEvent[]) {
   const names = new Map<string, Set<string>>(),
     riotNames = new Map<string, Set<string>>()
+  // Never attach a disciplinary result to another account through a guessed link.
+  const noInference = new Set(archive.flatMap((e) => e.disqualified ?? []))
   const qualified = new Map<string, Set<string>>()
   const stuttgart = new Set(eu.rows.map((p) => p.id))
   for (const event of archive)
@@ -46,6 +49,7 @@ export function linkAccounts(archive: Archive[], eu: PlayerEvent, riot: PlayerEv
       ids.size !== 1 ||
       name.length < 3 ||
       candidates.get(id)?.size !== 1 ||
+      noInference.has(id) ||
       id.startsWith('guest-')
     ) {
       audit.ambiguous++
@@ -91,7 +95,26 @@ export function replaces(old: Pick<EventInfo, 'id' | 'city' | 'start'>, native: 
   )
 }
 
-function prepare(a: Archive) {
+// Published Best-Of lists are event-specific. Swiss order alone misses playoff
+// winners and incomplete deck registrations. Never match a prize by display name.
+const published: Record<string, Record<string, string>> = qualifierAwards
+export function withQualifierAwards(source: Archive): Archive {
+  const cards = new Map(
+    Object.entries(published[source.info.id] ?? {}).map(([code, id]) => [id, code]),
+  )
+  const awards: string[] = []
+  const players = source.players.map((p): Archive['players'][number] => {
+    const [id, name, legend] = p
+    const code = cards.get(id)
+    if (!code || (legend && legend !== code) || source.disqualified?.includes(id)) return p
+    awards.push(id)
+    return legend ? p : [id, name, code]
+  })
+  return { ...source, players, awards }
+}
+
+function prepare(source: Archive) {
+  const a = withQualifierAwards(source)
   const event = playerEvent(unpackSample(a))
   const stats = eventStats(a)
   const positions = new Map(a.players.map(([id], i) => [id, i]))
@@ -104,7 +127,8 @@ function prepare(a: Archive) {
     const people = new Map<string, Player>()
     function player(i: number) {
       const [id, name, legend] = players[i]
-      people.set(id, { id, name, legend, status: 'COMPLETED', tag: '' })
+      const status = a.disqualified?.includes(id) ? 'DISQUALIFIED' : 'COMPLETED'
+      people.set(id, { id, name, legend, status, tag: '' })
       return id
     }
     for (const [round, x, y, result, key, scoreA, scoreB] of a.pairs) {
@@ -139,6 +163,7 @@ function prepare(a: Archive) {
       updatedAt: a.end,
       status: 'COMPLETED',
       archiveRank: ranks[index] || undefined,
+      archiveAwards: a.awards,
     }
   }
   return { event, stats, appearance }

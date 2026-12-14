@@ -6,6 +6,9 @@ export type Player = {
   legend: string | null // card code e.g. rad-149
   status: string // ACTIVE, DROPPED etc
 }
+// A drop, absent standing or double loss is never evidence of a penalty.
+export const disqualified = (p?: Player) => p?.status === 'DISQUALIFIED'
+
 export type Standing = {
   playerId: string
   rank: number
@@ -40,6 +43,7 @@ export type Round = {
 }
 export type Tournament = {
   archiveRank?: number
+  archiveAwards?: string[]
   info?: import('./events').EventInfo
   updatedAt: string // Riot timestamp
   status: string
