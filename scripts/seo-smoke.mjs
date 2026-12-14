@@ -167,10 +167,14 @@ async function venuePage(path) {
     '@graph'
   ]
   const location = graph.find((item) => item.about?.['@type'] === 'Event').about.location
-  const link = doc.querySelector('.hero:not([hidden]) .venueAddress')
-  return { location, link }
+  const city = doc.querySelector('.hero:not([hidden]) .info a')
+  const link = doc.querySelector('footer details a')
+  return { location, city, link }
 }
 const stuttgart = await venuePage('/events/stuttgart')
+assert.equal(stuttgart.city.textContent, 'Stuttgart, Germany')
+assert.equal(stuttgart.city.href, stuttgart.link.href)
+assert.equal(stuttgart.link.closest('details').open, false)
 assert.equal(stuttgart.link.textContent, 'Messepiazza 1, 70629 Stuttgart, Germany')
 assert.equal(new URL(stuttgart.link.href).searchParams.get('q'), stuttgart.link.textContent)
 assert.deepEqual(stuttgart.location, {

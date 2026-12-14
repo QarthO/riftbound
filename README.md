@@ -51,7 +51,7 @@ The live player search links to an alphabetical directory at `/players/page/1`. 
 
 Run `pnpm test:seo` to build and exercise the server in-process. The check uses the packaged archive, synthetic North American results and mocked network responses with database connections disabled. It follows directory links, compares profiles and Legends against the local sitemap, and checks canonical URLs, search metadata, championship results and error responses. Fixture totals differ from production.
 
-Event pages use the public address from PlayRiftbound’s tournament details for both the map link and structured data. Only explicitly listed events with a street, city and country qualify. Search results alone do not establish visibility. The archived Stuttgart event uses the [public UVS listing](https://locator.riftbound.uvsgames.com/events/1227032). Older snapshots keep their city label until the next successful refresh.
+Event headers show the city and region. The map link, expandable venue address in the footer and structured data use the public address from PlayRiftbound’s tournament details. Only explicitly listed events with a street, city and country qualify. Search results alone do not establish visibility. The archived Stuttgart event uses the [public UVS listing](https://locator.riftbound.uvsgames.com/events/1227032). Older snapshots keep their city label until the next successful refresh.
 
 After rollout, verify the sitemap and inspect representative rendered pages and chosen canonical URLs in Search Console.
 

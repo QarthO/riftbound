@@ -48,7 +48,8 @@ export function App({
 }) {
   const { event, stale, checkedAt, samples, qualifiers = [] } = useScores(where.event)
   const t = eventInfo(event)
-  const location = event.venue?.label ?? t.city
+  const city = t.city.replace(/, US$/, '')
+  const mapUrl = 'https://maps.google.com/?q=' + encodeURIComponent(event.venue?.label ?? t.city)
   useEffect(() => {
     remember(t)
   }, [t])
@@ -156,15 +157,10 @@ export function App({
                 <CalendarDays />
                 {displayDate(t, zone)}
               </button>
-              {location ? (
-                <a
-                  className={event.venue ? 'venueAddress' : undefined}
-                  href={'https://maps.google.com/?q=' + encodeURIComponent(location)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+              {city ? (
+                <a href={mapUrl} target="_blank" rel="noreferrer">
                   <MapPin />
-                  {location}
+                  {city}
                 </a>
               ) : (
                 <span>
@@ -264,7 +260,10 @@ export function App({
           <Directory key={tab} v={v} tab={tab} round={where.round} />
         )}
       </main>
-      <Footer url={t.url} />
+      <Footer
+        url={t.url}
+        venue={!draft && event.venue ? { label: event.venue.label, mapUrl } : undefined}
+      />
       {(where.player || where.match) && (
         <Detail
           key={where.player || where.match}

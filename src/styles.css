@@ -247,7 +247,6 @@ h1 {
   text-shadow: 0 1px 7px #10111566;
 }
 .info {
-  flex-wrap: wrap;
   gap: 22px;
   color: #d0d2d7;
   font-size: 13px;
@@ -255,12 +254,7 @@ h1 {
 .info > * {
   gap: 7px;
 }
-.info .venueAddress {
-  overflow-wrap: anywhere;
-  max-width: 100%;
-}
 .info svg {
-  flex-shrink: 0;
   width: 15px;
   height: 15px;
 }
@@ -311,6 +305,13 @@ footer.wrap {
 footer a {
   margin-right: 18px;
   color: var(--text);
+}
+footer summary {
+  color: var(--text);
+  cursor: pointer;
+}
+footer details {
+  overflow-wrap: anywhere;
 }
 footer div {
   display: flex;
@@ -1651,6 +1652,7 @@ dialog::backdrop {
   .info {
     font-size: 12px;
     gap: 14px;
+    flex-wrap: wrap;
   }
   .matchRow {
     grid-template-columns: 64px minmax(0, 1fr) 88px minmax(0, 1fr) 16px;
@@ -2153,7 +2155,7 @@ dialog::backdrop {
     font-size: 10px;
   }
 
-  .info > :nth-child(2):not(.venueAddress) {
+  .info > :nth-child(2) {
     display: none;
   }
   .clock svg {
@@ -2296,6 +2298,9 @@ dialog::backdrop {
 @media (max-width: 700px) {
   footer.wrap div {
     row-gap: 2px;
+  }
+  footer summary {
+    line-height: 38px;
   }
   footer.wrap a {
     display: inline-flex;

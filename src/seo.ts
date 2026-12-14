@@ -72,7 +72,7 @@ export function eventPage(info: EventInfo, where: LocationState, event?: Tournam
     path,
     noindex,
     event: info,
-    // The draft view hides the tournament header and its address.
+    // The draft view omits the venue details.
     venue: prizes && where.prizes === 'draft' ? undefined : event?.venue,
     parent: (base ? ['Events', '/events'] : [info.name, root]) as [string, string],
   }
