@@ -1,6 +1,5 @@
-import { Fragment } from 'react'
 import { Honors } from './Honors'
-import { ChevronRight, Star, Ellipsis } from 'lucide-react'
+import { ChevronRight, Star } from 'lucide-react'
 import { legendName, Portrait } from '../legends'
 import { record } from '../presentation'
 import { type PlayerSummary } from '../players'
@@ -42,37 +41,30 @@ export function TopPlayers({
       )}
       {stale && <small>Some results unavailable</small>}
       {visible.map((p, i) => (
-        <Fragment key={p.id}>
-          {i === 5 && (
-            <div className="leaderGap" aria-label="Followed players">
-              <Ellipsis size={16} />
-            </div>
-          )}
-          <a
-            className="leader"
-            data-winner={p.bestOf || undefined}
-            data-followed={followed(p) || undefined}
-            href={'/players/' + p.id}
-          >
-            <b>{p.rank ?? i + 1}</b>
-            <span>
-              <strong>
-                {followed(p) && <Star aria-label="Following" size={12} fill="currentColor" />}{' '}
-                {p.name}
-              </strong>
-              <small>
-                {p.total} {p.total === 1 ? 'match' : 'matches'} · {p.events}{' '}
-                {p.events === 1 ? 'event' : 'events'}
-              </small>
-            </span>
-            <Honors tier={p.tier} bestOf={p.bestOf} />
-            <span>
-              <strong>{((100 * p.wins) / p.total).toFixed(1)}%</strong>
-              <small>{record(p)}</small>
-            </span>
-            <ChevronRight size={14} />
-          </a>
-        </Fragment>
+        <a
+          key={p.id}
+          className="leader"
+          data-followed={followed(p) || undefined}
+          href={'/players/' + p.id}
+        >
+          <b>{p.rank ?? i + 1}</b>
+          <span>
+            <strong>
+              {followed(p) && <Star aria-label="Following" size={12} fill="currentColor" />}{' '}
+              {p.name}
+            </strong>
+            <small>
+              {p.total} {p.total === 1 ? 'match' : 'matches'} · {p.events}{' '}
+              {p.events === 1 ? 'event' : 'events'}
+            </small>
+          </span>
+          <Honors tier={p.tier} bestOf={p.bestOf} />
+          <span>
+            <strong>{((100 * p.wins) / p.total).toFixed(1)}%</strong>
+            <small>{record(p)}</small>
+          </span>
+          <ChevronRight size={14} />
+        </a>
       ))}
       {!rows.length && <p className="empty">No completed matches</p>}
     </section>

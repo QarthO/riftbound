@@ -855,6 +855,6 @@ it('keeps the top five and appends followed players once with their actual ranks
     '9',
     '10',
   ])
-  expect(links[5].textContent).toContain('Best-Of')
-  expect(screen.getByLabelText('Followed players')).toBeTruthy()
+  expect(links[5].querySelector('.honors')?.textContent).toBe('Best-OfRC')
+  expect(links[4].nextElementSibling).toBe(links[5])
 })
