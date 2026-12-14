@@ -1,8 +1,5 @@
 .switchEvent,
 .worldLink,
-.tourNav,
-.tourNav a,
-.tourNav button,
 .near,
 .near strong,
 .tourFilters,
@@ -34,22 +31,6 @@
 }
 .top .tools {
   margin-left: auto;
-}
-.tourNav {
-  margin-bottom: 24px;
-  gap: 24px;
-  border-bottom: 1px solid var(--line);
-}
-.tourNav a,
-.tourNav button {
-  padding: 0 0 14px;
-  border-bottom: 2px solid transparent;
-  font-weight: 600;
-  color: var(--muted);
-}
-.tourNav button[aria-pressed='true'] {
-  color: var(--gold);
-  border-color: currentColor;
 }
 .tour .dirTitle a,
 .near a,
@@ -627,9 +608,6 @@
   .statsLink span {
     display: none;
   }
-  .tourNav {
-    gap: clamp(10px, 4vw, 24px);
-  }
 }
 @media (max-width: 475px) {
   .top .tools .stream {
@@ -649,12 +627,9 @@
   .top .brand img {
     display: none;
   }
-  .tourNav {
-    font-size: 13px;
-  }
 }
 
-.statsLink[aria-current='page'] {
+.top [aria-current='page'] {
   color: var(--gold);
 }
 @media (max-width: 700px) {
@@ -691,19 +666,9 @@
     width: 34px;
     justify-content: center;
   }
-  .tourNav {
-    justify-content: space-between;
-    gap: 4px;
-    font-size: 13px;
-  }
-  .tourNav a,
-  .tourNav button {
-    gap: 4px;
-  }
 }
 @media (max-width: 370px) {
-  .top .brand img,
-  .tourNav svg {
+  .top .brand img {
     display: none;
   }
   .top .statsLink,

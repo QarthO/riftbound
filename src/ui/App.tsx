@@ -188,7 +188,7 @@ export function App({
   const finished = event.status === 'COMPLETED'
   return (
     <>
-      <Header go={(tour) => go({ tour }, true)}>
+      <Header go={(tour) => go({ tour }, true)} current={tour}>
         {!tour && !announced && t.id !== EU && (
           <Sync id={t.id} stale={stale} checkedAt={checkedAt} />
         )}

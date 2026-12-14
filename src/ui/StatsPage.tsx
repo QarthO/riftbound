@@ -19,6 +19,7 @@ import { record, normalizeSearch } from '../presentation'
 import { historyStats, type StatsFeed, type StatsSearch, type StatsView } from '../stats'
 import { watchUpdates } from '../updates'
 import { Header, Footer } from './Header'
+import { SetLabel, setSuffix } from './SetLabel'
 import { Filter } from './Filter'
 import { DatePicker } from './DatePicker'
 import { SearchBox } from './shared'
@@ -349,7 +350,7 @@ function Results({
                       year: 'numeric',
                       timeZone: 'UTC',
                     })}{' '}
-                    · {t.pool}
+                    · <SetLabel name={t.pool} />
                   </small>
                   <small>{label}</small>
                   <span className="archiveBar" data-rate={!share}>
@@ -393,7 +394,7 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
   useEffect(() => (import.meta.env.PROD ? watchUpdates() : undefined), [])
   return (
     <>
-      <Header go={go} stats />
+      <Header go={go} current="stats" />
       <main className="wrap archive">
         <div className="archiveHeading">
           <h1>Legend stats</h1>
@@ -416,7 +417,7 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
             label="Card pool"
             options={[
               { value: '', label: 'All sets' },
-              ...sets.map((value) => ({ value, label: value })),
+              ...sets.map((value) => ({ value, label: value, suffix: setSuffix(value) })),
             ]}
             value={where.set ?? ''}
             active={!!where.set}

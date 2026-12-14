@@ -7,8 +7,13 @@ type Choice = {
   value: string
   label: string
   short?: string
+  suffix?: string
   detail?: string
   legend?: string
+}
+
+function choiceLabel(item: Choice) {
+  return item.suffix ? item.label + ' ' + item.suffix : item.label
 }
 
 export function Filter({
@@ -27,6 +32,7 @@ export function Filter({
   className?: string
 }) {
   const selected = options.find((item) => item.value === value)
+  const title = selected ? choiceLabel(selected) : value
   return (
     <Combobox.Root
       items={options}
@@ -36,18 +42,21 @@ export function Filter({
       }}
       isItemEqualToValue={(a, b) => a.value === b.value}
       filter={(item, query) =>
-        normalizeSearch(item.label + ' ' + (item.detail ?? '')).includes(normalizeSearch(query))
+        normalizeSearch(choiceLabel(item) + ' ' + (item.detail ?? '')).includes(
+          normalizeSearch(query),
+        )
       }
       autoHighlight
     >
       <Combobox.Trigger
         className={'filterTrigger ' + className}
-        aria-label={label + ' · ' + (selected?.label ?? value)}
-        title={selected?.label ?? value}
+        aria-label={label + ' · ' + title}
+        title={title}
         data-active={active}
       >
         <span className="fullLabel">{selected?.label ?? value}</span>
         <span className="shortLabel">{selected?.short ?? selected?.label ?? value}</span>
+        {selected?.suffix && <small className="labelSuffix">{selected.suffix}</small>}
         <ChevronDown size={15} />
       </Combobox.Trigger>
       <Combobox.Portal>
@@ -69,6 +78,12 @@ export function Filter({
                   {item.legend && <Portrait player={{ legend: item.legend }} size={30} />}
                   <span>
                     {item.label}
+                    {item.suffix && (
+                      <>
+                        {' '}
+                        <small className="labelSuffix">{item.suffix}</small>
+                      </>
+                    )}
                     {item.detail && <small>{item.detail}</small>}
                   </span>
                   <Combobox.ItemIndicator>

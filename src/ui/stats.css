@@ -409,6 +409,9 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 25px;
     gap: 5px;
   }
+  .archiveFilters .filterTrigger {
+    padding-inline: 5px;
+  }
   .archiveFilters .icon {
     width: 25px;
   }

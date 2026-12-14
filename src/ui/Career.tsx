@@ -32,7 +32,7 @@ export function CareerPage({
   )
   return (
     <>
-      <Header go={go} players />
+      <Header go={go} current="players" />
       <main className="wrap career">
         <a className="careerBack" href="/players">
           <ChevronRight size={15} />

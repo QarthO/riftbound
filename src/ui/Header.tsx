@@ -4,13 +4,11 @@ import './tour.css'
 export function Header({
   go,
   children,
-  stats = false,
-  players = false,
+  current,
 }: {
   go: (tour: 'events' | 'worlds') => void
   children?: React.ReactNode
-  stats?: boolean
-  players?: boolean
+  current?: 'events' | 'players' | 'stats' | 'worlds'
 }) {
   return (
     <header className="top">
@@ -23,6 +21,7 @@ export function Header({
           className="switchEvent"
           onClick={() => go('events')}
           aria-label="Browse tournaments"
+          aria-current={current === 'events' ? 'page' : undefined}
         >
           <Earth size={16} />
           <span>Events</span>
@@ -31,21 +30,25 @@ export function Header({
           href="/players"
           className="statsLink"
           aria-label="Players"
-          aria-current={players ? 'page' : undefined}
+          aria-current={current === 'players' ? 'page' : undefined}
         >
           <Users size={17} />
           <span>Players</span>
         </a>
         <a
           href="/stats"
-          aria-current={stats ? 'page' : undefined}
+          aria-current={current === 'stats' ? 'page' : undefined}
           className="statsLink"
           aria-label="Legend stats"
         >
           <ChartNoAxesColumn size={17} />
           <span>Stats</span>
         </a>
-        <button className="worldLink" onClick={() => go('worlds')}>
+        <button
+          className="worldLink"
+          aria-current={current === 'worlds' ? 'page' : undefined}
+          onClick={() => go('worlds')}
+        >
           <Trophy size={15} /> Worlds
         </button>
         <div className="tools">

@@ -1,3 +1,4 @@
+import { SetLabel } from './SetLabel'
 import { statsUrl } from '../stats'
 import { pathFor } from '../paths'
 import { useState } from 'react'
@@ -28,11 +29,15 @@ export function Scope({
         <button aria-expanded={open} onClick={() => expand(!open)}>
           <SlidersHorizontal size={16} /> Stats{' '}
           <strong>
-            {!where.scope
-              ? v.info.pool + ' · ' + count + (count === 1 ? ' event' : ' events')
-              : where.scope === 'event'
-                ? 'This event'
-                : ids.length + ' selected'}
+            {!where.scope ? (
+              <>
+                <SetLabel name={v.info.pool} /> · {count} {count === 1 ? 'event' : 'events'}
+              </>
+            ) : where.scope === 'event' ? (
+              'This event'
+            ) : (
+              ids.length + ' selected'
+            )}
           </strong>
           <ChevronDown size={15} />
         </button>

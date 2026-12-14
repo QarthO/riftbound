@@ -84,6 +84,15 @@ it('searches immediately, switches Legends, drills into a matchup and filters it
       <TestPage />
     </QueryClientProvider>,
   )
+  await user.click(screen.getByLabelText('Card pool · All sets'))
+  const setSearch = await screen.findByLabelText('Search Card pool')
+  await user.type(setSearch, '5')
+  expect(screen.queryByRole('option', { name: 'All sets' })).toBeNull()
+  expect(screen.getByRole('option', { name: 'Radiance Set 5' })).toBeTruthy()
+  await user.clear(setSearch)
+  await user.type(setSearch, 'set 5')
+  await user.click(await screen.findByRole('option', { name: 'Radiance Set 5' }))
+  expect(screen.getByLabelText('Card pool · Radiance Set 5')).toBeTruthy()
   const table = within(screen.getByRole('table'))
   expect(table.getAllByRole('row')[1].textContent).toContain('Riven')
   await user.type(screen.getByLabelText('Search Legends'), 'daughter')
@@ -97,6 +106,7 @@ it('searches immediately, switches Legends, drills into a matchup and filters it
   await user.click(detail.getByRole('button', { name: 'Matchups' }))
   await user.click(detail.getByRole('button', { name: /Riven/ }))
   const link = detail.getByRole('link', { name: /European Regional/ })
+  expect(link.textContent).toContain('Radiance Set 5')
   expect(link.getAttribute('href')).toBe(
     '/events/stuttgart/legends?scope=event&legend=ogn-247&vs=rad-149',
   )

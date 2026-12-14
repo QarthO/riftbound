@@ -909,6 +909,16 @@ main:has(.filterbar, .directoryBar) {
   flex: none;
   color: var(--text);
 }
+.labelSuffix {
+  color: var(--muted);
+  font:
+    500 11px/1.2 'Inter Variable',
+    sans-serif;
+  white-space: nowrap;
+}
+.filterTrigger .labelSuffix {
+  margin-right: auto;
+}
 .filterTrigger.legendFilter {
   width: 180px;
 }
@@ -973,7 +983,7 @@ main:has(.filterbar, .directoryBar) {
   cursor: pointer;
   border-radius: 6px;
 }
-.filterOption small {
+.filterOption small:not(.labelSuffix) {
   display: block;
   font-weight: 420;
 }

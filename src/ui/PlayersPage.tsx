@@ -65,7 +65,7 @@ export function PlayersPage({
     : rows
   return (
     <>
-      <Header go={go} players />
+      <Header go={go} current="players" />
       <main className="wrap playerIndex">
         <div className="playerHead">
           <h1>Players</h1>

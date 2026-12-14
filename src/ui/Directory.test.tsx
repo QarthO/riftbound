@@ -728,7 +728,8 @@ it('accepts player-facing Riot links and preserves full numeric IDs', () => {
 })
 
 it('offers city matches without submitting, picks dates in a calendar and keeps the results mounted', async () => {
-  const { Finder } = await import('./Tour')
+  const { Tour } = await import('./Tour')
+  const { Header } = await import('./Header')
   const get = vi.fn(
     async (url: string) =>
       new Response(
@@ -748,9 +749,13 @@ it('offers city matches without submitting, picks dates in a calendar and keeps 
   const go = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Finder go={go} />
+      <Header current="events" go={go} />
+      <Tour go={go} people={[]} page="events" />
     </QueryClientProvider>,
   )
+  expect(screen.getByLabelText('Browse tournaments').getAttribute('aria-current')).toBe('page')
+  expect(document.querySelectorAll('a[href="/players"], a[href="/stats"]')).toHaveLength(2)
+  expect(screen.getByRole('button', { name: /Legacy Set 6.*Shanghai/ })).toBeTruthy()
   const input = screen.getByLabelText('City, Riot event link or ID')
   const list = (await screen.findByText(featured[NA].name)).closest('.finderList')!
   await user.type(input, 'Portl')

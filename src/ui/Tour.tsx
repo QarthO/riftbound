@@ -1,5 +1,6 @@
 import { Combobox } from '@base-ui/react/combobox'
 import { DatePicker } from './DatePicker'
+import { SetLabel } from './SetLabel'
 import { Filter } from './Filter'
 import { SearchBox } from './shared'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -7,14 +8,11 @@ import { useState, useEffect } from 'react'
 import {
   ArrowRight,
   CalendarDays,
-  ChartNoAxesColumn,
   ChevronRight,
-  Earth,
   ExternalLink,
   MapPin,
   Search,
   X,
-  Users,
   Trophy,
 } from 'lucide-react'
 import {
@@ -377,22 +375,6 @@ export function Qualified({ people, go }: { people: Roster; go: Go }) {
 export function Tour({ go, people, page }: { go: Go; people: Roster; page: 'events' | 'worlds' }) {
   return (
     <div className="tour">
-      <div className="tourNav">
-        <button aria-pressed={page === 'events'} onClick={() => go({ tour: 'events' }, true)}>
-          <Earth size={17} /> Events
-        </button>
-        <a href="/players">
-          <Users size={17} />
-          Players
-        </a>
-        <a href="/stats">
-          <ChartNoAxesColumn size={17} />
-          Stats
-        </a>
-        <button aria-pressed={page === 'worlds'} onClick={() => go({ tour: 'worlds' }, true)}>
-          <Trophy size={17} /> Worlds
-        </button>
-      </div>
       {page === 'events' ? (
         <>
           <div className="dirTitle">
@@ -418,7 +400,7 @@ export function Tour({ go, people, page }: { go: Go; people: Roster; page: 'even
                       : new Date().toISOString().slice(0, 10) < t.start
                         ? 'Upcoming'
                         : 'View event'}{' '}
-                    · {t.pool}
+                    · <SetLabel name={t.pool} />
                   </span>
                   <b>{city}</b>
                   <strong>
@@ -468,11 +450,17 @@ export function EventPreview({ v, people, go }: { v: View; people: Roster; go: G
         <section>
           <h2>{v.event.status === 'UNSTARTED' ? 'Tournament preview' : 'Event overview'}</h2>
           <p>
-            {t.id === WORLDS
-              ? 'Legacy · Three decks per player · No shared domains'
-              : t.id === CN
-                ? 'Eight Worlds invitations · Radiance preview'
-                : 'Awaiting pairings'}
+            {t.id === WORLDS ? (
+              <>
+                <SetLabel name={t.pool} /> · Three decks per player · No shared domains
+              </>
+            ) : t.id === CN ? (
+              <>
+                Eight Worlds invitations · <SetLabel name={t.pool} />
+              </>
+            ) : (
+              'Awaiting pairings'
+            )}
           </p>
           <p>
             {formatLabel(t.format)} · {t.team ? '2v2' : '1v1'}
@@ -491,7 +479,10 @@ export function EventPreview({ v, people, go }: { v: View; people: Roster; go: G
         </section>
         <section className="sheet rail">
           <button className="railTitle" onClick={() => v.navigate('Legends')}>
-            {t.pool} form <ArrowRight size={16} />
+            <span>
+              <SetLabel name={t.pool} /> form
+            </span>{' '}
+            <ArrowRight size={16} />
           </button>
           {top.map((row) => (
             <button
