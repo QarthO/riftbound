@@ -16,7 +16,7 @@ import {
 import { fetchScores, scores, useScores } from '../data'
 import { activePage, indexEvent, pages, type View, type LocationState } from '../presentation'
 import { NA, EU, WORLDS, CN, displayDate, eventInfo } from '../events'
-import { remember, Tour, EventPreview, OtherSchedule } from './Tour'
+import { remember, EventPreview, OtherSchedule } from './Tour'
 import { Scope } from './Scope'
 import { Header, Footer } from './Header'
 import { Legends } from './Legends'
@@ -92,20 +92,13 @@ export function App({
   where: LocationState
   change: (where: LocationState, reset?: boolean) => void
 }) {
-  const {
-    event,
-    stale,
-    checkedAt,
-    samples,
-    qualifiers = [],
-  } = useScores(where.tour ? WORLDS : where.event)
+  const { event, stale, checkedAt, samples, qualifiers = [] } = useScores(where.event)
   const t = eventInfo(event)
-  const tour = where.tour
   useEffect(() => {
-    if (!tour) remember(t)
-  }, [tour, t])
+    remember(t)
+  }, [t])
   const change = (next: LocationState, reset = false) =>
-    go({ event: where.event, scope: where.scope, ...next }, reset)
+    go({ event: t.id, scope: where.scope, ...next }, reset)
 
   const announced = [WORLDS, CN].includes(t.id) && !t.url.includes('/events/')
   const future = event.status === 'UNSTARTED'
@@ -139,7 +132,6 @@ export function App({
     ],
     enabled:
       typeof window !== 'undefined' &&
-      !tour &&
       hasPrizes &&
       info.dayTwo.size > 0 &&
       ((tab === 'Prizes' && !draft && prizePage !== 'rewards') || !!where.player),
@@ -188,92 +180,85 @@ export function App({
   const finished = event.status === 'COMPLETED'
   return (
     <>
-      <Header go={(tour) => go({ tour }, true)} current={tour}>
-        {!tour && !announced && t.id !== EU && (
-          <Sync id={t.id} stale={stale} checkedAt={checkedAt} />
-        )}
+      <Header go={(tour) => go({ tour }, true)}>
+        {!announced && t.id !== EU && <Sync id={t.id} stale={stale} checkedAt={checkedAt} />}
       </Header>
-      {!tour && (
-        <>
-          {' '}
-          <div className="hero" hidden={draft}>
-            <div className="wrap">
-              <div className="heroTitle">
-                <div className="eventLine">
-                  <span className="game">Riftbound</span>
-                  <span className={'liveTag' + (finished || stale || future ? ' ended' : '')}>
-                    <i />
-                    {finished
-                      ? 'Final'
-                      : stale
-                        ? 'Cached'
-                        : future
-                          ? 'Upcoming'
-                          : event.status === 'IN_PROGRESS'
-                            ? 'Live'
-                            : event.status}
-                  </span>
-                </div>
-                <h1>{t.name}</h1>
-                <div className="info">
-                  <button onClick={() => v.navigate('Schedule')}>
-                    <CalendarDays />
-                    {displayDate(t)}
-                  </button>
-                  <a
-                    href={
-                      t.id === NA
-                        ? 'https://maps.google.com/?q=Las+Vegas+Convention+Center'
-                        : 'https://maps.google.com/?q=' + encodeURIComponent(t.city)
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <MapPin />
-                    {t.city || 'Location pending'}
-                  </a>
-                  {!!event.players.length && (
-                    <button onClick={() => v.navigate('Players')}>
-                      <UsersRound />
-                      {event.players.length}{' '}
-                      {t.team && !future ? 'teams' : future ? 'registered' : 'players'}
-                    </button>
-                  )}
-                </div>
-              </div>
+      <div className="hero" hidden={draft}>
+        <div className="wrap">
+          <div className="heroTitle">
+            <div className="eventLine">
+              <span className="game">Riftbound</span>
+              <span className={'liveTag' + (finished || stale || future ? ' ended' : '')}>
+                <i />
+                {finished
+                  ? 'Final'
+                  : stale
+                    ? 'Cached'
+                    : future
+                      ? 'Upcoming'
+                      : event.status === 'IN_PROGRESS'
+                        ? 'Live'
+                        : event.status}
+              </span>
+            </div>
+            <h1>{t.name}</h1>
+            <div className="info">
+              <button onClick={() => v.navigate('Schedule')}>
+                <CalendarDays />
+                {displayDate(t)}
+              </button>
+              <a
+                href={
+                  t.id === NA
+                    ? 'https://maps.google.com/?q=Las+Vegas+Convention+Center'
+                    : 'https://maps.google.com/?q=' + encodeURIComponent(t.city)
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MapPin />
+                {t.city || 'Location pending'}
+              </a>
+              {!!event.players.length && (
+                <button onClick={() => v.navigate('Players')}>
+                  <UsersRound />
+                  {event.players.length}{' '}
+                  {t.team && !future ? 'teams' : future ? 'registered' : 'players'}
+                </button>
+              )}
             </div>
           </div>
-          <nav className="tournamentTabs" aria-label="Tournament">
-            <div className="wrap">
-              {pages
-                .filter((p) => p !== 'Prizes' || hasPrizes)
-                .map((p) => {
-                  const Icon = navIcons[p]
-                  return (
-                    <button
-                      key={p}
-                      aria-current={tab === p ? 'page' : undefined}
-                      onClick={(e) => {
-                        v.navigate(p)
-                        e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-                      }}
-                    >
-                      <Icon
-                        aria-hidden="true"
-                        size={18}
-                        fill={p === 'Following' && stars.saved.size ? 'currentColor' : 'none'}
-                      />
-                      {p}
-                      {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
-                    </button>
-                  )
-                })}
-            </div>
-          </nav>
-        </>
-      )}
+        </div>
+      </div>
+      <nav className="tournamentTabs" aria-label="Tournament">
+        <div className="wrap">
+          {pages
+            .filter((p) => p !== 'Prizes' || hasPrizes)
+            .map((p) => {
+              const Icon = navIcons[p]
+              return (
+                <button
+                  key={p}
+                  aria-current={tab === p ? 'page' : undefined}
+                  onClick={(e) => {
+                    v.navigate(p)
+                    e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+                  }}
+                >
+                  <Icon
+                    aria-hidden="true"
+                    size={18}
+                    fill={p === 'Following' && stars.saved.size ? 'currentColor' : 'none'}
+                  />
+                  {p}
+                  {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
+                </button>
+              )
+            })}
+        </div>
+      </nav>
       <main className="wrap">
-        {stale && !draft && !tour && (
+        {stale && !draft && (
           <div className="notice" role="status">
             Showing saved scores from{' '}
             {new Date(checkedAt).toLocaleString('en-US', {
@@ -283,14 +268,11 @@ export function App({
             . We’ll retry automatically.
           </div>
         )}
-        {!tour &&
-          !draft &&
+        {!draft &&
           (['Legends', 'Matches'].includes(tab) || (!info.latest && tab === 'Standings')) && (
             <Scope v={v} where={where} change={change} />
           )}
-        {tour ? (
-          <Tour page={tour} people={qualifiers} go={go} />
-        ) : !info.latest && tab === 'Standings' ? (
+        {!info.latest && tab === 'Standings' ? (
           <EventPreview v={v} people={qualifiers} go={change} />
         ) : tab === 'Prizes' ? (
           <PrizeRace v={v} page={prizePage} legend={where.legend} />
@@ -314,8 +296,8 @@ export function App({
           <Directory key={tab} v={v} tab={tab} round={where.round} />
         )}
       </main>
-      <Footer url={tour ? undefined : t.url} />
-      {!tour && (where.player || where.match) && (
+      <Footer url={t.url} />
+      {(where.player || where.match) && (
         <Detail
           key={where.player || where.match}
           v={v}

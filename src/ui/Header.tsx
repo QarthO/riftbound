@@ -1,5 +1,15 @@
-import { Users, ChartNoAxesColumn, Earth, Trophy, Radio, ExternalLink } from 'lucide-react'
-import { Share } from './shared'
+import {
+  Users,
+  ChartNoAxesColumn,
+  Earth,
+  Trophy,
+  Radio,
+  ExternalLink,
+  ChevronRight,
+} from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { overviewQuery } from '../overview-query'
+import { pathFor } from '../paths'
 import './tour.css'
 export function Header({
   go,
@@ -10,6 +20,12 @@ export function Header({
   children?: React.ReactNode
   current?: 'events' | 'players' | 'stats' | 'worlds'
 }) {
+  const { data: jump } = useQuery({
+    ...overviewQuery,
+    enabled: typeof window !== 'undefined',
+    select: (data) => data.queue[0] ?? null,
+  })
+  const live = jump?.state === 'live'
   return (
     <header className="top">
       <div className="wrap">
@@ -53,9 +69,25 @@ export function Header({
         </button>
         <div className="tools">
           {children}
-          <Share />
+          {jump && (
+            <a
+              className="jumpEvent"
+              data-live={live}
+              href={pathFor({ event: jump.id })}
+              title={jump.name + ' · ' + jump.city}
+              aria-label={(live ? 'Live' : 'Up next') + ' · ' + jump.name + ' · ' + jump.city}
+            >
+              <b>{live ? 'Live' : 'Next'}</b>
+              <span>
+                {jump.city.split(',')[0] || jump.name}
+                {live && jump.round ? ' · R' + jump.round : ''}
+              </span>
+              <ChevronRight size={14} />
+            </a>
+          )}
           <a
             className="stream"
+            aria-label="Watch stream"
             target="_blank"
             href="https://www.twitch.tv/riftbound"
             rel="noreferrer"

@@ -1,7 +1,5 @@
 .switchEvent,
 .worldLink,
-.near,
-.near strong,
 .tourFilters,
 .tourFilters > label,
 .circuit time,
@@ -33,7 +31,6 @@
   margin-left: auto;
 }
 .tour .dirTitle a,
-.near a,
 .eventPreview p,
 .tourList small,
 .regions small,
@@ -46,11 +43,9 @@
   font-size: 13px;
 }
 .tour a:hover,
-.near a:hover,
 .scopeOptions a {
   color: var(--gold);
 }
-.circuit,
 .regions,
 .eventPreview {
   display: grid;
@@ -69,7 +64,7 @@
   border: 1px solid #383e4a;
 }
 .circuit button {
-  padding: 18px;
+  padding: 15px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -102,12 +97,12 @@
 }
 .circuit b {
   font: 700 36px/1 var(--display);
-  margin: 34px 0 4px;
+  margin: 12px 0 2px;
 }
 .circuit strong {
   font-size: 13px;
   font-weight: 500;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .circuit time {
   margin-top: auto;
@@ -120,16 +115,8 @@
   opacity: 0.55;
   cursor: default;
 }
-.near,
-.tourFilters,
 .trendKey {
   justify-content: space-between;
-}
-.near {
-  margin: 20px 0 10px;
-}
-.near strong svg {
-  color: var(--gold);
 }
 .tourList button {
   width: 100%;
@@ -333,9 +320,6 @@
   background: #96c4ff;
 }
 @media (max-width: 1000px) {
-  .circuit {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .regions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -377,28 +361,8 @@
   .worldLead {
     padding: 20px;
   }
-  .circuit {
-    gap: 8px;
-  }
-  .circuit button {
-    padding: 12px;
-  }
-  .circuit b {
-    font-size: 28px;
-  }
-  .circuit span,
-  .circuit time,
-  .circuit strong,
-  .near a {
-    font-size: 11px;
-  }
-  .circuit img {
-    max-width: 100%;
-    object-position: 56% center;
-  }
   .statScope button,
-  .tourFilters,
-  .near strong {
+  .finderScope {
     font-size: 12px;
   }
   .statScope button[aria-pressed] {
@@ -438,7 +402,8 @@
 }
 .finder .tourFilters {
   display: grid;
-  grid-template-columns: minmax(215px, 1.5fr) 168px 196px minmax(164px, 1fr);
+  grid-template-columns: minmax(215px, 1fr) 178px 204px 34px;
+  align-items: center;
   gap: 10px;
   margin-top: 18px;
 }
@@ -456,57 +421,6 @@
 }
 .locationMenu .filterOption span {
   overflow-wrap: anywhere;
-}
-.finder .near {
-  margin: 12px 0;
-  gap: 12px;
-}
-.finder .near strong {
-  min-width: 0;
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.near strong svg {
-  vertical-align: middle;
-  margin-right: 5px;
-}
-.near a {
-  flex-shrink: 0;
-}
-.finderList {
-  min-height: max(440px, 80svh);
-}
-.finder .raceNote {
-  min-height: 2.9em;
-  margin: 0 0 6px;
-}
-@media (min-width: 640px) {
-  .finder .raceNote {
-    min-height: 1.45em;
-  }
-}
-.finderList button {
-  grid-template-columns: 205px minmax(0, 1fr) 170px 16px;
-  height: 84px;
-}
-.finderList button > span:nth-child(3) {
-  text-align: right;
-}
-.finderList :is(strong, small) {
-  display: block;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.eventSkeleton i {
-  display: block;
-  height: 84px;
-  border-bottom: 1px solid var(--line);
-  background:
-    linear-gradient(var(--line) 0 0) 16px 28px/42% 9px no-repeat,
-    linear-gradient(var(--hover) 0 0) 16px 48px/62% 7px no-repeat;
 }
 .dateMenu {
   padding: 12px;
@@ -551,26 +465,16 @@
 }
 @media (max-width: 880px) {
   .finder .tourFilters {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
     gap: 8px;
   }
-  .finderList button {
-    grid-template-columns: 180px minmax(0, 1fr) 140px 16px;
+  .finder .tourFilters .search {
+    grid-column: 1/-1;
   }
 }
 @media (max-width: 760px) {
-  .finderList button {
-    grid-template-columns: minmax(0, 1fr) 16px;
-    height: 116px;
-  }
-  .finderList button > span:nth-child(3) {
-    text-align: left;
-  }
-  .eventSkeleton i {
-    height: 116px;
-  }
-  .tourFilters .search {
-    grid-column: 1/-1;
+  .tourFilters .dateTrigger svg:first-child {
+    display: none;
   }
   .tourFilters .filterTrigger {
     font-size: 12px;
@@ -676,5 +580,339 @@
     margin-left: 0;
     min-width: 30px;
     width: 30px;
+  }
+}
+.jumpEvent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #f7c8650c;
+  border: 1px solid #f7c86542;
+  border-radius: 7px;
+  padding: 0 10px;
+  height: 37px;
+  white-space: nowrap;
+}
+.jumpEvent b:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.jumpEvent b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+}
+.jumpEvent[data-live='true'] {
+  background: #65dfb111;
+  border-color: #65dfb14a;
+}
+.jumpEvent[data-live='true'] b {
+  color: var(--live);
+}
+.jumpEvent span {
+  max-width: 112px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.jumpEvent svg {
+  color: var(--muted);
+}
+.jumpEvent:hover {
+  border-color: currentColor;
+}
+.circuitGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 24px;
+  margin: 12px 0 26px;
+}
+.circuitGroups h3 {
+  font:
+    600 13px 'Inter Variable',
+    sans-serif;
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.circuit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 10px;
+}
+.finderScope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.finderScope a {
+  margin-left: auto;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.finderScope button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f7c86510;
+  color: var(--gold);
+  font-weight: 550;
+  padding: 5px 8px;
+  border-radius: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.finderScope small {
+  flex-shrink: 0;
+}
+.finderScope button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.finderScope button:hover {
+  background: #f7c86520;
+}
+.sheet.finderList {
+  overflow: clip;
+}
+.finderList table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 13px;
+}
+.finderList thead {
+  position: sticky;
+  top: var(--bar-height);
+  background: #202228;
+  z-index: 3;
+}
+.finderList th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.finderList th,
+.finderList td {
+  padding: 8px 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.finderList tr > :first-child {
+  width: 102px;
+}
+.finderList tr > :nth-child(3) {
+  width: 21%;
+}
+.finderList tr > :nth-child(4) {
+  width: 16%;
+}
+.finderList tr > :last-child {
+  width: 150px;
+  text-align: right;
+}
+.finderList th:last-child {
+  padding-right: 38px;
+}
+.finderList td {
+  border-top: 1px solid var(--line);
+}
+.finderList tbody tr {
+  cursor: pointer;
+}
+.finderList tbody tr:hover {
+  background: var(--hover);
+}
+.finderList a,
+.finderList td:not(:last-child) small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.finderList a {
+  font-weight: 600;
+}
+.finderList small {
+  font-size: 11px;
+}
+.finderList small span {
+  display: none;
+}
+.finderList td svg {
+  margin-left: 10px;
+  color: var(--muted);
+}
+.eventSkeleton i {
+  display: block;
+  height: 52px;
+  border-top: 1px solid var(--line);
+  background:
+    linear-gradient(var(--line) 0 0) 16px 14px/42% 8px no-repeat,
+    linear-gradient(var(--hover) 0 0) 16px 32px/62% 6px no-repeat;
+}
+@media (max-width: 1200px) {
+  .top .refresh span {
+    display: none;
+  }
+  .top .tools {
+    gap: 6px;
+  }
+  .top .jumpEvent span {
+    max-width: 88px;
+  }
+}
+@media (max-width: 1060px) {
+  .top .stream svg:last-child,
+  .top .stream span {
+    display: none;
+  }
+}
+@media (max-width: 810px) {
+  .top .jumpEvent span,
+  .jumpEvent svg {
+    display: none;
+  }
+  .jumpEvent {
+    padding: 0 8px;
+  }
+  .finderList tr > :nth-child(3),
+  .finderList tr > :nth-child(4) {
+    display: none;
+  }
+  .finderList small span {
+    display: inline;
+  }
+  .finderList tr > :last-child {
+    width: 108px;
+  }
+  .finderList tr > :first-child {
+    width: 78px;
+  }
+  .finderList th,
+  .finderList td {
+    padding: 8px;
+  }
+  .finderList td svg {
+    margin-left: 3px;
+  }
+  .finderList th:last-child {
+    padding-right: 24px;
+  }
+}
+@media (max-width: 620px) {
+  .circuitGroups {
+    gap: 14px;
+  }
+  .circuit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .circuit button {
+    padding: 11px;
+  }
+  .circuit img {
+    max-width: 100%;
+    object-position: 56% center;
+  }
+  .circuit b {
+    font-size: 28px;
+  }
+  .circuit strong,
+  .circuit time,
+  .circuit span {
+    font-size: 11px;
+  }
+  .tour .dirTitle {
+    gap: 10px;
+  }
+  .tour .dirTitle h2 {
+    font-size: 25px;
+  }
+  .tour .dirTitle a,
+  .tour .dirTitle .raceLink {
+    font-size: 11px;
+    text-align: right;
+  }
+  .finderList td:last-child small {
+    display: block;
+  }
+  .finderList td svg {
+    display: none;
+  }
+  .finderList tr > :last-child {
+    width: 66px;
+    padding-right: 8px;
+  }
+  .finderList tr > :first-child {
+    width: 68px;
+  }
+  .finderScope button + small {
+    display: none;
+  }
+  .finder .tourFilters {
+    gap: 6px;
+  }
+  .top .tools {
+    gap: 3px;
+  }
+}
+@media (max-width: 530px) {
+  .top .stream {
+    font-size: 0;
+    gap: 0;
+    padding: 8px;
+  }
+  .top .stream svg:first-child {
+    margin-right: 0;
+  }
+}
+@media (max-width: 410px) {
+  .top .brand img {
+    display: none;
+  }
+  .jumpEvent {
+    font-size: 11px;
+    height: 32px;
+    padding: 0 6px;
+  }
+  .top .tools {
+    gap: 1px;
+  }
+  .top .tools .refresh {
+    min-width: 28px;
+    padding: 5px;
+  }
+  .top .statsLink,
+  .top .switchEvent {
+    margin-left: 0;
+    min-width: 29px;
+    width: 29px;
+  }
+}
+@media (max-width: 355px) {
+  .jumpEvent b:before {
+    display: none;
+  }
+  .top .brand {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 445px) {
+  .tourFilters .dateTrigger small {
+    display: none;
+  }
+  .tourFilters .filterTrigger {
+    padding-inline: 5px;
   }
 }

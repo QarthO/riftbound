@@ -1,9 +1,11 @@
+import { overviewQuery } from '../overview-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { DbClient } from '@tanstack/react-db'
 import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/react-router'
 import css from '../styles.css?url'
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient; dbClient: DbClient }>()(
   {
+    loader: ({ context }) => context.queryClient.prefetchQuery(overviewQuery),
     head: () => ({
       meta: [
         { charSet: 'utf-8' },
@@ -45,7 +47,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; dbCl
     notFoundComponent: () => (
       <main className="empty">
         <h1>Page not found</h1>
-        <a href="/">View the event</a>
+        <a href="/">Riftline home</a>
       </main>
     ),
   },

@@ -2,11 +2,14 @@ import { Combobox } from '@base-ui/react/combobox'
 import { DatePicker } from './DatePicker'
 import { SetLabel } from './SetLabel'
 import { Filter } from './Filter'
-import { SearchBox } from './shared'
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { circuitArt, type Listing } from '../overview'
+import { pathFor } from '../paths'
+import { finderQuery } from '../overview-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useState, useEffect } from 'react'
 import {
   ArrowRight,
+  RotateCcw,
   CalendarDays,
   ChevronRight,
   ExternalLink,
@@ -36,6 +39,12 @@ import { progress } from '../presentation'
 import { rankLegends, played, rateLabel } from '../legend-stats'
 import './tour.css'
 
+const headings = {
+  live: 'Live',
+  upcoming: 'Upcoming',
+  scheduled: 'Awaiting scores',
+  final: 'Results',
+}
 type Go = (next: LocationState, reset?: boolean) => void
 type Place = {
   name: string
@@ -43,13 +52,6 @@ type Place = {
   country_code: string
   latitude: number
   longitude: number
-}
-const vegas: Place = {
-  name: 'Las Vegas',
-  admin1: 'Nevada',
-  country_code: 'US',
-  latitude: 36.17,
-  longitude: -115.14,
 }
 const types = [
   'REGIONAL',
@@ -110,10 +112,10 @@ export function Finder({ go }: { go: Go }) {
     const timer = setTimeout(() => searchCity(name), 200)
     return () => clearTimeout(timer)
   }, [name])
-  const [place, locate] = useState(vegas)
+  const [place, locate] = useState<Place>()
   const [date, from] = useState(() => new Date().toISOString().slice(0, 10))
   const [type, filter] = useState('')
-  const [term, narrow] = useState('')
+  const today = new Date().toISOString().slice(0, 10)
   const cityList = useQuery({
     queryKey: ['places', city],
     enabled: city.length >= 2 && city === name,
@@ -129,29 +131,15 @@ export function Finder({ go }: { go: Go }) {
       return ((await res.json()).results ?? []) as Place[]
     },
   })
-  const query = useInfiniteQuery({
-    queryKey: ['events', place.latitude, place.longitude, date, type],
-    initialPageParam: '',
-    placeholderData: keepPreviousData,
-    enabled: !!date && typeof window !== 'undefined',
-    queryFn: async ({ signal, pageParam }) => {
-      const params = new URLSearchParams({
-        lat: String(place.latitude),
-        lng: String(place.longitude),
-        from: date,
-        after: pageParam,
-        type,
-      })
-      const res = await fetch('/api/events?' + params, { signal })
-      if (!res.ok) throw Error('Event finder unavailable')
-      return (await res.json()) as { items: EventInfo[]; next: string | null; stale?: boolean }
-    },
-    getNextPageParam: (last) => last.next,
-    staleTime: 300000,
-  })
-  const hits = query.data?.pages
-    .flatMap((p) => p.items)
-    .filter((t) => t.name.toLowerCase().includes(term.toLowerCase()))
+  const query = useInfiniteQuery(
+    finderQuery({ latitude: place?.latitude, longitude: place?.longitude, date, type }),
+  )
+  const events = [
+    ...new Map(query.data?.pages.flatMap((p) => p.items).map((t) => [t.id, t])).values(),
+  ]
+  const hits = events.filter((t) =>
+    [t.name, t.city, t.pool].join(' ').toLowerCase().includes(name.toLowerCase()),
+  )
   const suggestions: Suggestion[] = direct
     ? [{ label: 'Open tournament', detail: direct, event: direct }]
     : invalid
@@ -163,8 +151,7 @@ export function Finder({ go }: { go: Go }) {
             detail: 'Search nearby',
           })),
           ...(name
-            ? Object.values(featured)
-                .concat(query.data?.pages.flatMap((p) => p.items) ?? [])
+            ? [...new Map([...Object.values(featured), ...events].map((t) => [t.id, t])).values()]
                 .filter((t) => t.name.toLowerCase().includes(name.toLowerCase()))
                 .slice(0, 6)
             : visited
@@ -175,7 +162,7 @@ export function Finder({ go }: { go: Go }) {
   return (
     <section className="finder">
       <div className="dirTitle">
-        <h2>Find a tournament</h2>
+        <h2>Tournament finder</h2>
         <a href="https://playriftbound.com/en-US/events" target="_blank" rel="noreferrer">
           Riot event finder <ExternalLink size={13} />
         </a>
@@ -195,7 +182,6 @@ export function Finder({ go }: { go: Go }) {
             if (item?.place) {
               locate(item.place)
               setText('')
-              narrow('')
             }
           }}
         >
@@ -203,7 +189,7 @@ export function Finder({ go }: { go: Go }) {
             <Search size={16} />
             <Combobox.Input
               aria-label="City, Riot event link or ID"
-              placeholder="City, event name or Riot link"
+              placeholder="Search events, cities or paste a Riot link"
             />
             <Combobox.Clear aria-label="Clear location search">
               <X size={15} />
@@ -254,25 +240,110 @@ export function Finder({ go }: { go: Go }) {
             ...types.map((value) => ({ value, label: formatLabel(value) })),
           ]}
         />
-        <SearchBox label="Filter loaded events" value={term} set={narrow} />
+        <button
+          className="icon"
+          title="Reset filters"
+          aria-label="Reset filters"
+          disabled={!place && !text && !type && date === today}
+          onClick={() => {
+            locate(undefined)
+            setText('')
+            from(today)
+            filter('')
+          }}
+        >
+          <RotateCcw size={16} />
+        </button>
       </div>
-      <div className="near">
-        <strong>
-          <MapPin size={15} />
-          {placeLabel(place)}
-        </strong>
+      <div className="finderScope">
+        {place ? (
+          <button
+            onClick={() => locate(undefined)}
+            aria-label="Clear location"
+            title="Clear location"
+          >
+            <MapPin size={14} />
+            <span>{placeLabel(place)}</span> · 100 mi <X size={14} />
+          </button>
+        ) : (
+          <span>Tracked events</span>
+        )}
+        <small role="status">
+          {query.data?.pages.some((p) => p.stale)
+            ? 'Saved results'
+            : query.isPlaceholderData
+              ? 'Updating…'
+              : query.isPending
+                ? ''
+                : hits.length + (query.hasNextPage ? '+' : '') + ' shown'}
+        </small>
         <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
           Cities by Open-Meteo
         </a>
       </div>
-      <p className="raceNote">
-        {query.data?.pages.some((p) => p.stale)
-          ? 'Showing saved events while Riot search is unavailable.'
-          : query.isPlaceholderData
-            ? 'Updating nearby events…'
-            : 'Within 100 miles'}
-      </p>
-      <div className="sheet tourList finderList" aria-busy={busy}>
+      <div className="sheet finderList" aria-busy={busy}>
+        <table aria-label="Tournaments">
+          <thead>
+            <tr>
+              <th>
+                Date <small>UTC</small>
+              </th>
+              <th>Event</th>
+              <th>Location</th>
+              <th>Format</th>
+              <th>Players</th>
+            </tr>
+          </thead>
+          <tbody>
+            {hits.map((t) => {
+              const start = new Date(t.start)
+              const city = t.city || 'Online / TBA'
+              const format = formatLabel(t.format) + (t.team ? ' · 2v2' : '')
+              return (
+                <tr key={t.id} onClick={() => !busy && go({ event: t.id }, true)}>
+                  <td>
+                    <time dateTime={t.start}>
+                      {start.toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        timeZone: 'UTC',
+                      })}
+                    </time>
+                    <small>
+                      {t.date ? start.getUTCFullYear() : start.toISOString().slice(11, 16)}
+                    </small>
+                  </td>
+                  <td>
+                    <a
+                      title={t.name}
+                      href={pathFor({ event: t.id })}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        if (busy) e.preventDefault()
+                      }}
+                    >
+                      {t.name}
+                    </a>
+                    <small>
+                      {formatLabel(t.type)}
+                      <span>
+                        {' '}
+                        · {city} · {format}
+                      </span>
+                    </small>
+                  </td>
+                  <td title={city}>{city}</td>
+                  <td title={format}>{format}</td>
+                  <td>
+                    {t.registered ?? '—'}
+                    {t.capacity ? <small> / {t.capacity}</small> : null}
+                    <ChevronRight size={14} />
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
         {query.isPending ? (
           <div role="status" className="eventSkeleton" aria-label="Finding tournaments">
             {Array.from({ length: 5 }, (_, i) => (
@@ -280,27 +351,12 @@ export function Finder({ go }: { go: Go }) {
             ))}
           </div>
         ) : query.isError ? (
-          <button onClick={() => void query.refetch()}>Riot search unavailable. Retry</button>
-        ) : !hits?.length ? (
-          <p>No matching tournaments in these results.</p>
-        ) : null}
-        {hits?.map((t) => (
-          <button disabled={busy} key={t.id} onClick={() => go({ event: t.id }, true)}>
-            <time>{displayDate(t)}</time>
-            <span>
-              <strong>{t.name}</strong>
-              <small>
-                {t.city} · {formatLabel(t.type)} · {formatLabel(t.format)}
-                {t.team ? ' · 2v2' : ''}
-              </small>
-            </span>
-            <span>
-              {t.registered}
-              {t.capacity ? ' / ' + t.capacity : ''} registered
-            </span>
-            <ChevronRight size={16} />
+          <button className="more" onClick={() => void query.refetch()}>
+            Riot search unavailable. Retry
           </button>
-        ))}
+        ) : !hits.length ? (
+          <p className="empty">No matching tournaments in these results.</p>
+        ) : null}
       </div>
       {query.hasNextPage && (
         <button
@@ -372,7 +428,17 @@ export function Qualified({ people, go }: { people: Roster; go: Go }) {
     </section>
   )
 }
-export function Tour({ go, people, page }: { go: Go; people: Roster; page: 'events' | 'worlds' }) {
+export function Tour({
+  go,
+  people,
+  page,
+  circuit,
+}: {
+  go: Go
+  people: Roster
+  page: 'events' | 'worlds'
+  circuit: Listing[]
+}) {
   return (
     <div className="tour">
       {page === 'events' ? (
@@ -383,39 +449,38 @@ export function Tour({ go, people, page }: { go: Go; people: Roster; page: 'even
               {people.length} Worlds spots earned <ChevronRight size={14} />
             </button>
           </div>
-          <div className="circuit">
-            {[
-              [CN, 'Guangzhou', 'ogn-255'],
-              [WORLDS, 'Shanghai', 'ven-143'],
-              [NA, 'Las Vegas', 'rad-149'],
-              [EU, 'Stuttgart', 'ven-155'],
-            ].map(([id, city, art]) => {
-              const t = featured[id]
+          <div className="circuitGroups">
+            {Object.entries(headings).map(([state, group]) => {
+              const rows = circuit.filter((t) => t.state === state)
+              if (!rows.length) return null
               return (
-                <button key={id} onClick={() => go({ event: id }, true)}>
-                  <img alt="" src={legendArt(art)} />
-                  <span>
-                    {id === NA || id === EU
-                      ? 'Final'
-                      : new Date().toISOString().slice(0, 10) < t.start
-                        ? 'Upcoming'
-                        : 'View event'}{' '}
-                    · <SetLabel name={t.pool} />
-                  </span>
-                  <b>{city}</b>
-                  <strong>
-                    {id === WORLDS
-                      ? 'World Showcase'
-                      : id === CN
-                        ? 'China Regional'
-                        : id === NA
-                          ? 'North America Regional'
-                          : 'European Regional'}
-                  </strong>
-                  <time>
-                    {t.date} <ArrowRight size={16} />
-                  </time>
-                </button>
+                <section key={group}>
+                  <h3>{group}</h3>
+                  <div className="circuit">
+                    {rows.map((t) => (
+                      <button key={t.id} onClick={() => go({ event: t.id }, true)}>
+                        <img alt="" src={legendArt(circuitArt[t.id])} />
+                        <span>
+                          <SetLabel name={t.pool} />
+                        </span>
+                        <b>{t.city.split(',')[0]}</b>
+                        <strong>
+                          {t.id === WORLDS
+                            ? 'World Showcase'
+                            : t.id === CN
+                              ? 'China Regional'
+                              : t.id === NA
+                                ? 'North America Regional'
+                                : 'European Regional'}
+                        </strong>
+                        <time>
+                          {displayDate(t)}
+                          <ArrowRight size={14} />
+                        </time>
+                      </button>
+                    ))}
+                  </div>
+                </section>
               )
             })}
           </div>

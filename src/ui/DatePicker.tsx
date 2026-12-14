@@ -37,7 +37,7 @@ export function DatePicker({
       >
         <CalendarDays size={16} />
         <span>
-          {prefix && <small>{prefix} </small>}
+          <small>{prefix ?? 'From'} </small>
           {label}
         </span>
         <ChevronDown size={15} />

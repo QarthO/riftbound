@@ -11,6 +11,7 @@ import { MatchRow } from './Matches'
 import { Scope } from './Scope'
 import { riotId } from './Tour'
 import { sample } from '../history'
+import { listing } from '../overview'
 import { featured, EU, NA } from '../events'
 import { Legends } from './Legends'
 
@@ -750,7 +751,12 @@ it('offers city matches without submitting, picks dates in a calendar and keeps 
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Header current="events" go={go} />
-      <Tour go={go} people={[]} page="events" />
+      <Tour
+        go={go}
+        people={[]}
+        page="events"
+        circuit={Object.values(featured).map((t) => listing(t, 0))}
+      />
     </QueryClientProvider>,
   )
   expect(screen.getByLabelText('Browse tournaments').getAttribute('aria-current')).toBe('page')
@@ -763,6 +769,10 @@ it('offers city matches without submitting, picks dates in a calendar and keeps 
   expect((input as HTMLInputElement).value).toBe('')
   expect(screen.getByText('Portland, US')).toBeTruthy()
   expect(get.mock.calls.some(([url]) => url.includes('lat=45.52'))).toBe(true)
+  await user.click(screen.getByRole('button', { name: 'Clear location' }))
+  expect(screen.queryByText('Portland, US')).toBeNull()
+  expect(screen.getByText('Tracked events')).toBeTruthy()
+  expect(screen.getByRole('columnheader', { name: 'Players' })).toBeTruthy()
   await user.click(screen.getByRole('button', { name: /Events from/ }))
   await user.click(await screen.findByRole('button', { name: '30 days ago' }))
   expect(document.querySelector('.finderList')).toBe(list)

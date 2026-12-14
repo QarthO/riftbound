@@ -1,3 +1,5 @@
+import { readOverview } from './overview'
+import { overviewCard } from '../overview'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canvas'
@@ -398,13 +400,18 @@ export async function card({ searchParams }: URL) {
   const career = profile && !download ? await readCareer(profile) : null
   if (profile && !career && !download) return new Response(null, { status: 404 })
   const data =
-    !download && searchParams.has('stats')
-      ? statsCard(await readStats(), statsSearch(Object.fromEntries(searchParams)))
-      : career
-        ? profileCard(career)
-        : download
-          ? draftPreview
-          : preview(await withHistory(where.tour ? WORLDS : where.event), where)
+    !download && searchParams.has('overview')
+      ? overviewCard(
+          await readOverview(),
+          parseLocation({ tour: searchParams.get('overview') }).tour,
+        )
+      : !download && searchParams.has('stats')
+        ? statsCard(await readStats(), statsSearch(Object.fromEntries(searchParams)))
+        : career
+          ? profileCard(career)
+          : download
+            ? draftPreview
+            : preview(await withHistory(where.tour ? WORLDS : where.event), where)
   // Cache only resolved public views. Ignore arbitrary query strings and stale client version hints.
   const key = download ? 'eu-draft.png' : JSON.stringify(data)
   let buffer = cache.get(key)

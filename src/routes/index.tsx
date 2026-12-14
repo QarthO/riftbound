@@ -1,18 +1,37 @@
+import { Hub } from '../ui/Hub'
+import { finderQuery, overviewQuery } from '../overview-query'
+import { overviewCard } from '../overview'
 import { createFileRoute } from '@tanstack/react-router'
-import { NA, WORLDS } from '../events'
+import { NA } from '../events'
 import { scores } from '../data'
 import { parseLocation, titleFor } from '../presentation'
 import { preview } from '../preview'
 import { pathFor } from '../paths'
 import { App } from '../ui/App'
+function isHub(where: ReturnType<typeof parseLocation>) {
+  return !!where.tour || !Object.values(where).some(Boolean)
+}
 const origin = 'https://riftbound.qdev.gg'
 export const Route = createFileRoute('/')({
   validateSearch: parseLocation,
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
-    const snapshot = await context.queryClient.ensureQueryData(
-      scores(deps.tour ? WORLDS : deps.event),
-    )
+    if (isHub(deps)) {
+      const data = await context.queryClient.ensureQueryData(overviewQuery)
+      if (deps.tour === 'events')
+        await context.queryClient.prefetchInfiniteQuery(
+          finderQuery({ date: new Date().toISOString().slice(0, 10), type: '' }),
+        )
+      const card = overviewCard(data, deps.tour)
+      return {
+        title: deps.tour ? card.title + ' | Riftline' : 'Riftline | Riftbound tournaments',
+        socialTitle: card.title,
+        description: card.description,
+        url: origin + pathFor(deps),
+        image: origin + '/api/card?overview=' + (deps.tour ?? 'home') + '&v=' + card.tag,
+      }
+    }
+    const snapshot = await context.queryClient.ensureQueryData(scores(deps.event))
     const card = preview(snapshot, deps)
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(deps))
@@ -66,9 +85,11 @@ export const Route = createFileRoute('/')({
 function Home() {
   const search = Route.useSearch()
   const go = Route.useNavigate()
+  if (isHub(search))
+    return <Hub page={search.tour} go={(next) => void go({ search: next, resetScroll: true })} />
   return (
     <App
-      key={search.tour ? 'tour' : (search.event ?? NA)}
+      key={search.event ?? NA}
       where={search}
       change={(next, resetScroll = false) => void go({ search: next, resetScroll })}
     />

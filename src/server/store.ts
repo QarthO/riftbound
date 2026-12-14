@@ -794,12 +794,17 @@ function createStore(id: string) {
     await (hydrated ??= restore())
     const pending = update()
     if (!current || manual) await pending
-    if (!current) throw new Error('Tournament scores temporarily unavailable')
+    const result = snapshot()
+    if (!result) throw new Error('Tournament scores temporarily unavailable')
+    return result
+  }
+  function snapshot() {
+    if (!current) return
     return failures || now() > millis(current.checkedAt) + interval(current.event) + 30_000
       ? { ...current, stale: true }
       : current
   }
-  return Object.assign(read, { peek: () => current?.event })
+  return Object.assign(read, { peek: () => current?.event, snapshot })
 }
 
 const stores = new Map<string, ReturnType<typeof createStore>>()
@@ -1120,5 +1125,12 @@ export function checkMigration() {
     )
     const matches = page.items.filter((t) => sameCompetition({ ...old, city }, t))
     if (matches.length === 1) await readSnapshot(matches[0].id)
+  })
+}
+
+export function publicSnapshots() {
+  return [...stores.values()].flatMap((store) => {
+    const snapshot = store.snapshot()
+    return snapshot?.event.info?.listed ? [snapshot] : []
   })
 }

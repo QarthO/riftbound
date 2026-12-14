@@ -1,6 +1,8 @@
 # Riftline
 
-Riftline is a no-login spectator app. [Events](https://riftbound.qdev.gg/events) searches PlayRiftbound by city (100 miles), start date and tournament type with cursor pagination. Paste a public Riot event link or numeric ID to open an event directly. The finder is location-based and unlisted events require a link. Player follows and recent events stay in local storage. Existing links without an event still open the North American Regional Championships.
+Riftline is a no-login spectator app. [Events](https://riftbound.qdev.gg/events) searches PlayRiftbound by city (100 miles), start date and tournament type with cursor pagination. Paste a public Riot event link or numeric ID to open an event directly. Clearing the city returns to tracked events. Unlisted events require a link. Player follows and recent events stay in local storage. Legacy links with round, tab, player or match parameters still open the North American Regional Championships.
+
+The home dashboard and global shortcut share a cached overview. Confirmed live public events take precedence by tier, then field size. Otherwise the earliest upcoming event wins, with tier breaking ties. Riot requires coordinates for discovery. With traffic, the server rotates through twelve city searches, at most one city and one candidate score check per minute, plus normal active score polling. This sample supplements the championship circuit and publicly listed tournaments opened on Riftline. It is not an exhaustive worldwide index. A scheduled start alone never marks an event live. The daily Legend spotlight uses completed events, requiring 100 matches per Legend and 50 per head-to-head pairing.
 
 Public routes include `/events`, `/worlds`, `/players`, `/players/{id}` and `/events/{id}/{tab}`. Existing standings prize links resolve to `/events/{id}/prizes`. Player history uses exact Riot IDs from the saved roster index, excluding unlisted local events and team-only results. Legend ranks use completed solo Constructed results across all sets. Byes and unfinished matches do not count toward win rate. RC Best-Of badges use the last Swiss board, the Day 2 cut and the [published eligible sets](https://playriftbound.com/en-us/news/organizedplay/regional-championships-competitive-integrity-prizing/).
 
@@ -48,6 +50,6 @@ The public site and player/match previews use Riot artwork. Credits are in `publ
 
 The page and the 1200 × 480 social image share one presentation model. The player card uses the size of the published standings for its rank denominator. Its last match can be newer than that ranking. Table counts exclude byes, and bracket previews stay provisional until elimination pairings arrive. Following links show public roster counts only.
 
-Use the copy-link icon to share a score revision. The page continues to show current results. The revision in the URL lets a newly shared link get a fresh preview when scores change. Previously posted embeds may stay cached by the chat platform.
+Use the copy-link icon on player and match details to share a score revision. The page continues to show current results. The revision in the URL lets a newly shared link get a fresh preview when scores change. Previously posted embeds may stay cached by the chat platform.
 
 The server draws with Barlow Condensed, Inter and a small [Noto Sans SC character subset](https://fonts.google.com/noto/specimen/Noto+Sans+SC) for event names. See `public/fonts/OFL.txt` for its license.
