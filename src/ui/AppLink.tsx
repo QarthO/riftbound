@@ -1,3 +1,4 @@
+import { origin } from '../site'
 import { Link, useRouter } from '@tanstack/react-router'
 import { readPath } from '../paths'
 import { parseLocation } from '../presentation'
@@ -13,7 +14,7 @@ export function AppLink({
   const router = useRouter({ warn: false })
   if (!router || !href.startsWith('/') || href.startsWith('//') || props.target || props.download)
     return <a {...props} href={href} />
-  const url = readPath(new URL(href, 'https://riftbound.qdev.gg'))
+  const url = readPath(new URL(href, origin))
   const query = Object.fromEntries(url.searchParams)
   if (url.pathname === '/') {
     const search = parseLocation(query)
@@ -30,6 +31,8 @@ export function AppLink({
       />
     )
   }
+  if (url.pathname === '/about' || url.pathname === '/privacy' || url.pathname === '/terms')
+    return <Link {...props} to={url.pathname} hash={url.hash.slice(1)} />
   if (url.pathname === '/stats') return <Link {...props} to="/stats" search={statsSearch(query)} />
   if (url.pathname === '/players') return <Link {...props} to="/players" />
   const player = url.pathname.match(/^\/players\/([^/]+)$/)

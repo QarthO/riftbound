@@ -1,3 +1,5 @@
+import { pageHead } from '../seo'
+import { origin } from '../site'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query'
@@ -25,28 +27,22 @@ export const Route = createFileRoute('/players/$playerId')({
     if (!playerKey(id)) throw notFound()
     const data = await context.queryClient.ensureQueryData(profile(id))
     if (!data) throw notFound()
-    const title = data.player.name + ' · Player profile | Riftline'
-    const description =
-      record(data) + ' · ' + data.rate + ' win rate · ' + data.events + ' tournaments played'
-    const url = 'https://riftbound.qdev.gg/players/' + id
-    const image =
-      'https://riftbound.qdev.gg/api/card?profile=' + id + '&v=' + data.total + '-' + data.wins
-    return { title, description, url, image }
+    const player = data.player.name
+    const path = '/players/' + data.player.id
+    return {
+      player,
+      path,
+      type: 'ProfilePage' as const,
+      parent: ['Players', '/players'] as [string, string],
+      title: player + ' · Riftbound player profile | Riftline',
+      noindex: !data.events,
+      description: !data.total
+        ? player + ' · Riftbound tournament entries and match history.'
+        : `${player} has a ${record(data)} match record and a ${data.rate} win rate across ${data.events} tracked Riftbound ${data.events === 1 ? 'tournament' : 'tournaments'}. See results and Legend rankings.`,
+      image: origin + '/api/card?profile=' + data.player.id + '&v=' + data.total + '-' + data.wins,
+    }
   },
-  head: ({ loaderData: d }) =>
-    d
-      ? {
-          meta: [
-            { title: d.title },
-            { name: 'description', content: d.description },
-            { property: 'og:title', content: d.title },
-            { property: 'og:description', content: d.description },
-            { property: 'og:url', content: d.url },
-            { property: 'og:image', content: d.image },
-            { name: 'twitter:card', content: 'summary_large_image' },
-          ],
-        }
-      : {},
+  head: ({ loaderData }) => pageHead(loaderData),
   component: PlayerPage,
   notFoundComponent: () => (
     <main className="empty">

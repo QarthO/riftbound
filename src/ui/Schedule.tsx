@@ -50,6 +50,7 @@ function calendarFile() {
     'PRODID:-//QDev//Riftbound NA//EN',
     ...days.flatMap((day, index) => [
       'BEGIN:VEVENT',
+      // Keep imported reminders stable across the domain change. This is not a URL.
       `UID:202612${11 + index}-broadcast@riftbound.qdev.gg`,
       `DTSTAMP:${now}`,
       `DTSTART:${broadcast(index).replace(/[-:]/g, '')}`,

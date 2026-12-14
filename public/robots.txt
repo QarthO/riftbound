@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Allow: /api/card
+Disallow: /api/
+
+Sitemap: https://riftline.gg/sitemap.xml

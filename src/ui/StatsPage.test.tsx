@@ -153,7 +153,7 @@ it('searches immediately, switches Legends, drills into a matchup and filters it
   expect(table.getAllByRole('row')[1].textContent).toContain('Riven')
   await user.type(screen.getByLabelText('Search Legends'), 'daughter')
   expect(table.getAllByRole('row')).toHaveLength(2)
-  await user.click(table.getByRole('button', { name: /View history for Kai/ }))
+  await user.click(table.getByRole('link', { name: /View history for Kai/ }))
   const detail = within(screen.getByRole('region', { name: 'Legend history' }))
   expect(detail.getByRole('link', { name: /Bob/ }).getAttribute('href')).toBe('/players/b')
   expect(detail.getByText('1–3–0')).toBeTruthy()

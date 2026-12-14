@@ -1,3 +1,5 @@
+import { pageHead } from '../seo'
+import { origin } from '../site'
 import { useClock } from '../ui/useClock'
 import { useStars } from '../ui/useStars'
 import { createFileRoute } from '@tanstack/react-router'
@@ -65,32 +67,27 @@ export const Route = createFileRoute('/stats')({
       import.meta.env.SSR && !deps.vs && context.queryClient.prefetchQuery(leadersQuery(deps)),
     ])
     const card = statsCard(decode(feed), deps)
-    const url = 'https://riftbound.qdev.gg' + statsUrl(deps)
+    const url = origin + statsUrl(deps)
     const image = new URL('/api/card', url)
     image.search = new URL(url).search
     image.searchParams.set('stats', '1')
     image.searchParams.set('v', feed.revision)
     return {
-      title: card.title + ' | Riftline',
-      description: card.description,
-      url,
+      title: deps.legend
+        ? card.name + ' · Riftbound Legend stats | Riftline'
+        : 'Riftbound Legend win rates and matchups | Riftline',
+      description: deps.legend
+        ? card.name + ' · ' + card.description
+        : 'Compare Riftbound Legend win rates, field share, head-to-head records and top players by set, tournament type and date.',
+      path: statsUrl({ legend: deps.legend, vs: deps.vs }),
+      parent: deps.legend ? (['Legend stats', '/stats'] as [string, string]) : undefined,
+      socialPath: statsUrl(deps),
+      type: 'CollectionPage' as const,
+      noindex: !!deps.legend && !card.matches,
       image: image.href,
     }
   },
-  head: ({ loaderData: d }) =>
-    d
-      ? {
-          meta: [
-            { title: d.title },
-            { name: 'description', content: d.description },
-            { property: 'og:title', content: d.title },
-            { property: 'og:description', content: d.description },
-            { property: 'og:url', content: d.url },
-            { property: 'og:image', content: d.image },
-            { name: 'twitter:card', content: 'summary_large_image' },
-          ],
-        }
-      : {},
+  head: ({ loaderData }) => pageHead(loaderData),
   component: Stats,
 })
 function Stats() {

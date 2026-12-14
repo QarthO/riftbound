@@ -1,3 +1,4 @@
+import { domain } from '../site'
 import { readOverview } from './overview'
 import { overviewCard } from '../overview'
 import { existsSync } from 'node:fs'
@@ -199,7 +200,7 @@ export async function renderCard(
     if (fullDraft) {
       line(48, 946, 1104)
       text('Pick order from Riftbound Organized Play', 48, 981, 21, 660, muted)
-      text('riftbound.qdev.gg', 1152, 981, 21, 360, gold, body, 'right')
+      text(domain, 1152, 981, 21, 360, gold, body, 'right')
     } else footer('See all 58 picks and the players who drafted them')
   } else if (data.kind === 'history') {
     await background(data.code ? legendArt(data.code) : banner)

@@ -4,6 +4,9 @@ import type { AnyRouter } from '@tanstack/react-router'
 // tournament IDs are never part of a report.
 export const pages = [
   'home',
+  'about',
+  'privacy',
+  'terms',
   'events',
   'players',
   'profile',

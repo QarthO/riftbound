@@ -28,7 +28,7 @@ for line in Path("src/legend-data.ts").read_text().splitlines():
 def fetch(url, file):
     path = cache / file
     if not path.exists():
-        req = urllib.request.Request(url, headers={"User-Agent": "Riftline/1.0 (+https://riftbound.qdev.gg)"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Riftline/1.0 (+https://riftline.gg)"})
         with urllib.request.urlopen(req, timeout=45) as res:
             path.write_bytes(res.read())
         time.sleep(1)

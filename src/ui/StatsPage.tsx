@@ -23,7 +23,7 @@ import { legendName, legendTitle, legendArt, Portrait } from '../legends'
 import { played, rateLabel, winRate } from '../legend-stats'
 import { pathFor } from '../paths'
 import { normalizeSearch } from '../presentation'
-import { historyStats, type StatsFeed, type StatsSearch, type StatsView } from '../stats'
+import { statsUrl, historyStats, type StatsFeed, type StatsSearch, type StatsView } from '../stats'
 import { watchUpdates } from '../updates'
 import { Header, Footer } from './Header'
 import { SetLabel, setSuffix } from './SetLabel'
@@ -86,7 +86,15 @@ const rankColumns: ListColumn<Ranked>[] = [
   { id: 'record', accessorFn: (r) => recordLabel(r.row) },
   { id: 'rate', accessorFn: (r) => winRate(r.row) },
 ]
-function Rankings({ view, select }: { view: StatsView; select: (code: string) => void }) {
+function Rankings({
+  view,
+  select,
+  where,
+}: {
+  where: StatsSearch
+  view: StatsView
+  select: (code: string) => void
+}) {
   const [search, query] = useState('')
   const [min, minimum] = useState('0')
   const { sort, desc, heading } = useColumnSort(columns, 'rate')
@@ -146,20 +154,25 @@ function Rankings({ view, select }: { view: StatsView; select: (code: string) =>
                 style={{ height: 60 }}
                 key={row.code}
                 data-side={row.code === view.code ? 'left' : undefined}
-                onClick={() => select(row.code)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                  e.preventDefault()
+                  select(row.code)
+                }}
               >
                 <td>{value(row) == null ? '—' : rank}</td>
                 <td>
-                  <button
+                  <a
+                    href={statsUrl({ ...where, legend: row.code, vs: undefined })}
                     aria-label={'View history for ' + legendTitle(row.code)}
-                    aria-pressed={row.code === view.code}
+                    aria-current={row.code === view.code ? 'page' : undefined}
                   >
                     <Portrait player={{ legend: row.code }} size={36} />
                     <span>
                       {legendName(row.code)}
                       <small>{lookupLegend(row.code)?.title ?? row.code}</small>
                     </span>
-                  </button>
+                  </a>
                 </td>
                 <td>
                   {countLabel(row.entries)}
@@ -575,6 +588,7 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
           <div className="archiveGrid">
             <Rankings
               view={view}
+              where={where}
               select={(legend) => {
                 setMode('players')
                 change({ ...where, legend, vs: undefined })

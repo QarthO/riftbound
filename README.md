@@ -1,6 +1,6 @@
 # Riftline
 
-Riftline is a no-login spectator app. [Events](https://riftbound.qdev.gg/events) searches PlayRiftbound by city (100 miles), start date and tournament type with cursor pagination. Paste a public Riot event link or numeric ID to open an event directly. Clearing the city returns to tracked events. Unlisted events require a link. Player follows and recent events stay in local storage. Legacy links with round, tab, player or match parameters still open the North American Regional Championships.
+Riftline is a no-login spectator app. [Events](https://riftline.gg/events) searches PlayRiftbound by city (100 miles), start date and tournament type with cursor pagination. Paste a public Riot event link or numeric ID to open an event directly. Clearing the city returns to tracked events. Unlisted events require a link. Player follows and recent events stay in local storage. Legacy links with round, tab, player or match parameters still open the North American Regional Championships.
 
 The home dashboard and global shortcut share a cached overview. Confirmed live public events take precedence by tier, then field size. Otherwise the earliest upcoming event wins, with tier breaking ties. Riot requires coordinates for discovery. With traffic, the server rotates through twelve city searches, at most one city and one candidate score check per minute, plus normal active score polling. This sample supplements the championship circuit and publicly listed tournaments opened on Riftline. It is not an exhaustive worldwide index. A scheduled start alone never marks an event live. The daily Legend spotlight uses completed events, requiring 100 matches per Legend and 50 per head-to-head pairing.
 
@@ -31,7 +31,7 @@ Only an explicit `DISQUALIFIED` participant or UVS registration status triggers 
 
 ## Historical Legend stats
 
-[Stats](https://riftbound.qdev.gg/stats) reads completed solo Constructed tournaments with published Legends from the saved archive, including the featured European and North American regionals. The page has no 100-event comparison cap. Each entry counts once per tournament. Combined win rates use summed records. The timeline shows changes in percentage points between appearances. Filter by set, event type, or inclusive UTC start dates. A [Legend matchup](https://riftbound.qdev.gg/stats?legend=rad-149&vs=ogn-247) can be shared directly.
+[Stats](https://riftline.gg/stats) reads completed solo Constructed tournaments with published Legends from the saved archive, including the featured European and North American regionals. The page has no 100-event comparison cap. Each entry counts once per tournament. Combined win rates use summed records. The timeline shows changes in percentage points between appearances. Filter by set, event type, or inclusive UTC start dates. A [Legend matchup](https://riftline.gg/stats?legend=rad-149&vs=ogn-247) can be shared directly.
 
 The server caches per-event summaries, refreshes changed records from MySQL and serves counts through `/api/stats`. Stats and their link previews never poll Riot. Search and filtering run locally on the summaries.
 
@@ -49,7 +49,7 @@ Use Node 24 and pnpm 10.34.6. Run `pnpm install --frozen-lockfile`, then `pnpm d
 
 Riot’s public player site supplies persisted GraphQL operations for event search and pre-event registration. Open-Meteo resolves city searches. Published event pages include spectator scores and bye pairings in Next.js responses. This format is undocumented and may change. No login, participant-only deck data, Riot key or Zero integration is used. The Effect client reads the event on a shared per-event cadence, roughly every minute while active, every 15–60 minutes before the event, hourly after completion and daily after two days. It honors Retry-After and backs off on failures. A Redis lease coordinates overlapping deploys. New snapshots must pass schema and completeness checks before replacing the previous good one. MySQL stores compressed event revisions in `riftbound_snapshots`. Other event snapshots and comparison samples live in `riftbound_events`. Redis stores the most recent copy per event. Neither database needs a public port.
 
-The HTTP client identifies itself as `Riftline/1.0 (+https://riftbound.qdev.gg)`. Riftline caps outbound traffic at 48 requests per rolling minute and 8 per second. Searches stop at 30 and 5 respectively, reserving capacity for event reads. These are our own limits. Redis shares the budget, cooldown, per-event leases and search results across workers. Identical searches are coalesced for ten minutes and can serve saved results for up to a day on failure. The client only queries Riot through the server. Typing uses local filtering and debounced Open-Meteo suggestions.
+The HTTP client identifies itself as `Riftline/1.0 (+https://riftline.gg)`. Riftline caps outbound traffic at 48 requests per rolling minute and 8 per second. Searches stop at 30 and 5 respectively, reserving capacity for event reads. These are our own limits. Redis shares the budget, cooldown, per-event leases and search results across workers. Identical searches are coalesced for ten minutes and can serve saved results for up to a day on failure. The client only queries Riot through the server. Typing uses local filtering and debounced Open-Meteo suggestions.
 
 The server publishes freshness signals over `/api/stream`. TanStack Query retrieves snapshots from `/api/scores` and feeds a TanStack DB live collection for matches. A 75-second client check covers missed events. Manual refresh rechecks the server immediately and shares the same upstream rate limit. Standings are the last published round. Scores come from game outcomes and team outcomes, since match status alone may lag. The countdown is an estimate.
 
@@ -60,6 +60,15 @@ Kiln follows `kiln.yaml` from main and supplies both connection URLs. Check `/ap
 Use `pnpm build` to assign a single release ID to the client and server. The server announces it on each new score stream connection. Visible tabs also check `/api/health` every minute and on return. A confirmed build change reloads the tab after a pause in activity. The URL keeps the current round and player or match. Session storage carries filters, sort order, expanded lists, schedule and bracket selections, and scroll position across the reload. Normal score changes never initiate a reload.
 
 The public site and player/match previews use Riot artwork. Credits are in `public/art/credits.txt`. This fan project is unaffiliated with Riot. See [Riot’s Riftbound policies](https://developer.riotgames.com/policies/riftbound) for registration and use restrictions. This repository does not establish a license or permission for automated data ingestion.
+
+### Domain cutover
+
+The primary site is `https://riftline.gg`. Before rollout, check that Kiln can provision the apex, `www.riftline.gg` and `riftbound.qdev.gg` with TLS. Confirm mail delivery to `contact@riftline.gg` separately. The web routes do not provision an inbox.
+
+- Keep the existing Umami website ID. Edit its Domain to `riftline.gg` at cutover. Verify a new pageview and a pre-cutover date range on the same dashboard. Historical hostname values stay as recorded.
+- Check that an old tournament link with a round and match ID returns a non-cacheable 307 to the apex and that the destination responds with 200. The www alias and old route patterns use 308. Keep the old host online while old links circulate.
+- Verify the canonical URL and social image on an event, a player and a Legend matchup. Submit `https://riftline.gg/sitemap.xml` to search consoles after the new site is live.
+- Follows and recent events are origin-local browser data. No browser preferences are sent between domains. The old domain in calendar UIDs preserves existing reminder identities.
 
 ## Link previews
 

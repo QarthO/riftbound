@@ -5,16 +5,8 @@ import { draftTitle } from './draft'
 import { legendStats, estimate } from './legend-stats'
 import { disqualified, type Tournament, type Standing, type Match, type Player } from './model'
 
-export const pages = [
-  'Standings',
-  'Matches',
-  'Bracket',
-  'Schedule',
-  'Players',
-  'Legends',
-  'Prizes',
-  'Following',
-] as const
+import { pages } from './paths'
+export { pages }
 export type Page = (typeof pages)[number]
 export type LocationState = {
   event?: string

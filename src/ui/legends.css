@@ -69,7 +69,7 @@
 .legendTable td {
   border-top: 1px solid var(--line);
 }
-.legendTable td button {
+.legendTable td :is(button, a) {
   display: flex;
   align-items: center;
   width: 100%;
@@ -78,7 +78,7 @@
   font-weight: 600;
   font-size: 14px;
 }
-.legendTable td button span,
+.legendTable td :is(button, a) span,
 .legendTable td small {
   display: block;
   overflow: hidden;
@@ -459,11 +459,11 @@
     white-space: normal;
     text-align: right;
   }
-  .legendTable td button {
+  .legendTable td :is(button, a) {
     font-size: 12px;
     gap: 6px;
   }
-  .legendTable td button img {
+  .legendTable td :is(button, a) img {
     width: 26px;
     height: 26px;
   }
@@ -490,7 +490,7 @@
   }
 }
 @media (max-width: 390px) {
-  .legendTable td button img {
+  .legendTable td :is(button, a) img {
     display: none !important;
   }
 }

@@ -105,7 +105,7 @@ svg {
 .eventLine,
 .liveTag,
 .tournamentTabs .wrap,
-.tournamentTabs button,
+.tournamentTabs a,
 .icon,
 .roundTitle,
 .roundHead,
@@ -267,7 +267,7 @@ h1 {
   overflow: auto;
   scrollbar-width: none;
 }
-.tournamentTabs button {
+.tournamentTabs a {
   color: var(--muted);
   font-weight: 580;
   height: 54px;
@@ -275,17 +275,17 @@ h1 {
   border-bottom: 3px solid transparent;
   padding: 3px 2px 0;
 }
-.tournamentTabs button:not(:last-child) svg {
+.tournamentTabs a:not(:last-child) svg {
   display: none;
 }
-.tournamentTabs button:last-child {
+.tournamentTabs a:last-child {
   margin-left: auto;
 }
-.tournamentTabs button[aria-current] {
+.tournamentTabs a[aria-current] {
   color: var(--gold);
   border-color: var(--gold);
 }
-.tournamentTabs button span {
+.tournamentTabs a span {
   font-size: 11px;
   background: var(--line);
   border-radius: 4px;
@@ -307,6 +307,9 @@ footer a {
   color: var(--text);
 }
 footer div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
   margin-bottom: 9px;
 }
 .notice,
@@ -1665,7 +1668,7 @@ dialog::backdrop {
     overflow: visible;
     justify-content: space-evenly;
   }
-  .tournamentTabs button {
+  .tournamentTabs a {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
@@ -1680,14 +1683,14 @@ dialog::backdrop {
     font-size: clamp(8px, 2.35vw, 12px);
     letter-spacing: -0.18px;
   }
-  .tournamentTabs button:not(:last-child) svg {
+  .tournamentTabs a:not(:last-child) svg {
     display: block;
   }
-  .tournamentTabs button svg {
+  .tournamentTabs a svg {
     height: 20px;
     width: 20px;
   }
-  .tournamentTabs button span {
+  .tournamentTabs a span {
     position: absolute;
     top: 4px;
     left: calc(50% + 4px);
@@ -2258,5 +2261,27 @@ dialog::backdrop {
   .drawerFields {
     gap: 9px;
     padding-block: 10px;
+  }
+}
+
+.srHeading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  footer.wrap div {
+    row-gap: 2px;
+  }
+  footer.wrap a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 38px;
   }
 }

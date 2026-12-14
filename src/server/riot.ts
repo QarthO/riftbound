@@ -1,3 +1,4 @@
+import { origin } from '../site'
 import { createHash, randomUUID } from 'node:crypto'
 import { setTimeout as wait } from 'node:timers/promises'
 import { optional, redis, connect } from './cache'
@@ -20,7 +21,7 @@ export class UpstreamError extends Error {
   }
 }
 const now = () => DateTime.toEpochMillis(DateTime.nowUnsafe())
-export const userAgent = 'Riftline/1.0 (+https://riftbound.qdev.gg)'
+export const userAgent = `Riftline/1.0 (+${origin})`
 const budgetKey = 'riftbound:riot:requests'
 const cooldownKey = 'riftbound:riot:cooldown'
 let pauseUntil = 0

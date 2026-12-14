@@ -1,3 +1,4 @@
+import { publicRedirect } from './src/paths.ts'
 import { traceRequest } from './telemetry.mjs'
 import { serve } from 'srvx/node'
 import { staticMiddleware } from 'srvx/static'
@@ -25,7 +26,10 @@ const server = serve({
   port: Number(process.env.PORT || 3000),
   middleware: [
     async (request, next) => {
-      const path = new URL(request.url).pathname
+      const url = new URL(request.url)
+      const redirect = publicRedirect(url, request.method)
+      if (redirect) return redirect
+      const path = url.pathname
       const response = await next()
       if (response.headers.get('Content-Type')?.startsWith('text/html'))
         response.headers.set('Cache-Control', 'no-store')
@@ -36,6 +40,8 @@ const server = serve({
             ? 'public,max-age=31536000,immutable'
             : 'public,max-age=86400',
         )
+      if (response.status >= 400 || (path.startsWith('/api/') && path !== '/api/card'))
+        response.headers.set('X-Robots-Tag', 'noindex')
       response.headers.set('X-Content-Type-Options', 'nosniff')
       response.headers.set('Referrer-Policy', 'no-referrer')
       return response

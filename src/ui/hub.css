@@ -61,7 +61,7 @@
   font-weight: 700;
   letter-spacing: 1.45px;
 }
-.trackTitle h1 {
+.trackTitle h2 {
   max-width: none;
   font: 700 clamp(38px, 4.1vw, 55px)/1 var(--display);
   margin: 8px 0 9px;
@@ -71,7 +71,7 @@
   font-size: 13px;
   color: #edeff5;
 }
-.trackTitle:hover h1,
+.trackTitle:hover h2,
 .trackFinal:hover,
 .trackRegion:hover {
   color: var(--gold);
@@ -246,7 +246,7 @@
   .sheet.worldTrack {
     height: 207px;
   }
-  .trackTitle h1 {
+  .trackTitle h2 {
     font-size: 40px;
   }
 }
@@ -265,7 +265,7 @@
       center,
       left top;
   }
-  .trackTitle h1 {
+  .trackTitle h2 {
     font-size: 34px;
   }
   .trackTitle span {
@@ -311,7 +311,7 @@
   .trackFinal {
     min-height: 38px;
   }
-  .trackTitle h1 {
+  .trackTitle h2 {
     margin-bottom: 0;
   }
 }

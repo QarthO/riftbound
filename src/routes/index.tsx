@@ -3,16 +3,17 @@ import { Hub } from '../ui/Hub'
 import { finderQuery, overviewQuery } from '../overview-query'
 import { overviewCard } from '../overview'
 import { createFileRoute } from '@tanstack/react-router'
-import { NA } from '../events'
+import { eventPage, pageHead } from '../seo'
+import { origin } from '../site'
+import { NA, eventInfo } from '../events'
 import { scores } from '../data'
-import { parseLocation, titleFor } from '../presentation'
+import { activePage, parseLocation, titleFor } from '../presentation'
 import { preview } from '../preview'
 import { pathFor } from '../paths'
 import { App } from '../ui/App'
 function isHub(where: ReturnType<typeof parseLocation>) {
   return !!where.tour || !Object.values(where).some(Boolean)
 }
-const origin = 'https://riftbound.qdev.gg'
 export const Route = createFileRoute('/')({
   validateSearch: parseLocation,
   loaderDeps: ({ search }) => search,
@@ -34,10 +35,21 @@ export const Route = createFileRoute('/')({
       ])
       const card = overviewCard(overview, deps.tour)
       return {
-        title: deps.tour ? card.title + ' | Riftline' : 'Riftline | Riftbound tournaments',
+        title:
+          deps.tour === 'worlds'
+            ? 'Riftbound Worlds qualification tracker | Riftline'
+            : deps.tour === 'events'
+              ? 'Riftbound tournament finder and schedule | Riftline'
+              : 'Riftline | Riftbound live scores, tournaments and Legend stats',
+        type: 'CollectionPage' as const,
         socialTitle: card.title,
-        description: card.description,
-        url: origin + pathFor(deps),
+        description:
+          deps.tour === 'worlds'
+            ? `Track the ${overview.qualifiers.length} of 24 Riftbound World Showcase spots earned across North America, Europe and China. See qualifiers and the Shanghai schedule.`
+            : deps.tour === 'events'
+              ? 'Find upcoming Riftbound tournaments by city, date and format. Follow live rounds, regional qualifiers and championship results.'
+              : 'Follow live Riftbound standings, match results, player histories and Legend win rates. Track upcoming tournaments and qualification for Worlds.',
+        path: deps.tour ? '/' + deps.tour : '/',
         image: origin + '/api/card?overview=' + (deps.tour ?? 'home') + '&v=' + card.tag,
       }
     }
@@ -51,12 +63,13 @@ export const Route = createFileRoute('/')({
           tag: snapshot.event.updatedAt,
           stale: snapshot.stale,
           title,
-          description: snapshot.event.info?.name ?? title,
+          description: activePage(deps) + ' · ' + snapshot.event.players.length + ' players',
         }
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(deps))
       if (value != null) params.set(key, String(value))
-    const url = origin + pathFor(deps)
+    const info = eventInfo(snapshot.event)
+    const socialPath = pathFor({ ...deps, event: info.id, share: undefined })
     params.delete('share')
     params.set('v', card.tag)
     const image = origin + '/api/card?' + params
@@ -64,35 +77,13 @@ export const Route = createFileRoute('/')({
     return {
       title: title + ' | Riftline',
       socialTitle: card.title,
-      description,
-      url,
+      description: [info.name, info.city, description].filter(Boolean).join(' · '),
+      ...eventPage(info, deps),
+      socialPath,
       image,
     }
   },
-  head: ({ loaderData: d }) =>
-    d
-      ? {
-          meta: [
-            { title: d.title },
-            { property: 'og:type', content: 'website' },
-            { name: 'description', content: d.description },
-            { property: 'og:site_name', content: 'Riftline' },
-            { property: 'og:title', content: d.socialTitle },
-            { property: 'og:description', content: d.description },
-            { property: 'og:image:alt', content: d.socialTitle + ' · ' + d.description },
-            { name: 'twitter:title', content: d.socialTitle },
-            { name: 'twitter:description', content: d.description },
-            { name: 'twitter:image:alt', content: d.socialTitle + ' · ' + d.description },
-            { property: 'og:url', content: d.url },
-            { property: 'og:image', content: d.image },
-            { property: 'og:image:type', content: 'image/jpeg' },
-            { property: 'og:image:width', content: '1200' },
-            { property: 'og:image:height', content: '480' },
-            { name: 'twitter:card', content: 'summary_large_image' },
-            { name: 'twitter:image', content: d.image },
-          ],
-        }
-      : {},
+  head: ({ loaderData }) => pageHead(loaderData),
   errorComponent: () => (
     <main className="empty">
       <h2>Event unavailable</h2>

@@ -1,3 +1,4 @@
+import { domain } from '../site'
 import { overviewQuery } from '../overview-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { DbClient } from '@tanstack/react-db'
@@ -15,7 +16,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; dbCl
         { charSet: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'theme-color', content: '#101115' },
-        { name: 'robots', content: 'noindex,nofollow' },
       ],
       links: [
         { rel: 'icon', href: '/icon.svg' },
@@ -31,7 +31,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient; dbCl
               defer
               src="https://traffic.qdev.gg/kiln-observability.js"
               data-website-id="09c48ebc-3491-4ba1-a5b7-43625cef2203"
-              data-domains="riftbound.qdev.gg"
+              data-domains={domain}
+              data-exclude-search="true"
+              data-exclude-hash="true"
+              data-do-not-track="true"
             />
           )}
         </head>

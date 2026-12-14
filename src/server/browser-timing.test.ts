@@ -6,7 +6,7 @@ it('only accepts bounded same-origin browser measurements', async () => {
     const body = JSON.stringify(value)
     return (
       await browserTiming(
-        new Request('https://riftbound.qdev.gg/api/performance', {
+        new Request('https://riftline.gg/api/performance', {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -28,8 +28,6 @@ it('only accepts bounded same-origin browser measurements', async () => {
   expect(await send([['arbitrary', 'home', 50]])).toBe(400)
   expect(await send([['route', 'home', -2]])).toBe(400)
   expect(await send([['route', 'home', 50]], 'cross-site')).toBe(403)
-  expect(pageFor(new URL('https://riftbound.qdev.gg/events/1234/matches?player=111'))).toBe(
-    'player',
-  )
-  expect(pageFor(new URL('https://riftbound.qdev.gg/players/1234'))).toBe('profile')
+  expect(pageFor(new URL('https://riftline.gg/events/1234/matches?player=111'))).toBe('player')
+  expect(pageFor(new URL('https://riftline.gg/players/1234'))).toBe('profile')
 })

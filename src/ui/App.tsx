@@ -1,3 +1,4 @@
+import { pathFor } from '../paths'
 import { useClock } from './useClock'
 import { useStars } from './useStars'
 import { useEffect, useMemo } from 'react'
@@ -187,10 +188,17 @@ export function App({
             .map((p) => {
               const Icon = navIcons[p]
               return (
-                <button
+                <a
+                  href={pathFor({
+                    event: t.id,
+                    tab: p === 'Standings' ? undefined : p,
+                    scope: where.scope,
+                  })}
                   key={p}
                   aria-current={tab === p ? 'page' : undefined}
                   onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                    e.preventDefault()
                     v.navigate(p)
                     e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
                   }}
@@ -202,7 +210,7 @@ export function App({
                   />
                   {p}
                   {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
-                </button>
+                </a>
               )
             })}
         </div>

@@ -1,0 +1,65 @@
+.infoLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 700px) 240px;
+  justify-content: center;
+  gap: clamp(24px, 6vw, 96px);
+  align-items: start;
+}
+.infoLayout h1 {
+  font-size: clamp(38px, 5vw, 54px);
+  margin: 0 0 12px;
+}
+.infoLayout time {
+  font-size: 13px;
+  color: var(--muted);
+}
+.infoLayout h2 {
+  font-size: 28px;
+  margin: 32px 0 8px;
+  line-height: 1.12;
+}
+.infoLayout p {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #c8cbd3;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.infoLayout article a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.infoLayout aside {
+  position: sticky;
+  top: calc(var(--bar-height) + 26px);
+}
+.infoLayout aside a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  font-weight: 550;
+}
+.infoLayout aside a + a {
+  border-top: 1px solid var(--line);
+}
+.infoLayout aside a:hover,
+.infoLayout aside [aria-current] {
+  color: var(--gold);
+  background: var(--hover);
+}
+.infoLayout aside svg:last-child {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .infoLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .infoLayout aside {
+    position: static;
+  }
+  .infoLayout p {
+    font-size: 15px;
+  }
+}

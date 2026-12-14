@@ -1,3 +1,4 @@
+import { AppLink } from './AppLink'
 import { BottomSheet } from './BottomSheet'
 import { Link, useRouter } from '@tanstack/react-router'
 import {
@@ -41,7 +42,7 @@ export function Header({
   current,
 }: {
   go: (tour: 'events' | 'worlds') => void
-  current?: 'events' | 'players' | 'stats' | 'worlds' | 'tournament'
+  current?: 'events' | 'players' | 'stats' | 'worlds' | 'tournament' | 'information'
 }) {
   const { data: jump } = useQuery({
     ...overviewQuery,
@@ -56,17 +57,22 @@ export function Header({
         <House size={18} />
         Home
       </Nav>
-      <button
+      <a
+        href="/events"
         className="switchEvent"
         onMouseEnter={() => void router?.preloadRoute({ to: '/', search: { tour: 'events' } })}
         onFocus={() => void router?.preloadRoute({ to: '/', search: { tour: 'events' } })}
-        onClick={() => go('events')}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+          e.preventDefault()
+          go('events')
+        }}
         aria-label="Browse tournaments"
         aria-current={current === 'events' ? 'page' : undefined}
       >
         <Earth size={16} />
         <span>Events</span>
-      </button>
+      </a>
       <Nav
         to="/players"
         className="statsLink"
@@ -85,13 +91,18 @@ export function Header({
         <ChartNoAxesColumn size={17} />
         <span>Stats</span>
       </Nav>
-      <button
+      <a
+        href="/worlds"
         className="worldLink"
         aria-current={current === 'worlds' ? 'page' : undefined}
-        onClick={() => go('worlds')}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+          e.preventDefault()
+          go('worlds')
+        }}
       >
         <Trophy size={15} /> Worlds
-      </button>
+      </a>
     </>
   )
   return (
@@ -151,6 +162,10 @@ export function Footer({ url = 'https://playriftbound.com/en-US/events' }: { url
   return (
     <footer className="wrap">
       <div>
+        <AppLink href="/about">About</AppLink>
+        <AppLink href="/privacy">Privacy</AppLink>
+        <AppLink href="/terms">Terms of use</AppLink>
+        <a href="/privacy#removal">Data removal</a>
         <a href={url} target="_blank" rel="noreferrer">
           Official event <ExternalLink size={12} />
         </a>

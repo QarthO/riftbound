@@ -21,6 +21,7 @@ FROM runtime
 COPY --from=build /source/dist ./dist
 COPY archive ./archive
 COPY serve.mjs telemetry.mjs ./
+COPY src/site.ts src/paths.ts src/events.ts ./src/
 ENV NODE_ENV=production
 USER node
 EXPOSE 3000

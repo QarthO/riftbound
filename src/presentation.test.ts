@@ -154,9 +154,7 @@ describe('Share previews', () => {
       kind: 'draft',
       stale: false,
     })
-    const response = await card(
-      new URL('https://riftbound.qdev.gg/api/card?prizes=draft&download=png'),
-    )
+    const response = await card(new URL('https://riftline.gg/api/card?prizes=draft&download=png'))
     expect(response.headers.get('Content-Type')).toBe('image/png')
     expect(await loadImage(Buffer.from(await response.arrayBuffer()))).toMatchObject({
       width: 1800,

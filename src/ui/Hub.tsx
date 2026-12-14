@@ -26,7 +26,7 @@ function Worlds({ qualifiers }: { qualifiers: Overview['qualifiers'] }) {
         <span>
           <Trophy size={14} /> {qualifiers.length} of 24 qualified
         </span>
-        <h1>Road to Worlds</h1>
+        <h2>Road to Worlds</h2>
       </AppLink>
       <AppLink className="trackFinal" href={pathFor({ event: WORLDS })}>
         Shanghai · {featured[WORLDS].date}
@@ -195,6 +195,13 @@ export function Hub({ page, go }: { page?: 'events' | 'worlds'; go: Go }) {
     <>
       <Header current={page} go={(tour) => go({ tour })} />
       <main className="wrap">
+        {page !== 'worlds' && (
+          <h1 className="srHeading">
+            {page === 'events'
+              ? 'Riftbound tournament finder and schedule'
+              : 'Riftline · Live Riftbound scores and tournament results'}
+          </h1>
+        )}
         {isError && <p className="notice">Showing saved tournaments</p>}
         {page ? (
           <Tour
