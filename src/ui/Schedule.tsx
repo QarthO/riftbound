@@ -1,14 +1,7 @@
+import { Filter } from './Filter'
 import { useUpdateState } from '../updates'
 import { useEffect } from 'react'
-import {
-  ArrowUpRight,
-  CalendarPlus,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Globe2,
-  Radio,
-} from 'lucide-react'
+import { ArrowUpRight, CalendarPlus, Check, ChevronDown, ChevronRight, Radio } from 'lucide-react'
 import { progress } from '../presentation'
 import type { Tournament } from '../model'
 import './schedule.css'
@@ -115,25 +108,28 @@ export function Schedule({ event, openRound }: ScheduleProps) {
     <section className="rb-schedule" aria-label="Tournament schedule">
       <div className="cal-head">
         <h2>Schedule</h2>
-        <label className="cal-zone">
-          <Globe2 size={15} />
-          {zone === localZone ? 'Las Vegas' : 'Your time'} ({zoneName})
-          <ChevronDown size={15} />
-          <select
-            aria-label="Time zone"
-            value={zone === localZone ? 'venue' : 'viewer'}
-            onChange={(e) =>
-              setZone(
-                e.target.value === 'venue'
-                  ? localZone
-                  : Intl.DateTimeFormat().resolvedOptions().timeZone,
-              )
-            }
-          >
-            <option value="venue">Las Vegas time</option>
-            <option value="viewer">Your local time</option>
-          </select>
-        </label>
+        <Filter
+          className="cal-zone"
+          label="Time zone"
+          value={zone === localZone ? 'venue' : 'viewer'}
+          onChange={(value) =>
+            setZone(
+              value === 'venue' ? localZone : Intl.DateTimeFormat().resolvedOptions().timeZone,
+            )
+          }
+          options={[
+            { value: 'venue', label: 'Las Vegas time', short: 'Las Vegas' },
+            { value: 'viewer', label: 'Your local time', short: 'Your time' },
+          ].map((o) =>
+            o.value === (zone === localZone ? 'venue' : 'viewer')
+              ? {
+                  ...o,
+                  label: o.label + ' (' + zoneName + ')',
+                  short: o.short + ' (' + zoneName + ')',
+                }
+              : o,
+          )}
+        />
       </div>
       <div className="cal-layout">
         <div role="group" aria-label="Competition day in Las Vegas" className="cal-days">

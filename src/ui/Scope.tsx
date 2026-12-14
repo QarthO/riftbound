@@ -1,3 +1,4 @@
+import { pathFor } from '../paths'
 import { useState } from 'react'
 import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { legendStats, estimate, rateLabel, winRate } from '../legend-stats'
@@ -112,14 +113,13 @@ export function History({ v, left, right }: { v: View; left: string; right: stri
           return (
             <a
               key={info.id}
-              href={
-                '/?event=' +
-                info.id +
-                '&tab=Legends&scope=event&legend=' +
-                encodeURIComponent(left) +
-                '&vs=' +
-                encodeURIComponent(right)
-              }
+              href={pathFor({
+                event: info.id,
+                tab: 'Legends',
+                scope: 'event',
+                legend: left,
+                vs: right,
+              })}
             >
               <strong>{info.name}</strong>
               <span className="trendBars">

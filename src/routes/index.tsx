@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { WORLDS } from '../events'
+import { NA, WORLDS } from '../events'
 import { scores } from '../data'
 import { parseLocation, titleFor } from '../presentation'
 import { preview } from '../preview'
+import { pathFor } from '../paths'
 import { App } from '../ui/App'
 const origin = 'https://riftbound.qdev.gg'
 export const Route = createFileRoute('/')({
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/')({
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(deps))
       if (value != null) params.set(key, String(value))
-    const url = origin + '/' + (params.size ? '?' + params : '')
+    const url = origin + pathFor(deps)
     params.delete('share')
     params.set('v', card.tag)
     const image = origin + '/api/card?' + params
@@ -57,7 +58,7 @@ export const Route = createFileRoute('/')({
     <main className="empty">
       <h2>Event unavailable</h2>
       <p>Check that the event ID is correct and that Riot has published it.</p>
-      <a href="/?tour=events">Browse tournaments</a>
+      <a href="/events">Browse tournaments</a>
     </main>
   ),
   component: Home,
@@ -67,7 +68,7 @@ function Home() {
   const go = Route.useNavigate()
   return (
     <App
-      key={search.tour ? 'tour' : search.event}
+      key={search.tour ? 'tour' : (search.event ?? NA)}
       where={search}
       change={(next, resetScroll = false) => void go({ search: next, resetScroll })}
     />

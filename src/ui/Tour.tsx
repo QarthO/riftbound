@@ -1,4 +1,8 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { Combobox } from '@base-ui/react/combobox'
+import { DatePicker } from './DatePicker'
+import { Filter } from './Filter'
+import { SearchBox } from './shared'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useState, useEffect } from 'react'
 import {
   ArrowRight,
@@ -8,6 +12,7 @@ import {
   ExternalLink,
   MapPin,
   Search,
+  X,
   Trophy,
 } from 'lucide-react'
 import {
@@ -90,20 +95,30 @@ export function remember(info: EventInfo) {
     /* private mode */
   }
 }
-function Finder({ go }: { go: Go }) {
+type Suggestion = { label: string; detail: string; event?: string; place?: Place }
+export function Finder({ go }: { go: Go }) {
   const [visited, restore] = useState<EventInfo[]>([])
   useEffect(() => {
     restore(recent())
   }, [])
   const [text, setText] = useState('')
   const [city, searchCity] = useState('')
+  const direct = riotId(text)
+  const invalid = /^https?:|^\d+$/i.test(text.trim()) && !direct
+  const name = invalid || direct ? '' : text.trim()
+  useEffect(() => {
+    const timer = setTimeout(() => searchCity(name), 200)
+    return () => clearTimeout(timer)
+  }, [name])
   const [place, locate] = useState(vegas)
   const [date, from] = useState(() => new Date().toISOString().slice(0, 10))
   const [type, filter] = useState('')
   const [term, narrow] = useState('')
   const cityList = useQuery({
     queryKey: ['places', city],
-    enabled: !!city,
+    enabled: city.length >= 2 && city === name,
+    staleTime: 3600000,
+    retry: false,
     queryFn: async ({ signal }) => {
       const res = await fetch(
         'https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&name=' +
@@ -117,6 +132,7 @@ function Finder({ go }: { go: Go }) {
   const query = useInfiniteQuery({
     queryKey: ['events', place.latitude, place.longitude, date, type],
     initialPageParam: '',
+    placeholderData: keepPreviousData,
     enabled: !!date && typeof window !== 'undefined',
     queryFn: async ({ signal, pageParam }) => {
       const params = new URLSearchParams({
@@ -128,82 +144,118 @@ function Finder({ go }: { go: Go }) {
       })
       const res = await fetch('/api/events?' + params, { signal })
       if (!res.ok) throw Error('Event finder unavailable')
-      return (await res.json()) as { items: EventInfo[]; next: string | null }
+      return (await res.json()) as { items: EventInfo[]; next: string | null; stale?: boolean }
     },
     getNextPageParam: (last) => last.next,
-    staleTime: 120000,
+    staleTime: 300000,
   })
   const hits = query.data?.pages
     .flatMap((p) => p.items)
     .filter((t) => t.name.toLowerCase().includes(term.toLowerCase()))
-  const invalid = /^https?:|^\d+$/i.test(text.trim()) && !riotId(text)
+  const suggestions: Suggestion[] = direct
+    ? [{ label: 'Open tournament', detail: direct, event: direct }]
+    : invalid
+      ? []
+      : [
+          ...(name.length >= 2 && city === name ? (cityList.data ?? []) : []).map((place) => ({
+            place,
+            label: placeLabel(place),
+            detail: 'Search nearby',
+          })),
+          ...(name
+            ? Object.values(featured)
+                .concat(query.data?.pages.flatMap((p) => p.items) ?? [])
+                .filter((t) => t.name.toLowerCase().includes(name.toLowerCase()))
+                .slice(0, 6)
+            : visited
+          ).map((t) => ({ event: t.id, label: t.name, detail: name ? t.city : 'Recently viewed' })),
+        ]
+  const waiting = name.length >= 2 && (city !== name || cityList.isPending)
+  const busy = query.isPlaceholderData || query.isPending
   return (
     <section className="finder">
-      {!!visited.length && (
-        <div className="recentEvents">
-          <strong>Recently viewed</strong>
-          {visited.map((t) => (
-            <button key={t.id} onClick={() => go({ event: t.id }, true)}>
-              {t.name}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="dirTitle">
         <h2>Find a tournament</h2>
         <a href="https://playriftbound.com/en-US/events" target="_blank" rel="noreferrer">
           Riot event finder <ExternalLink size={13} />
         </a>
       </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          const id = riotId(text)
-          if (id) go({ event: id }, true)
-          else if (!invalid) searchCity(text.trim())
-        }}
-      >
-        <label className="search">
-          <Search size={16} />
-          <input
-            aria-label="City, Riot event link or ID"
-            placeholder="City, Riot event link or ID"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value)
-              searchCity('')
-            }}
-          />
-        </label>
-        <button className="prizeLink" disabled={!text.trim() || invalid}>
-          {riotId(text) ? 'Open event' : 'Find city'} <ArrowRight size={15} />
-        </button>
-      </form>
-      {invalid && <p className="raceNote">Paste a PlayRiftbound event URL or its numeric ID.</p>}
-      {city && (
-        <div className="places" role="status">
-          {cityList.isPending
-            ? 'Finding cities…'
-            : cityList.isError
-              ? 'City lookup unavailable. Try a direct event link.'
-              : cityList.data.length === 0
-                ? 'No city found. Try another spelling.'
-                : cityList.data.map((p, i) => (
-                    <button
-                      key={i}
-                      onClick={() => {
-                        locate(p)
-                        searchCity('')
-                        setText('')
-                        narrow('')
-                      }}
-                    >
-                      <MapPin size={14} />
-                      {placeLabel(p)}
-                    </button>
-                  ))}
-        </div>
-      )}
+      <div className="tourFilters">
+        <Combobox.Root<Suggestion>
+          items={suggestions}
+          filter={null}
+          autoHighlight
+          value={null}
+          inputValue={text}
+          onInputValueChange={(value, details) => {
+            if (details.reason !== 'item-press') setText(value)
+          }}
+          onValueChange={(item) => {
+            if (item?.event) go({ event: item.event }, true)
+            if (item?.place) {
+              locate(item.place)
+              setText('')
+              narrow('')
+            }
+          }}
+        >
+          <div className="search placeSearch">
+            <Search size={16} />
+            <Combobox.Input
+              aria-label="City, Riot event link or ID"
+              placeholder="City, event name or Riot link"
+            />
+            <Combobox.Clear aria-label="Clear location search">
+              <X size={15} />
+            </Combobox.Clear>
+          </div>
+          <Combobox.Portal>
+            <Combobox.Positioner
+              className="filterPosition"
+              sideOffset={6}
+              align="start"
+              collisionPadding={8}
+            >
+              <Combobox.Popup className="filterMenu locationMenu">
+                <Combobox.Empty className="noOptions">
+                  {invalid
+                    ? 'Paste a PlayRiftbound link or event ID.'
+                    : name.length < 2
+                      ? 'Type at least two letters to find a city.'
+                      : waiting
+                        ? 'Finding cities…'
+                        : cityList.isError
+                          ? 'City lookup unavailable. Try a Riot link.'
+                          : 'No cities or loaded events found.'}
+                </Combobox.Empty>
+                <Combobox.List className="filterOptions">
+                  {(item: Suggestion, i: number) => (
+                    <Combobox.Item className="filterOption" key={item.event ?? i} value={item}>
+                      {item.place ? <MapPin size={16} /> : <ArrowRight size={16} />}
+                      <span>
+                        {item.label}
+                        <small>{item.detail}</small>
+                      </span>
+                    </Combobox.Item>
+                  )}
+                </Combobox.List>
+              </Combobox.Popup>
+            </Combobox.Positioner>
+          </Combobox.Portal>
+        </Combobox.Root>
+        <DatePicker value={date} change={from} />
+        <Filter
+          label="Tournament type"
+          value={type}
+          onChange={filter}
+          active={!!type}
+          options={[
+            { value: '', label: 'All event types' },
+            ...types.map((value) => ({ value, label: formatLabel(value) })),
+          ]}
+        />
+        <SearchBox label="Filter loaded events" value={term} set={narrow} />
+      </div>
       <div className="near">
         <strong>
           <MapPin size={15} />
@@ -213,50 +265,27 @@ function Finder({ go }: { go: Go }) {
           Cities by Open-Meteo
         </a>
       </div>
-      <div className="tourFilters">
-        <label>
-          From{' '}
-          <input
-            type="date"
-            aria-label="Events from"
-            value={date}
-            onChange={(e) => from(e.target.value)}
-          />
-        </label>
-        <select aria-label="Tournament type" value={type} onChange={(e) => filter(e.target.value)}>
-          <option value="">All event types</option>
-          {types.map((t) => (
-            <option key={t} value={t}>
-              {formatLabel(t)}
-            </option>
-          ))}
-        </select>
-        <label className="search">
-          <Search size={16} />
-          <input
-            placeholder="Filter loaded events"
-            aria-label="Filter loaded events"
-            value={term}
-            onChange={(e) => narrow(e.target.value)}
-          />
-        </label>
-      </div>
       <p className="raceNote">
-        Choose an earlier date for past events. Riot lists nearby events in date order. Unlisted
-        tournaments need a direct link.
+        {query.data?.pages.some((p) => p.stale)
+          ? 'Showing saved events while Riot search is unavailable.'
+          : query.isPlaceholderData
+            ? 'Updating nearby events…'
+            : 'Within 100 miles · Select an earlier date for past events.'}
       </p>
-      <div className="sheet tourList">
-        {!date ? (
-          <p>Choose a start date.</p>
-        ) : query.isPending ? (
-          <p role="status">Finding tournaments…</p>
+      <div className="sheet tourList finderList" aria-busy={busy}>
+        {query.isPending ? (
+          <div role="status" className="eventSkeleton" aria-label="Finding tournaments">
+            {Array.from({ length: 5 }, (_, i) => (
+              <i key={i} />
+            ))}
+          </div>
         ) : query.isError ? (
           <button onClick={() => void query.refetch()}>Riot search unavailable. Retry</button>
         ) : !hits?.length ? (
           <p>No matching tournaments in these results.</p>
         ) : null}
         {hits?.map((t) => (
-          <button key={t.id} onClick={() => go({ event: t.id }, true)}>
+          <button disabled={busy} key={t.id} onClick={() => go({ event: t.id }, true)}>
             <time>{displayDate(t)}</time>
             <span>
               <strong>{t.name}</strong>
@@ -276,7 +305,7 @@ function Finder({ go }: { go: Go }) {
       {query.hasNextPage && (
         <button
           className="more"
-          disabled={query.isFetchingNextPage}
+          disabled={busy || query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
           {query.isFetchingNextPage ? 'Loading…' : 'Load more events'}

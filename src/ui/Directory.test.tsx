@@ -527,12 +527,14 @@ it('keeps the tiebreaker sort when extra stats are collapsed in the mobile drawe
   const toggle = await screen.findByRole('checkbox', { name: 'Show tiebreakers' })
   await user.click(toggle)
   expect(document.querySelector('.showTies')).toBeTruthy()
-  const sort = screen.getByRole('combobox', { name: 'Sort standings' }) as HTMLSelectElement
-  await user.selectOptions(sort, 'omw-desc')
+  const sort = screen.getByRole('combobox', { name: /Sort standings/ })
+  await user.click(sort)
+  await user.click(await screen.findByRole('option', { name: 'OMW ↓' }))
   await user.click(toggle)
-  expect(sort.value).toBe('omw-desc')
+  expect(sort.getAttribute('title')).toBe('OMW ↓')
   expect(document.querySelector('tbody tr')?.textContent).toContain('Second')
-  await user.selectOptions(sort, 'change-asc')
+  await user.click(sort)
+  await user.click(await screen.findByRole('option', { name: 'Change ↑' }))
   await user.click(screen.getByRole('button', { name: 'Show 2 players' }))
   expect(document.querySelector('th[data-stat="Change"]')?.getAttribute('aria-sort')).toBe(
     'ascending',
@@ -723,4 +725,60 @@ it('accepts player-facing Riot links and preserves full numeric IDs', () => {
   expect(riotId('https://playriftbound.com/en-US/events/' + NA + '?round=2')).toBe(NA)
   expect(riotId(NA)).toBe(NA)
   expect(riotId('https://example.org/events/' + NA)).toBeUndefined()
+})
+
+it('offers city matches without submitting, picks dates in a calendar and keeps the results mounted', async () => {
+  const { Finder } = await import('./Tour')
+  const get = vi.fn(
+    async (url: string) =>
+      new Response(
+        JSON.stringify(
+          url.includes('open-meteo')
+            ? {
+                results: [
+                  { name: 'Portland', country_code: 'US', latitude: 45.52, longitude: -122.68 },
+                ],
+              }
+            : { items: [featured[NA]], next: null },
+        ),
+      ),
+  )
+  vi.stubGlobal('fetch', get)
+  const user = userEvent.setup()
+  const go = vi.fn()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Finder go={go} />
+    </QueryClientProvider>,
+  )
+  const input = screen.getByLabelText('City, Riot event link or ID')
+  const list = (await screen.findByText(featured[NA].name)).closest('.finderList')!
+  await user.type(input, 'Portl')
+  await user.click(await screen.findByRole('option', { name: /Portland/ }))
+  expect((input as HTMLInputElement).value).toBe('')
+  expect(screen.getByText('Portland, US')).toBeTruthy()
+  expect(get.mock.calls.some(([url]) => url.includes('lat=45.52'))).toBe(true)
+  await user.click(screen.getByRole('button', { name: /Events from/ }))
+  await user.click(await screen.findByRole('button', { name: '30 days ago' }))
+  expect(document.querySelector('.finderList')).toBe(list)
+  expect(document.querySelector('select,input[type=date]')).toBeNull()
+  await user.click(input)
+  await user.paste('https://playriftbound.com/en-US/events/' + NA)
+  await user.click(await screen.findByRole('option', { name: /Open tournament/ }))
+  expect(go).toHaveBeenCalledWith({ event: NA }, true)
+})
+it('links both the player tile and tournament detail to a career profile', () => {
+  const v = view()
+  const { rerender } = render(<Directory tab="Players" v={v} />)
+  expect(screen.getByRole('link', { name: 'View profile for First' }).getAttribute('href')).toBe(
+    '/players/a',
+  )
+  rerender(
+    <QueryClientProvider client={new QueryClient()}>
+      <Detail where={{ player: 'a' }} v={v} close={vi.fn()} />
+    </QueryClientProvider>,
+  )
+  expect(screen.getByRole('link', { name: 'View profile for First' }).getAttribute('href')).toBe(
+    '/players/a',
+  )
 })

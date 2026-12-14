@@ -47,12 +47,10 @@
   padding: 10px 13px;
   border: 1px solid var(--line);
 }
-.cal-zone select {
-  position: absolute;
-  inset: 0;
-  cursor: pointer;
-  width: 100%;
-  opacity: 0;
+.filterTrigger.cal-zone {
+  width: 208px;
+  max-width: 58%;
+  min-width: 0;
 }
 .cal-zone:hover {
   border-color: var(--muted);

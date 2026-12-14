@@ -3,6 +3,7 @@ import { routerWithDbClient } from '@tanstack/react-router-with-db'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import { DbClient } from '@tanstack/react-db'
 import { QueryClient } from '@tanstack/react-query'
+import { rewrite } from './paths'
 import { routeTree } from './routeTree.gen'
 export function getRouter() {
   const queryClient = new QueryClient({
@@ -11,6 +12,7 @@ export function getRouter() {
   const dbClient = new DbClient({ queryClient })
   const router = createRouter({
     routeTree,
+    rewrite,
     // Riot match IDs exceed Number.MAX_SAFE_INTEGER. Keep URL values as text.
     parseSearch: (search) => Object.fromEntries(new URLSearchParams(search)),
     stringifySearch: (values) => {

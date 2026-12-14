@@ -1,0 +1,220 @@
+.career {
+  min-height: 80svh;
+}
+.careerIntro {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--panel);
+  padding: 28px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  margin: 0 0 26px;
+}
+.careerArt {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  width: min(54%, 510px);
+  height: 100%;
+  object-fit: cover;
+  object-position: center 36%;
+  mask-image: linear-gradient(to right, transparent, #000c);
+}
+.careerName,
+.careerIntro dl,
+.careerHead,
+.careerLegends > div,
+.careerRounds,
+.careerFinish b {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.careerName h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  overflow-wrap: anywhere;
+}
+.careerName span,
+.careerIntro dt,
+.careerBody aside p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.careerIntro dl {
+  margin: 26px 0 0;
+  gap: 0;
+}
+.careerIntro dl div {
+  padding: 0 26px;
+  border-left: 1px solid #ffffff26;
+}
+.careerIntro dl div:first-child {
+  padding-left: 0;
+  border: 0;
+}
+.careerIntro dd {
+  margin: 5px 0 0;
+  font: 700 30px/1 var(--display);
+}
+.careerIntro dl div:last-child dd,
+.careerFinish b {
+  color: var(--gold);
+}
+.careerBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(268px, 30%);
+  gap: 26px;
+}
+.careerHead,
+.careerBody aside h2 {
+  height: 40px;
+  margin-bottom: 16px;
+  justify-content: space-between;
+}
+.careerBody aside h2 {
+  display: flex;
+  align-items: center;
+}
+.careerHead .search {
+  max-width: 290px;
+}
+.careerBody h2 {
+  font-size: 27px;
+}
+.careerList,
+.careerLegends {
+  overflow: hidden;
+}
+.careerList article + article,
+.careerLegends > div + div {
+  border-top: 1px solid var(--line);
+}
+.careerEvent {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 17px;
+  align-items: center;
+  padding: 18px;
+  gap: 14px;
+}
+.careerEvent:hover {
+  background: var(--hover);
+}
+.careerEvent strong,
+.careerLegends strong {
+  overflow-wrap: anywhere;
+}
+.careerEvent small,
+.careerLegends small {
+  display: block;
+  margin-top: 4px;
+}
+.careerFinish {
+  text-align: right;
+}
+.careerFinish b {
+  gap: 5px;
+  justify-content: flex-end;
+}
+.careerRounds {
+  gap: 5px;
+  padding: 0 18px 18px 76px;
+  flex-wrap: wrap;
+}
+.careerRounds a {
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--line);
+  height: 30px;
+  min-width: 30px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.careerRounds a[data-result='W'] {
+  color: var(--live);
+  background: #65dfb119;
+}
+.careerRounds a[data-result='L'] {
+  color: #ff9b9b;
+  background: #ff82821f;
+}
+.careerRounds a:hover {
+  outline: 1px solid currentColor;
+}
+.careerLegends > div {
+  padding: 14px;
+  gap: 10px;
+}
+.careerLegends b {
+  margin-left: auto;
+}
+.careerBody aside p {
+  margin: 15px 0;
+  line-height: 1.65;
+}
+.careerLegends p {
+  padding-inline: 14px;
+}
+@media (max-width: 860px) {
+  .careerBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .careerIntro {
+    padding: 18px;
+  }
+  .careerIntro dl {
+    justify-content: space-between;
+  }
+  .careerIntro dl div {
+    padding: 0;
+    border: 0;
+  }
+  .careerIntro dd {
+    font-size: 24px;
+  }
+  .careerIntro dt {
+    font-size: 11px;
+  }
+  .careerArt {
+    opacity: 0.45;
+  }
+}
+@media (max-width: 580px) {
+  .careerHead {
+    height: auto;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .careerHead .search {
+    max-width: none;
+  }
+  .careerEvent {
+    padding: 12px;
+    gap: 8px;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+  .careerEvent > img {
+    width: 32px;
+    height: 32px;
+  }
+  .careerEvent > svg {
+    display: none;
+  }
+  .careerFinish {
+    font-size: 12px;
+  }
+  .careerRounds {
+    padding: 0 12px 12px;
+  }
+  .careerName img:not(.careerArt) {
+    width: 48px;
+    height: 48px;
+  }
+  .careerName {
+    gap: 10px;
+  }
+}

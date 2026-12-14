@@ -26,6 +26,7 @@ import {
   Identity,
   includes,
   PlayerStatus,
+  ProfileLink,
   RankChange,
   SearchBox,
   StarButton,
@@ -307,25 +308,22 @@ export function Directory({
           {!board && <div>Player status{statusFilter}</div>}
           {board && (
             <>
-              <label>
-                Sort standings{' '}
-                <select
-                  aria-label="Sort standings"
+              <div>
+                Sort standings
+                <Filter
+                  label="Sort standings"
                   value={sort + (desc ? '-desc' : '-asc')}
-                  onChange={(e) => {
-                    const [key, direction] = e.target.value.split('-')
+                  onChange={(value) => {
+                    const [key, direction] = value.split('-')
                     order(key as Sort)
                     reverse(direction === 'desc')
                   }}
-                >
-                  {sortOptions.map(([key, label]) => (
-                    <optgroup key={key} label={label}>
-                      <option value={key + '-asc'}>{label} ↑</option>
-                      <option value={key + '-desc'}>{label} ↓</option>
-                    </optgroup>
-                  ))}
-                </select>
-              </label>
+                  options={sortOptions.flatMap(([key, label]) => [
+                    { value: key + '-asc', label: label + ' ↑' },
+                    { value: key + '-desc', label: label + ' ↓' },
+                  ])}
+                />
+              </div>
               <label className="tiesCheck">
                 <input
                   type="checkbox"
@@ -337,16 +335,15 @@ export function Directory({
               {showCounts && (
                 <div>
                   Day 2 qualification
-                  <select
-                    aria-label="Day 2 qualification"
+                  <Filter
+                    label="Day 2 qualification"
                     value={cut}
-                    onChange={(e) => setCut(e.target.value)}
-                  >
-                    <option value="">All players</option>
-                    {outcomes.map((o) => (
-                      <option key={o}>{o}</option>
-                    ))}
-                  </select>
+                    onChange={setCut}
+                    options={[
+                      { value: '', label: 'All players' },
+                      ...outcomes.map((label) => ({ value: label, label })),
+                    ]}
+                  />
                 </div>
               )}
             </>
@@ -484,6 +481,7 @@ export function Directory({
                       detail={legendName(p.legend) + (p.tag ? ' · #' + p.tag : '')}
                     />
                   </button>
+                  <ProfileLink v={v} p={p} compact />
                   <StarButton v={v} p={p} />
                 </div>
                 <button className="metrics" onClick={() => v.openPlayer(p.id)}>

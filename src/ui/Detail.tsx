@@ -1,3 +1,5 @@
+import { pathFor } from '../paths'
+import { ProfileLink } from './shared'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Trophy, X } from 'lucide-react'
 import { Portrait, legendName, legendTitle } from '../legends'
@@ -143,26 +145,7 @@ function Profile({ p, v, close }: { p: Player; v: View; close: () => void }) {
             ))}
           </div>
         )}
-        {v.included.some((s) => s.players.has(s.info.id + ':' + p.id)) && (
-          <details className="raceMethod">
-            <summary>Other tournaments in scope</summary>
-            {v.included.map((s) => {
-              const key = s.info.id + ':' + p.id
-              const entrant = s.players.get(key)
-              if (!entrant) return null
-              const matches = s.matches.filter((m) => m.a === key || m.b === key)
-              return (
-                <a
-                  key={s.info.id}
-                  className="raceLink"
-                  href={'/?event=' + s.info.id + '&player=' + encodeURIComponent(p.id)}
-                >
-                  {s.info.name} · {legendName(entrant.legend)} · {matches.length} matches
-                </a>
-              )
-            })}
-          </details>
-        )}
+        <ProfileLink p={p} v={v} />
         {v.info.id === NA && <PlayerPrizes v={v} p={p} />}
       </div>
       <div className="playerSchedule">
@@ -349,7 +332,7 @@ function MatchDetail({ v, m }: MatchProps) {
                 <a
                   className="raceLink"
                   key={s.info.id + m.id}
-                  href={'/?event=' + s.info.id + '&match=' + m.id}
+                  href={pathFor({ event: s.info.id, match: m.id })}
                 >
                   Previous meeting · {s.info.name} · R{m.round} <ChevronRight size={14} />
                 </a>

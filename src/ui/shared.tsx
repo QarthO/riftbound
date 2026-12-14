@@ -1,3 +1,5 @@
+import { publicRoster } from '../career'
+import { UserRound } from 'lucide-react'
 import {
   ArrowUp,
   ArrowDown,
@@ -12,6 +14,7 @@ import {
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { scores } from '../data'
+import { readPath } from '../paths'
 import { revision } from '../preview'
 import type { Match, Player, Standing } from '../model'
 import { legendName, legendTitle, Portrait } from '../legends'
@@ -196,13 +199,13 @@ export function Share() {
       title={copied ? 'Copied' : 'Copy link'}
       onClick={async () => {
         const link = new URL(location.href)
-        const snap = client.getQueryData(
-          scores(
-            link.searchParams.has('tour')
-              ? 'worlds'
-              : (link.searchParams.get('event') ?? undefined),
-          ).queryKey,
-        )
+        const { searchParams } = readPath(new URL(link))
+        const snap = link.pathname.startsWith('/players/')
+          ? undefined
+          : client.getQueryData(
+              scores(searchParams.has('tour') ? 'worlds' : (searchParams.get('event') ?? undefined))
+                .queryKey,
+            )
         if (snap) link.searchParams.set('share', revision(snap))
         try {
           await navigator.clipboard.writeText(link.href)
@@ -283,4 +286,24 @@ export function includes(p: Player | undefined, search: string) {
 }
 export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="empty">{children}</div>
+}
+
+export function ProfileLink({ p, v, compact = false }: { p: Player; v: View; compact?: boolean }) {
+  if (!publicRoster(v.event)) return null
+  return (
+    <a
+      href={'/players/' + encodeURIComponent(p.id)}
+      className={compact ? 'icon profileShortcut' : 'profileButton'}
+      title={'View profile for ' + p.name}
+      aria-label={'View profile for ' + p.name}
+    >
+      <UserRound size={16} />
+      {!compact && (
+        <>
+          View player profile
+          <ArrowRight size={15} />
+        </>
+      )}
+    </a>
+  )
 }

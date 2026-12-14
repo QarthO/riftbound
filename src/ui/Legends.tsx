@@ -1,3 +1,4 @@
+import { pathFor } from '../paths'
 import { useRef, useState } from 'react'
 import {
   ArrowDown,
@@ -111,7 +112,7 @@ function Comparison({ v, left, right }: { v: View; left: LegendStats; right: Leg
               key={m.source.id + m.id}
               onClick={() => {
                 if (m.source.id === v.info.id) v.openMatch(m.id)
-                else window.location.assign('/?event=' + m.source.id + '&match=' + m.id)
+                else window.location.assign(pathFor({ event: m.source.id, match: m.id }))
               }}
               title={m.source.id === v.info.id ? table(m) : m.source.name + ' · ' + table(m)}
             >

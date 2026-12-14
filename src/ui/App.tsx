@@ -2,25 +2,21 @@ import { useEffect, useState, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarDays,
-  ExternalLink,
   MapPin,
   RefreshCw,
   Star,
-  Radio,
   UsersRound,
   Swords,
   ListOrdered,
   Crown,
   Trophy,
-  Earth,
-  ChevronDown,
 } from 'lucide-react'
 import { fetchScores, scores, useScores } from '../data'
 import { activePage, indexEvent, pages, type View, type LocationState } from '../presentation'
 import { NA, EU, WORLDS, CN, displayDate, eventInfo } from '../events'
 import { remember, Tour, EventPreview, OtherSchedule } from './Tour'
 import { Scope } from './Scope'
-import { Share } from './shared'
+import { Header, Footer } from './Header'
 import { Legends } from './Legends'
 import { Matches } from './Matches'
 import { Directory } from './Directory'
@@ -108,7 +104,7 @@ function Sync({ stale, checkedAt, id }: { stale: boolean; checkedAt: string; id:
       onClick={refresh}
       disabled={state === 'Refreshing'}
       aria-label="Refresh scores"
-      title="Refresh scores · source checked about once a minute"
+      title="Refresh scores · live events checked about once a minute"
     >
       <span className={stale ? 'warn' : ''} aria-live="polite">
         {state || (stale ? 'Cached scores' : age ? 'Checked ' + age + 'm ago' : 'Up to date')}
@@ -204,41 +200,11 @@ export function App({
   const finished = event.status === 'COMPLETED'
   return (
     <>
-      <header className="top">
-        <div className="wrap">
-          <a className="brand" href="/">
-            <img src="/icon.svg" width="32" height="32" alt="" />
-            Riftline
-          </a>
-          <button
-            className="switchEvent"
-            onClick={() => go({ tour: 'events' }, true)}
-            aria-label="Browse tournaments"
-          >
-            <Earth size={16} />
-            <span>Events</span>
-            <ChevronDown size={14} />
-          </button>
-          <button className="worldLink" onClick={() => go({ tour: 'worlds' }, true)}>
-            <Trophy size={15} /> Worlds
-          </button>
-          <div className="tools">
-            {!tour && !announced && t.id !== EU && (
-              <Sync id={t.id} stale={stale} checkedAt={checkedAt} />
-            )}
-            <Share />
-            <a
-              className="stream"
-              target="_blank"
-              href="https://www.twitch.tv/riftbound"
-              rel="noreferrer"
-            >
-              <Radio size={17} /> Watch<span> stream</span>
-              <ExternalLink size={13} />
-            </a>
-          </div>
-        </div>
-      </header>
+      <Header go={(tour) => go({ tour }, true)}>
+        {!tour && !announced && t.id !== EU && (
+          <Sync id={t.id} stale={stale} checkedAt={checkedAt} />
+        )}
+      </Header>
       {!tour && (
         <>
           {' '}
@@ -358,20 +324,7 @@ export function App({
           <Directory key={tab} v={v} tab={tab} round={where.round} />
         )}
       </main>
-      <footer className="wrap">
-        <div>
-          <a
-            href={tour ? 'https://playriftbound.com/en-US/events' : t.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Official event <ExternalLink size={12} />
-          </a>
-          <a href="/art/credits.txt">Art credits</a>
-        </div>
-        Riftline was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by
-        Riot Games. Riot Games does not endorse or sponsor this project.
-      </footer>
+      <Footer url={tour ? undefined : t.url} />
       {!tour && (where.player || where.match) && (
         <Detail
           key={where.player || where.match}

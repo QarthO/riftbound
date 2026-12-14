@@ -2152,3 +2152,24 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+.profileButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 7px;
+  padding: 7px;
+  background: #f7c8650d;
+}
+.profileButton:hover {
+  background: #f7c86517;
+}
+.person .profileShortcut {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-left: auto;
+}

@@ -1,12 +1,22 @@
+import { careerFor, publicRoster, playerKey } from '../career'
+import { optional, redis, connect } from './cache'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { DateTime, Effect, Schema as S } from 'effect'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 import { createPool, type RowDataPacket } from 'mysql2/promise'
-import { createClient } from 'redis'
 import type { GameResult, Match, Player, Round, Snapshot, Tournament } from '../model'
 
-import { NA, EU, CN, WORLDS, featured, validId, official, cardPool } from '../events'
-import { riot, takeRequest, searchEvents, UpstreamError, eventData } from './riot'
+import { eventInfo, NA, EU, CN, WORLDS, featured, validId, official, cardPool } from '../events'
+import {
+  riot,
+  takeRequest,
+  userAgent,
+  recordFailure,
+  expectedStart,
+  searchEvents,
+  UpstreamError,
+  eventData,
+} from './riot'
 import { sample, compatible, type Sample } from '../history'
 import stuttgart from './stuttgart.json'
 const europe = stuttgart as Tournament
@@ -343,16 +353,31 @@ function validate(event: Tournament, previous?: Tournament) {
 }
 
 const fetchEvent = Effect.fn('PlayRiftbound.fetchEvent')(
-  function* (id: string) {
-    if (id !== NA && !takeRequest()) return yield* Effect.fail(new UpstreamError(429))
+  function* (id: string, prior?: Tournament) {
+    // Upcoming tournaments use the roster operation directly. Published score pages include byes.
+    let roster: Tournament | undefined
+    const starts =
+      prior?.status === 'UNSTARTED' ? prior.info?.start : !prior ? expectedStart(id) : undefined
+    if (id !== NA && starts && Date.parse(starts) > now() + minute) {
+      const data = yield* riot('GetCompeteTournamentForRiftboundPlayer', { tournamentId: id })
+      const event = yield* Effect.try({
+        try: () => publicEvent(data, id),
+        catch: () => new EventDataError('Invalid roster'),
+      })
+      if (event.status === 'UNSTARTED') return event
+      roster = event
+    }
+    if (!(yield* Effect.promise(() => takeRequest(false))))
+      return yield* Effect.fail(new UpstreamError(503))
     const client = yield* HttpClient.HttpClient
     const response = yield* client.get(official(id), {
       headers: {
         accept: 'text/html',
-        'user-agent': 'RiftboundSpectator/1.0 (+https://riftbound.qdev.gg)',
+        'user-agent': userAgent,
       },
     })
     if (response.status !== 200) {
+      yield* Effect.promise(() => recordFailure(response.status, response.headers['retry-after']))
       return yield* Effect.fail(new UpstreamError(response.status, response.headers['retry-after']))
     }
     const html = yield* response.text
@@ -362,6 +387,7 @@ const fetchEvent = Effect.fn('PlayRiftbound.fetchEvent')(
       try {
         return parseEvent(html, id)
       } catch {
+        if (roster) return roster
         const data = yield* riot('GetCompeteTournamentForRiftboundPlayer', { tournamentId: id })
         return yield* Effect.try({
           try: () => publicEvent(data, id),
@@ -394,29 +420,13 @@ function retryDelay(error: unknown, failures: number) {
   return Math.max(delay, requested || 0, [403, 429].includes(error.status) ? 5 * minute : 0)
 }
 
-const interval = (event?: Tournament) =>
-  event?.status === 'COMPLETED'
-    ? 60 * minute
-    : event?.status === 'UNSTARTED' && Date.parse(event.info?.start ?? '') > now() + 3600000
-      ? 15 * minute
-      : minute
-
-// Cache failures are independent. A stalled DB must never block score updates.
-async function optional<T>(name: string, run: () => Promise<T>): Promise<T | undefined> {
-  let timer: NodeJS.Timeout | undefined
-  try {
-    return await Promise.race([
-      run(),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('timeout')), 4000)
-      }),
-    ])
-  } catch (error) {
-    const code = error instanceof Error && 'code' in error ? String(error.code) : ''
-    console.warn('[scores] ' + name + ' unavailable', /^[A-Z0-9_]+$/.test(code) ? code : '')
-  } finally {
-    clearTimeout(timer)
-  }
+function interval(event: Tournament) {
+  if (event.status === 'COMPLETED')
+    return now() - Date.parse(event.updatedAt) > 2 * 86400000 ? 1440 * minute : 60 * minute
+  const until = Date.parse(event.info?.start ?? '') - now()
+  if (event.status === 'UNSTARTED' && until > 3600000)
+    return until > 86400000 ? 60 * minute : 15 * minute
+  return minute
 }
 
 function unpack(blob: Buffer) {
@@ -444,13 +454,6 @@ function createCache() {
         queueLimit: 4,
       })
     : undefined
-  const redis = process.env.REDIS_URL
-    ? createClient({
-        url: process.env.REDIS_URL,
-        socket: { connectTimeout: 2500, reconnectStrategy: false },
-        disableOfflineQueue: true,
-      }).on('error', () => console.warn('[scores] Redis disconnected'))
-    : undefined
   let initialized = false
   let reportedPersistence = false
   async function database() {
@@ -469,16 +472,62 @@ function createCache() {
         sample MEDIUMBLOB,
         INDEX latest (checked_at)
       )`)
+      await mysql.query(`CREATE TABLE IF NOT EXISTS riftbound_rosters (
+        player_id VARBINARY(100) NOT NULL,
+        event_id VARCHAR(24) NOT NULL,
+        checked_at CHAR(24) NOT NULL,
+        PRIMARY KEY (player_id,event_id),
+        INDEX by_event (event_id,checked_at)
+      )`)
       initialized = true
     }
     return mysql
   }
-  async function connect() {
-    if (!redis) throw new Error('Missing Redis')
-    if (!redis.isOpen) await redis.connect()
-    return redis
+  // The empty ID marks an indexed revision, even for empty or unlisted events.
+  // Results always come from the current verified snapshot, never from old membership rows.
+  async function indexRoster(snapshot: Snapshot) {
+    const { event, checkedAt } = snapshot
+    const ids = publicRoster(event) ? event.players.map((p) => p.id) : []
+    const rows = ['', ...ids].map((id) => [id, eventInfo(event).id, checkedAt])
+    await (
+      await database()
+    ).query(
+      'INSERT INTO riftbound_rosters (player_id,event_id,checked_at) VALUES ? ON DUPLICATE KEY UPDATE checked_at=GREATEST(checked_at,?)',
+      [rows, checkedAt],
+    )
   }
-
+  let filling: Promise<void> | undefined
+  async function fillRosters() {
+    const db = await database()
+    let cursor = ''
+    for (;;) {
+      const [rows] = await db.query<RowDataPacket[]>(
+        `SELECT e.event_id,e.payload FROM riftbound_events e LEFT JOIN riftbound_rosters r ON r.event_id=e.event_id AND r.player_id='' AND r.checked_at=e.checked_at WHERE r.event_id IS NULL AND e.event_id>? ORDER BY e.event_id LIMIT 20`,
+        [cursor],
+      )
+      for (const row of rows) await indexRoster(unpack(row.payload))
+      if (rows.length < 20) return
+      cursor = rows.at(-1)!.event_id
+    }
+  }
+  async function playerEvents(id: string) {
+    if (!mysql) return []
+    return (
+      (await optional('Player history', async () => {
+        await (filling ??= fillRosters().catch((error) => {
+          filling = undefined
+          throw error
+        }))
+        const [rows] = await (
+          await database()
+        ).execute<RowDataPacket[]>(
+          'SELECT e.payload FROM riftbound_rosters r JOIN riftbound_events e ON e.event_id=r.event_id AND e.checked_at=r.checked_at WHERE r.player_id=?',
+          [id],
+        )
+        return rows.map((row) => unpack(row.payload).event)
+      })) ?? []
+    )
+  }
   async function history() {
     if (!mysql) return []
     return (
@@ -546,6 +595,7 @@ function createCache() {
                 ),
           ),
       ])
+      if (sqlWrite && id !== NA) await optional('Roster index', () => indexRoster(snapshot))
       if (!reportedPersistence && (!redis || redisWrite) && (!mysql || sqlWrite)) {
         console.info('[scores] Snapshot saved', {
           mysql: Boolean(sqlWrite),
@@ -573,7 +623,7 @@ function createCache() {
     return { restore, persist, reserve, defer }
   }
 
-  return { forEvent, history }
+  return { forEvent, history, playerEvents }
 }
 const archive = new Map<string, Sample>()
 function track(event: Tournament) {
@@ -620,7 +670,7 @@ function createStore(id: string) {
       return
     }
     try {
-      const event = await Effect.runPromise(fetchEvent(id))
+      const event = await Effect.runPromise(fetchEvent(id, current?.event))
       if (current) validate(event, current.event)
       if (failures || event.rounds.length !== current?.event.rounds.length) {
         console.info('[scores] Synced PlayRiftbound', {
@@ -686,7 +736,7 @@ function createStore(id: string) {
     return inFlight
   }
 
-  return async function read(manual: boolean) {
+  async function read(manual: boolean) {
     accessed = now()
     await (hydrated ??= restore())
     const pending = update()
@@ -696,6 +746,7 @@ function createStore(id: string) {
       ? { ...current, stale: true }
       : current
   }
+  return Object.assign(read, { peek: () => current?.event })
 }
 
 const stores = new Map<string, ReturnType<typeof createStore>>()
@@ -802,4 +853,26 @@ export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
     .filter((s) => s.info.id !== id && s.info.url !== info.url && compatible(info, s.info))
     .sort((a, b) => a.info.start.localeCompare(b.info.start))
   return { ...snapshot, qualifiers, samples }
+}
+
+// Profiles use the saved index across every set and format. The health probe
+// primes NA when the process starts. A profile never initiates an upstream poll.
+const profileReads = new Map<string, Promise<Tournament[]>>()
+export async function readCareer(id: string) {
+  if (!playerKey(id)) return null
+  let request = profileReads.get(id)
+  if (!request) {
+    request = shared.playerEvents(id).finally(() => profileReads.delete(id))
+    profileReads.set(id, request)
+  }
+  const [saved, na] = await Promise.all([
+    request,
+    stores.get(NA)?.peek() ??
+      shared
+        .forEvent(NA)
+        .restore()
+        .then((r) => r?.event),
+  ])
+  const warm = [...stores.values()].flatMap((store) => store.peek() ?? [])
+  return careerFor(id, [europe, ...saved, ...(na ? [na] : []), ...warm])
 }

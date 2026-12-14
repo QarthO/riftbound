@@ -4,11 +4,9 @@
 .tourNav button,
 .near,
 .near strong,
-.finder form,
 .tourFilters,
 .tourFilters > label,
 .circuit time,
-.places button,
 .regions button,
 .metaLine,
 .statScope > div:first-child,
@@ -135,12 +133,6 @@
   color: #c9ced8;
   font-size: 12px;
 }
-.finder form {
-  margin: 16px 0;
-}
-.finder form button {
-  height: 40px;
-}
 .finder button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -155,33 +147,6 @@
 }
 .near strong svg {
   color: var(--gold);
-}
-.tourFilters {
-  flex-wrap: wrap;
-}
-.tourFilters input[type='date'] {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 6px;
-  border-radius: 8px;
-  height: 40px;
-}
-.tourFilters select {
-  padding: 0 12px;
-  color: var(--text);
-}
-.tourFilters .search {
-  min-width: 170px;
-}
-.places {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.places button {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--hover);
 }
 .tourList button {
   width: 100%;
@@ -448,15 +413,6 @@
     max-width: 100%;
     object-position: 56% center;
   }
-  .tourFilters select {
-    flex: 1;
-    max-width: 100%;
-    min-width: 104px;
-    padding-inline: 4px;
-  }
-  .tourFilters > label.search {
-    flex-basis: 100%;
-  }
   .statScope button,
   .tourFilters,
   .near strong {
@@ -500,23 +456,145 @@
     gap: 0;
   }
 }
-.recentEvents {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  overflow: auto;
-  padding: 4px;
-  margin-bottom: 20px;
-  font-size: 13px;
+.finder .tourFilters {
+  display: grid;
+  grid-template-columns: minmax(215px, 1.5fr) 168px 196px minmax(164px, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+.tourFilters .filterTrigger,
+.tourFilters .search {
+  width: 100%;
+  min-width: 0;
+}
+.tourFilters svg,
+.locationMenu svg {
+  flex-shrink: 0;
+}
+.locationMenu.filterMenu {
+  width: min(420px, var(--available-width));
+}
+.locationMenu .filterOption span {
+  overflow-wrap: anywhere;
+}
+.finder .near {
+  margin: 12px 0;
+  gap: 12px;
+}
+.finder .near strong {
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.recentEvents button {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 10px;
-  max-width: 275px;
+.near strong svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.near a {
   flex-shrink: 0;
+}
+.finderList {
+  min-height: max(440px, 80svh);
+}
+.finder .raceNote {
+  min-height: 2.9em;
+  margin: 0 0 6px;
+}
+@media (min-width: 640px) {
+  .finder .raceNote {
+    min-height: 1.45em;
+  }
+}
+.finderList button {
+  grid-template-columns: 205px minmax(0, 1fr) 170px 16px;
+  height: 84px;
+}
+.finderList button > span:nth-child(3) {
+  text-align: right;
+}
+.finderList :is(strong, small) {
+  display: block;
+  white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
+}
+.eventSkeleton i {
+  display: block;
+  height: 84px;
+  border-bottom: 1px solid var(--line);
+  background:
+    linear-gradient(var(--line) 0 0) 16px 28px/42% 9px no-repeat,
+    linear-gradient(var(--hover) 0 0) 16px 48px/62% 7px no-repeat;
+}
+.dateMenu {
+  padding: 12px;
+  border: 1px solid #41444f;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 10px 30px #0008;
+  max-height: var(--available-height);
+  overflow: auto;
+}
+.dateMenu .rdp-root {
+  --rdp-accent-color: var(--gold);
+  --rdp-day-width: min(38px, 11.6vw);
+  --rdp-day-height: 36px;
+  --rdp-day_button-width: var(--rdp-day-width);
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-border-radius: 8px;
+  --rdp-outside-opacity: 0.46;
+}
+.dateMenu .rdp-caption_label {
+  font-size: 15px;
+}
+.dateMenu .rdp-day_button:hover {
+  background: var(--hover);
+}
+.dateMenu .rdp-selected .rdp-day_button {
+  background: var(--gold);
+  color: var(--bg);
+  font-size: 14px;
+}
+.dateMenu > div:last-child {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.dateMenu > div:last-child button {
+  padding: 7px 3px;
+  color: var(--gold);
+  font-size: 12px;
+}
+@media (max-width: 880px) {
+  .finder .tourFilters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .finderList button {
+    grid-template-columns: 180px minmax(0, 1fr) 140px 16px;
+  }
+}
+@media (max-width: 760px) {
+  .finderList button {
+    grid-template-columns: minmax(0, 1fr) 16px;
+    height: 116px;
+  }
+  .finderList button > span:nth-child(3) {
+    text-align: left;
+  }
+  .eventSkeleton i {
+    height: 116px;
+  }
+  .tourFilters .search {
+    grid-column: 1/-1;
+  }
+  .tourFilters .filterTrigger {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 8px;
+  }
 }
