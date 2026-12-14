@@ -23,7 +23,14 @@ import { legendName, legendTitle, legendArt, Portrait } from '../legends'
 import { played, rateLabel, winRate } from '../legend-stats'
 import { pathFor } from '../paths'
 import { normalizeSearch } from '../presentation'
-import { statsUrl, historyStats, type StatsFeed, type StatsSearch, type StatsView } from '../stats'
+import {
+  statsUrl,
+  statsSubject,
+  historyStats,
+  type StatsFeed,
+  type StatsSearch,
+  type StatsView,
+} from '../stats'
 import { watchUpdates } from '../updates'
 import { Header, Footer } from './Header'
 import { SetLabel, setSuffix } from './SetLabel'
@@ -544,7 +551,9 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
       <Header go={go} current="stats" />
       <main className="wrap archive">
         <div className="archiveHeading">
-          <h1>Legend stats</h1>
+          <h1 className={where.legend ? 'selectedLegendTitle' : undefined}>
+            {statsSubject(where)}
+          </h1>
           <InfoTip label="About Legend stats">
             Completed solo Constructed events with published Legends, by local start date. Win rate
             counts draws and double losses. Byes and pending matches are excluded.
@@ -609,6 +618,21 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
               />
             </div>
           </div>
+        )}
+        {!where.legend && !filtered && view.rows.length > 0 && (
+          <details className="browseIndex">
+            <summary>Browse Legends A–Z</summary>
+            <div className="browseGrid">
+              {view.rows
+                .filter((row) => played(row))
+                .sort((a, b) => legendTitle(a.code).localeCompare(legendTitle(b.code), 'en'))
+                .map(({ code }) => (
+                  <AppLink key={code} href={statsUrl({ legend: code })}>
+                    {legendTitle(code)}
+                  </AppLink>
+                ))}
+            </div>
+          </details>
         )}
       </main>
       <Footer />

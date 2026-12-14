@@ -165,6 +165,7 @@ function loadOverview(): Promise<Overview> {
     new Promise<Overview>((resolve) => setTimeout(() => resolve(fallback), 250)),
   ])
 }
+export const trackedPageSize = 50
 export function trackedPage(params: URLSearchParams) {
   return timed('events.search', () => findEvents(params))
 }
@@ -175,10 +176,11 @@ async function findEvents(params: URLSearchParams) {
   const rows = tracked
     .filter(eventFilter(params))
     .filter((t) => !type || t.type === type)
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id.localeCompare(b.id))
   return {
-    items: rows.slice(start, start + 50),
-    next: rows.length > start + 50 ? String(start + 50) : null,
+    count: Math.ceil(rows.length / trackedPageSize),
+    items: rows.slice(start, start + trackedPageSize),
+    next: rows.length > start + trackedPageSize ? String(start + trackedPageSize) : null,
     stale: false,
   }
 }

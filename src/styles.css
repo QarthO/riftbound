@@ -306,6 +306,13 @@ footer a {
   margin-right: 18px;
   color: var(--text);
 }
+footer summary {
+  color: var(--text);
+  cursor: pointer;
+}
+footer details {
+  overflow-wrap: anywhere;
+}
 footer div {
   display: flex;
   flex-wrap: wrap;
@@ -1148,8 +1155,22 @@ main:has(.filterbar, .directoryBar) {
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
-.board td:nth-child(3) button {
-  width: 100%;
+.standingName,
+.qualifiedPlayer {
+  display: flex;
+  align-items: center;
+}
+.standingName button,
+.qualifiedPlayer button {
+  min-width: 0;
+  flex: 1;
+}
+.qualifiedPlayer {
+  padding-right: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.regions .qualifiedPlayer button:not(.raceLink) {
+  border-bottom: 0;
 }
 .board tr > *:nth-child(-n + 2) {
   text-align: center;
@@ -2176,7 +2197,7 @@ dialog::backdrop {
 .profileButton:hover {
   background: #f7c86517;
 }
-.person .profileShortcut {
+.profileShortcut.icon {
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -2278,10 +2299,55 @@ dialog::backdrop {
   footer.wrap div {
     row-gap: 2px;
   }
+  footer summary {
+    line-height: 38px;
+  }
   footer.wrap a {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     min-height: 38px;
   }
+}
+
+.browseIndex {
+  margin: 18px 0;
+}
+.browseIndex summary {
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 14px;
+  padding-block: 8px;
+}
+.browseGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  padding: 10px;
+}
+.browseGrid a {
+  padding: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+}
+.browseGrid a:hover,
+.browseGrid a:focus-visible,
+.browseGrid a[aria-current] {
+  background: var(--hover);
+  color: var(--gold);
+}
+.browseGrid small {
+  color: var(--muted);
+}
+.browseNav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin-block: 18px;
+  font-size: 14px;
+}
+.browseNav a {
+  padding-block: 10px;
+  color: var(--gold);
 }

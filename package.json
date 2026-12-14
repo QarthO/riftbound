@@ -9,7 +9,8 @@
     "typecheck": "tsrs --noEmit",
     "lint": "vp lint",
     "format": "vp fmt",
-    "test": "vp test run"
+    "test": "vp test run",
+    "test:seo": "pnpm build && node scripts/seo-smoke.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest'
 import { publicRedirect } from './paths'
-import { eventPage, pageHead } from './seo'
+import type { Tournament } from './model'
+import { titleFor } from './presentation'
+import { eventLegendSummary, eventPage, pageHead } from './seo'
 import { sitemapPaths, sitemapXml } from './server/sitemap'
 import { featured, NA } from './events'
 import { origin } from './site'
 
-it('moves old links in one temporary hop, with the full destination and no open redirect', () => {
+it('moves old links in one permanent hop, with the full destination and no open redirect', () => {
   const old = 'https://riftbound.qdev.gg'
   const query = '?legend=sfd-185&vs=sfd-195&set=A%20B'
   for (const path of [
@@ -16,8 +18,8 @@ it('moves old links in one temporary hop, with the full destination and no open 
     '//outside.example/x',
   ]) {
     const res = publicRedirect(new URL(old + path))
-    expect(res?.status).toBe(307)
-    expect(res?.headers.get('cache-control')).toBe('no-store')
+    expect(res?.status).toBe(308)
+    expect(res?.headers.get('cache-control')).toBe('public,max-age=3600')
     expect(res?.headers.get('location')).toBe(origin + path)
     expect(publicRedirect(new URL(origin + path))).toBeUndefined()
   }
@@ -26,7 +28,12 @@ it('moves old links in one temporary hop, with the full destination and no open 
       new URL(old + '/?event=' + NA + '&tab=Matches&round=11&match=123456789012345678'),
     )?.headers.get('location'),
   ).toBe(origin + '/events/' + NA + '/matches?round=11&match=123456789012345678')
-  expect(publicRedirect(new URL(old + '/api/performance'), 'POST')?.status).toBe(307)
+  const head = publicRedirect(new URL(old + '/players/?ref=a%2Fb&ref=c'), 'HEAD')
+  expect(head?.status).toBe(308)
+  expect(head?.headers.get('location')).toBe(origin + '/players?ref=a%2Fb&ref=c')
+  const post = publicRedirect(new URL(old + '/api/performance?event=42'), 'POST')
+  expect(post?.status).toBe(308)
+  expect(post?.headers.get('location')).toBe(origin + '/api/performance?event=42')
 })
 it('normalizes www and old public paths without redirecting the health check or API requests', () => {
   for (const [input, path] of [
@@ -82,4 +89,45 @@ it('publishes deduplicated profiles, skips unpaired entries and external events,
   expect(sitemapXml(large, null)).toContain('/sitemap.xml?part=2')
   expect(sitemapXml(large, '2')).toContain('/players/45000</loc>')
   expect(sitemapXml(large, '3')).toBeNull()
+})
+
+it('indexes tabs when the underlying event data arrives and keeps the preview available', () => {
+  const info = featured.guangzhou
+  const upcoming = {
+    info,
+    status: 'UNSTARTED',
+    rounds: [],
+    players: [],
+    matches: [],
+    updatedAt: '',
+  }
+  expect(eventPage(info, {}, upcoming).noindex).toBe(false)
+  const published: Tournament = {
+    ...upcoming,
+    status: 'COMPLETED',
+    players: ['a', 'b'].map((id, i) => ({
+      id,
+      name: id,
+      tag: '',
+      status: 'ACTIVE',
+      legend: i ? 'rad-149' : 'ogn-247',
+    })),
+    rounds: [
+      { number: 1, stage: 3, standings: [], startedAt: null, duration: 60, status: 'FINALIZED' },
+    ],
+    matches: [
+      { id: 'm', round: 1, a: 'a', b: 'b', table: 1, games: [], scoreA: 2, scoreB: 1, result: 'a' },
+    ],
+  }
+  for (const tab of ['Matches', 'Bracket', 'Schedule', 'Players', 'Legends'] as const) {
+    expect(eventPage(info, { tab }, upcoming).noindex).toBe(true)
+    expect(eventPage(info, { tab }, published).noindex).toBe(false)
+  }
+  expect(eventPage(info, { tab: 'Following' }, published).noindex).toBe(true)
+  expect(eventLegendSummary(published)).toContain("2 entries · 1 match · Kai'Sa 100.0%")
+  expect(eventLegendSummary(upcoming)).toContain('preview')
+  expect(titleFor(upcoming, {})).toContain(
+    'Preview | Riftbound China Regional Championship · Guangzhou, China · Jan 2–3, 2027',
+  )
+  expect(titleFor(published, {})).toMatch(/^Results /)
 })

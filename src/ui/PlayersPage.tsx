@@ -99,6 +99,9 @@ export function PlayersPage({ go }: { go: (tour: 'events' | 'worlds') => void })
             Includes archived UVS results. Inferred links require a unique handle and a qualifying
             finish.
           </InfoTip>
+          <a className="browseLink" href="/players/page/1">
+            Browse A–Z
+          </a>
           <span>
             {feed?.total.toLocaleString('en-US') ?? '…'} players · {event ? 1 : feed?.events.length}{' '}
             {event || feed?.events.length === 1 ? 'event' : 'events'}

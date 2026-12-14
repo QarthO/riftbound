@@ -41,16 +41,34 @@ export type Round = {
   duration: number // minutes
   standings: Standing[]
 }
+export type Venue = {
+  label: string
+  address: {
+    streetAddress: string
+    addressLocality: string
+    addressRegion?: string
+    postalCode?: string
+    addressCountry: string
+  }
+  geo?: { latitude: number; longitude: number }
+}
 export type Tournament = {
   archiveRank?: number
   archiveAwards?: string[]
   info?: import('./events').EventInfo
+  venue?: Venue
   updatedAt: string // Riot timestamp
   status: string
   players: Player[]
   matches: Match[]
   rounds: Round[] // published rounds only
 }
+export class ScoresUnavailable extends Error {
+  constructor(readonly status: 404 | 503) {
+    super(status === 404 ? 'Event not found' : 'Tournament scores temporarily unavailable')
+  }
+}
+
 export type Snapshot = {
   samples?: import('./history').Sample[]
   qualifiers?: { event: string; player: Player }[]

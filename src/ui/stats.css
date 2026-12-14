@@ -628,3 +628,10 @@
     max-height: clamp(195px, calc(100dvh - var(--bar-height) - 403px), 384px);
   }
 }
+
+.archiveHeading .selectedLegendTitle {
+  white-space: normal;
+  font-size: clamp(21px, 3vw, 34px);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}

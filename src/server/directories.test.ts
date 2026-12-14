@@ -112,3 +112,40 @@ it('queries the preceding UTC day for cities east of UTC and filters local start
     }),
   ).toBe(false)
 })
+
+it('paginates every public paired ID once, breaking name ties by ID and preferring the latest name', async () => {
+  const { profilePage } = await import('./profile-index')
+  const rows = Array.from({ length: 201 }, (_, i) => ({
+    id: 'id' + String(i).padStart(3, '0'),
+    name: 'Same',
+    tag: '',
+    legend: null,
+    paired: true,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+  }))
+  const feed: PlayerFeed = {
+    revision: '1',
+    stale: false,
+    events: [
+      { info: featured[CN], rows: [{ ...rows[200], name: 'A newer name' }] },
+      {
+        info: featured[NA],
+        rows: [
+          ...rows.slice().reverse(),
+          { ...rows[0], id: 'waiting', paired: false },
+          { ...rows[0], id: 'bad/id' },
+        ],
+      },
+    ],
+  }
+  const pages = [1, 2, 3].map((page) => profilePage(feed, page)!)
+  expect(pages[0].ranges).toHaveLength(3)
+  expect(pages.map((p) => p.items.length)).toEqual([100, 100, 1])
+  expect(pages.flatMap((p) => p.items.map((item) => item.id))).toEqual([
+    'id200',
+    ...rows.slice(0, 200).map((r) => r.id),
+  ])
+  for (const invalid of [0, 1.5, 4, NaN]) expect(profilePage(feed, invalid)).toBeNull()
+})

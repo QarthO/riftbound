@@ -158,7 +158,13 @@ export function Header({
     </header>
   )
 }
-export function Footer({ url = 'https://playriftbound.com/en-US/events' }: { url?: string }) {
+export function Footer({
+  url = 'https://playriftbound.com/en-US/events',
+  venue,
+}: {
+  url?: string
+  venue?: { label: string; mapUrl: string }
+}) {
   return (
     <footer className="wrap">
       <div>
@@ -170,6 +176,14 @@ export function Footer({ url = 'https://playriftbound.com/en-US/events' }: { url
           Official event <ExternalLink size={12} />
         </a>
         <a href="/art/credits.txt">Art credits</a>
+        {venue && (
+          <details>
+            <summary>Venue address</summary>
+            <a href={venue.mapUrl} target="_blank" rel="noreferrer">
+              {venue.label}
+            </a>
+          </details>
+        )}
       </div>
       Riftline was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by Riot
       Games. Riot Games does not endorse or sponsor this project.

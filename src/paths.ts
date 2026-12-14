@@ -82,7 +82,7 @@ export function publicRedirect(url: URL, method = 'GET') {
   const path = target.pathname + target.search
   const location = legacy || www || url.hostname === domain ? origin + path : path
   return new Response(null, {
-    status: legacy ? 307 : 308,
-    headers: { Location: location, 'Cache-Control': legacy ? 'no-store' : 'public,max-age=3600' },
+    status: 308,
+    headers: { Location: location, 'Cache-Control': 'public,max-age=3600' },
   })
 }
