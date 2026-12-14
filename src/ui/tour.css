@@ -448,9 +448,6 @@
   }
 }
 @media (max-width: 345px) {
-  .switchEvent svg:last-child {
-    display: none;
-  }
   .switchEvent {
     font-size: 11px;
   }
@@ -628,9 +625,6 @@
     margin-left: 4px;
   }
   .statsLink span {
-    display: none;
-  }
-  .top .switchEvent svg:last-child {
     display: none;
   }
   .tourNav {

@@ -24,7 +24,8 @@ export function writePath(url: URL) {
   const q = url.searchParams
   const tour = q.get('tour'),
     id = q.get('event'),
-    tab = q.get('tab')
+    tab =
+      q.has('prizes') && (!q.get('tab') || q.get('tab') === 'Standings') ? 'Prizes' : q.get('tab')
   if (tour === 'events' || tour === 'worlds') {
     url.pathname = '/' + tour
     for (const k of ['tour', 'event', 'tab']) q.delete(k)

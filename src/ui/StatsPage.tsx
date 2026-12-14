@@ -26,6 +26,7 @@ import './legends.css'
 import './stats.css'
 
 type Props = {
+  saved?: Set<string>
   leaders?: { rows: PlayerSummary[]; stale: boolean }
   feed: StatsFeed
   failed: boolean
@@ -174,12 +175,13 @@ function Results({
   change,
   options,
   leaders,
+  saved,
 }: {
   mode: Mode
   setMode: (value: Mode) => void
   view: StatsView
   options: ReturnType<typeof choice>[]
-} & Pick<Props, 'where' | 'change' | 'leaders'>) {
+} & Pick<Props, 'where' | 'change' | 'leaders' | 'saved'>) {
   const { legend, code, result, history } = view
   const [expanded, expand] = useState(false)
   const vs = where.vs
@@ -268,7 +270,7 @@ function Results({
       </div>
       {mode === 'players' && !vs ? (
         leaders ? (
-          <TopPlayers compact rows={leaders.rows} code={code} stale={leaders.stale} />
+          <TopPlayers saved={saved} compact rows={leaders.rows} code={code} stale={leaders.stale} />
         ) : (
           <p className="archiveEmpty">Player rankings unavailable</p>
         )
@@ -318,7 +320,11 @@ function Results({
               return (
                 <a
                   key={t.id}
-                  href={pathFor({ event: t.id, tab: 'Legends', scope: 'event', legend: code, vs })}
+                  href={
+                    t.id.startsWith('uvs-')
+                      ? 'https://locator.riftbound.uvsgames.com/events/' + t.id.slice(4)
+                      : pathFor({ event: t.id, tab: 'Legends', scope: 'event', legend: code, vs })
+                  }
                   className="archivePoint"
                   title={t.name}
                 >
@@ -364,7 +370,7 @@ function Results({
   )
 }
 
-export function StatsPage({ feed, leaders, failed, where, change, go }: Props) {
+export function StatsPage({ feed, saved, leaders, failed, where, change, go }: Props) {
   const [selected, setMode] = useState<Mode | undefined>()
   const mode =
     where.vs && (!selected || selected === 'players' || selected === 'share')
@@ -478,6 +484,7 @@ export function StatsPage({ feed, leaders, failed, where, change, go }: Props) {
                 mode={mode}
                 setMode={setMode}
                 leaders={leaders}
+                saved={saved}
                 view={view}
                 options={options}
                 where={where}

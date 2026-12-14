@@ -74,3 +74,10 @@ test('round trips public URLs, tabs, numeric IDs, scopes and context', () => {
     ).toMatchObject(state)
   }
 })
+test('moves legacy standings prize links to the dedicated prizes tab', () => {
+  expect(pathFor({ event: NA, tab: 'Standings', prizes: 'best', legend: 'rad-149' })).toBe(
+    '/events/' + NA + '/prizes?prizes=best&legend=rad-149',
+  )
+  const url = readPath(new URL('https://example.org/events/' + NA + '/prizes'))
+  expect(parseLocation(Object.fromEntries(url.searchParams)).tab).toBe('Prizes')
+})

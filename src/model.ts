@@ -1,4 +1,5 @@
 export type Player = {
+  profileId?: string
   id: string
   name: string
   tag: string
@@ -38,6 +39,7 @@ export type Round = {
   standings: Standing[]
 }
 export type Tournament = {
+  archiveRank?: number
   info?: import('./events').EventInfo
   updatedAt: string // Riot timestamp
   status: string

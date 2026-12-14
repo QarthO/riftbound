@@ -1,3 +1,4 @@
+import { legacyIndex, sameCompetition } from './legacy'
 import { createHash } from 'node:crypto'
 import { rosterEvent, type PlayerFeed, topPlayers } from '../players'
 import {
@@ -645,7 +646,8 @@ function createCache() {
                 ),
           ),
       ])
-      if (extra || id === NA) statsUntil = 0
+      statsUntil = 0
+      directoryUntil = 0
       if (sqlWrite && id !== NA) await optional('Roster index', () => indexRoster(snapshot))
       if (!reportedPersistence && (!redis || redisWrite) && (!mysql || sqlWrite)) {
         console.info('[scores] Snapshot saved', {
@@ -891,7 +893,20 @@ export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
     for (const row of rows)
       if (archive.size < 100 && !archive.has(row.info.id)) archive.set(row.info.id, row)
   }))
-  const events = na ? [europe, na.event] : [europe]
+  const { legacy } = await readIndex()
+  const replacement = legacy.euNative
+    ? (stores.get(legacy.euNative)?.peek() ??
+      (await shared.forEvent(legacy.euNative).restore())?.event)
+    : undefined
+  const eu = replacement
+    ? { ...replacement, info: { ...featured[EU], url: replacement.info!.url } }
+    : {
+        ...europe,
+        players: europe.players.map((p) =>
+          legacy.links.has(p.id) ? { ...p, profileId: legacy.links.get(p.id) } : p,
+        ),
+      }
+  const events = [eu, ...(na ? [na.event] : [])]
   const qualifiers = [...events, ...(china ? [china.event] : [])].flatMap((e) => {
     const cut = e.rounds.find((r) => r.stage === 3)
     if (!cut) return []
@@ -900,10 +915,13 @@ export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
     return e.players.filter((p) => ids.has(p.id)).map((player) => ({ event: e.info!.id, player }))
   })
   const info = snapshot.event.info!
-  const samples = [...events.map(sample), ...archive.values()]
+  const samples = [
+    ...events.map(sample),
+    ...[...archive.values()].filter((s) => s.info.id !== legacy.euNative),
+  ]
     .filter((s) => s.info.id !== id && s.info.url !== info.url && compatible(info, s.info))
     .sort((a, b) => a.info.start.localeCompare(b.info.start))
-  return { ...snapshot, qualifiers, samples }
+  return { ...snapshot, event: id === EU ? eu : snapshot.event, qualifiers, samples }
 }
 
 // Profiles use the saved index across every set and format. The health probe
@@ -911,6 +929,9 @@ export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
 const profileReads = new Map<string, Promise<Tournament[]>>()
 export async function readCareer(id: string) {
   if (!playerKey(id)) return null
+  const { legacy, feed, ranks } = await readIndex()
+  id = legacy.links.get(id) ?? id
+  const original = legacy.reverse.get(id)
   let request = profileReads.get(id)
   if (!request) {
     request = shared.playerEvents(id).finally(() => profileReads.delete(id))
@@ -925,7 +946,34 @@ export async function readCareer(id: string) {
         .then((r) => r?.event),
   ])
   const warm = [...stores.values()].flatMap((store) => store.peek() ?? [])
-  return careerFor(id, [europe, ...saved, ...(na ? [na] : []), ...warm])
+  const history = legacy.entries.flatMap((e) => e.appearance(original ?? id) ?? [])
+  const events = [
+    ...history,
+    ...(legacy.active.has(EU) ? [europe] : []),
+    ...saved,
+    ...(na ? [na] : []),
+    ...warm,
+  ]
+  const career = careerFor(id, events, original)
+  if (!career) return null
+  const completed = (await readStats()).events
+  for (const row of career.byLegend) {
+    let positions = ranks.get(row.code)
+    if (!positions) {
+      const ids = new Set(
+        completed.filter((e) => e.rows.some((r) => r.code === row.code)).map((e) => e.info.id),
+      )
+      const ranked = topPlayers(
+        feed.events.filter((e) => ids.has(e.info.id)),
+        row.code,
+        Infinity,
+      )
+      positions = new Map(ranked.map((p) => [p.id, p.rank]))
+      ranks.set(row.code, positions)
+    }
+    row.rank = positions.get(id)
+  }
+  return career
 }
 
 let statsUntil = 0
@@ -934,7 +982,9 @@ const europeStats = eventStats(sample(europe))!
 async function buildStats(): Promise<StatsFeed> {
   const saved = await shared.historicalEvents()
   const byId = new Map(saved.events.map((e) => [e.info.id, e]))
-  byId.set(EU, europeStats)
+  const { legacy } = await readIndex()
+  if (legacy.active.has(EU)) byId.set(EU, europeStats)
+  for (const e of legacy.entries) if (e.stats) byId.set(e.event.info.id, e.stats)
   const na = stores.get(NA)?.peek() ?? (await shared.forEvent(NA).restore())?.event
   if (na?.status === 'COMPLETED') {
     const event = eventStats(sample(na))
@@ -972,27 +1022,33 @@ export function readStats() {
 }
 
 let directoryUntil = 0
-let directory: Promise<PlayerFeed> | undefined
-async function buildDirectory(): Promise<PlayerFeed> {
+let directory: ReturnType<typeof buildDirectory> | undefined
+async function buildDirectory() {
   const saved = await shared.rosterEvents()
   const byId = new Map(saved.events.map((event) => [event.info.id, event]))
   const na = stores.get(NA)?.peek() ?? (await shared.forEvent(NA).restore())?.event
-  for (const event of [europe, na, ...[...stores.values()].map((s) => s.peek())]) {
+  for (const event of [na, ...[...stores.values()].map((s) => s.peek())]) {
     if (!event) continue
     const result = rosterEvent(event)
     if (result) byId.set(result.info.id, result)
     else byId.delete(eventInfo(event).id)
   }
+  const legacy = legacyIndex(rosterEvent(europe)!, [...byId.values()])
+  for (const e of legacy.rosters) byId.set(e.info.id, e)
   const events = [...byId.values()].sort((a, b) => b.info.start.localeCompare(a.info.start))
   const revision = createHash('sha256').update(JSON.stringify(events)).digest('hex').slice(0, 16)
-  return { events, revision, stale: saved.stale || !na }
+  const feed: PlayerFeed = { events, revision, stale: saved.stale || !na }
+  return { feed, legacy, ranks: new Map<string, Map<string, number>>() }
 }
-export function readDirectory() {
+export async function readDirectory() {
+  return (await readIndex()).feed
+}
+function readIndex() {
   if (!directory || directoryUntil <= now()) {
     directoryUntil = now() + 5 * minute
     directory = buildDirectory()
       .then((data) => {
-        if (data.stale) directoryUntil = Math.min(directoryUntil, now() + 30000)
+        if (data.feed.stale) directoryUntil = Math.min(directoryUntil, now() + 30000)
         return data
       })
       .catch((error) => {
@@ -1002,7 +1058,7 @@ export function readDirectory() {
   }
   return directory
 }
-export async function readLeaders(where: StatsSearch) {
+export async function readLeaders(where: StatsSearch, all = false) {
   const [feed, players] = await Promise.all([readStats(), readDirectory()])
   const { events, code } = historyStats(feed.events, where)
   const ids = new Set(events.map((e) => e.info.id))
@@ -1011,8 +1067,58 @@ export async function readLeaders(where: StatsSearch) {
       ? topPlayers(
           players.events.filter((e) => ids.has(e.info.id)),
           code,
+          all ? Infinity : 5,
         )
       : [],
     stale: players.stale || feed.stale,
   }
+}
+
+// One historical city per 12-hour slot across the deployment. A full sweep
+// takes 6.5 days and shares the finder cache, budget and Riot cooldown.
+const venues: Record<string, [number, number]> = {
+  Houston: [29.76, -95.37],
+  Bologna: [44.49, 11.34],
+  'Las Vegas': [36.17, -115.14],
+  Lille: [50.63, 3.06],
+  Atlanta: [33.75, -84.39],
+  Sydney: [-33.87, 151.21],
+  Vancouver: [49.28, -123.12],
+  Utrecht: [52.09, 5.12],
+  Hartford: [41.76, -72.68],
+  Barcelona: [41.39, 2.17],
+  Singapore: [1.35, 103.82],
+  'Los Angeles': [34.05, -118.24],
+  Stuttgart: [48.78, 9.18],
+}
+let lastSlot = -1
+export function checkMigration() {
+  const slot = Math.floor(now() / (720 * minute))
+  if (
+    lastSlot === slot ||
+    !redis ||
+    !process.env.MYSQL_URL ||
+    process.env.RIFTLINE_UVS_BRIDGE === 'off'
+  )
+    return
+  lastSlot = slot
+  void optional('Migration check', async () => {
+    if (!(await (await connect()).set('riftbound:uvs:' + slot, '1', { NX: true, EX: 86400 })))
+      return
+    const { legacy } = await readIndex()
+    const cities = Object.keys(venues)
+    const city = cities[slot % cities.length]
+    const old =
+      city === 'Stuttgart'
+        ? featured[EU]
+        : legacy.entries.find((e) => e.event.info.city === city)?.event.info
+    if (!old || !legacy.active.has(old.id)) return
+    const [lat, lng] = venues[city]
+    const from = new Date(Date.parse(old.start) - 2 * 86400000).toISOString().slice(0, 10)
+    const page = await searchEvents(
+      new URLSearchParams({ lat: String(lat), lng: String(lng), from, type: 'REGIONAL' }),
+    )
+    const matches = page.items.filter((t) => sameCompetition({ ...old, city }, t))
+    if (matches.length === 1) await readSnapshot(matches[0].id)
+  })
 }

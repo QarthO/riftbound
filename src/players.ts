@@ -1,16 +1,19 @@
+import { bestOfWinners } from './prizes'
 import { playerKey, publicRoster } from './career'
 import { eventInfo, type EventInfo } from './events'
 import { legendCode } from './legend-stats'
 import type { Match, Player, Tournament } from './model'
 
-type Field = Pick<EventInfo, 'id' | 'name' | 'type' | 'start'>
+type Field = Pick<EventInfo, 'id' | 'name' | 'type' | 'start'> & { city?: string }
 type Appearance = Pick<Player, 'id' | 'name' | 'tag' | 'legend'> & {
+  bestOf?: boolean
+  sourceId?: string
   paired: boolean
   wins: number
   losses: number
   draws: number
 }
-export type PlayerEvent = { info: Field; rows: Appearance[] }
+export type PlayerEvent = { completed?: boolean; info: Field; rows: Appearance[] }
 export type PlayerFeed = { events: PlayerEvent[]; stale: boolean; revision: string }
 
 // The local match keys in comparison samples are event-prefixed. Only the
@@ -19,16 +22,20 @@ export function playerEvent({
   info,
   players,
   matches,
+  awards = [],
 }: {
   info: Field
   players: Map<string, Player>
   matches: Match[]
+  awards?: string[]
 }): PlayerEvent {
   const rows = new Map<string, Appearance>()
   for (const [key, p] of players) {
     if (!playerKey(p.id)) continue
     rows.set(key, {
-      id: p.id,
+      id: p.profileId ?? p.id,
+      ...(p.profileId ? { sourceId: p.id } : {}),
+      ...(awards.includes(p.id) ? { bestOf: true } : {}),
       name: p.name,
       tag: p.tag,
       legend: legendCode(p.legend) ?? null,
@@ -53,12 +60,16 @@ export function playerEvent({
 }
 export function rosterEvent(event: Tournament) {
   if (!publicRoster(event) || !event.players.length) return null
-  const { id, name, type, start } = eventInfo(event)
-  return playerEvent({
-    info: { id, name, type, start },
-    players: new Map(event.players.map((p) => [p.id, p])),
-    matches: event.matches,
-  })
+  const { id, name, type, start, city } = eventInfo(event)
+  return {
+    completed: event.status === 'COMPLETED',
+    ...playerEvent({
+      info: { id, name, type, start, city },
+      awards: [...bestOfWinners(event)],
+      players: new Map(event.players.map((p) => [p.id, p])),
+      matches: event.matches,
+    }),
+  }
 }
 
 export function level(t: Field) {
@@ -86,6 +97,9 @@ export type PlayerSummary = {
   draws: number
   total: number
   tier: number
+  rank?: number
+  bestOf?: boolean
+  sourceId?: string
   score: number
 }
 export function summarize(events: PlayerEvent[], legend?: string) {
@@ -114,6 +128,8 @@ export function summarize(events: PlayerEvent[], legend?: string) {
         }
         players.set(id, p)
       }
+      if (row.sourceId) p.sourceId = row.sourceId
+      if (row.bestOf) p.bestOf = true
       const alias = name + (tag ? '#' + tag : '')
       if (!p.aliases.includes(alias)) p.aliases.push(alias)
       if (!row.paired) continue
@@ -137,12 +153,13 @@ export function summarize(events: PlayerEvent[], legend?: string) {
   }
   return [...players.values()].map((p) => ({ ...p, score: (p.score + 2) / (p.total + 8) }))
 }
-export function topPlayers(events: PlayerEvent[], code: string) {
+export function topPlayers(events: PlayerEvent[], code: string, limit = 5) {
   return summarize(events, code)
     .filter((p) => p.total > 0)
     .sort(
       (a, b) =>
         b.score - a.score || b.total - a.total || b.tier - a.tier || a.id.localeCompare(b.id),
     )
-    .slice(0, 5)
+    .slice(0, limit)
+    .map((p, i) => ({ ...p, rank: i + 1 }))
 }

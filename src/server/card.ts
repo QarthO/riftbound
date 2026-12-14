@@ -301,7 +301,7 @@ export async function renderCard(
     if (!data.rows.length) text('Awaiting match results', 48, 288, 42, 1100, muted)
     if (data.rows.length === 2) footer('Win rates across all reported matches · Excludes byes')
   } else if (data.kind === 'standings') {
-    await header(data.caption + '   /   Standings')
+    await header(data.caption + '   /   ' + data.section)
     text(data.after, 47, 154, 65, 770, white, display)
     text(data.field + ' ranked players', 1151, 152, 31, 400, muted, body, 'right')
     for (const [i, { player, standing: s }] of data.leaders.entries()) {

@@ -1,3 +1,4 @@
+import { EU, NA } from './events'
 import { lookupLegend } from './legend-data'
 
 export const prizeRules =
@@ -43,4 +44,33 @@ export function chance(value: number, decided = false) {
   if (value < 0.001) return '<0.1%'
   if (value > 0.999) return '>99.9%'
   return (value * 100).toFixed(1) + '%'
+}
+
+// Best-Of is decided by the last Day 2 Swiss board, before the playoff cut.
+export function bestOfWinners(event: import('./model').Tournament) {
+  const winners = new Set<string>()
+  const info = event.info
+  if (!info || ![NA, EU].includes(info.id)) return winners
+  const board = (n?: number) =>
+    event.rounds.find((r) => r.number === n && ['FINALIZED', 'COMPLETED'].includes(r.status))
+      ?.standings
+  const dayOne = board(info.dayOne),
+    final = board(info.swiss)
+  if (!dayOne || !final || info.threshold == null) return winners
+  const qualified = new Set(
+    dayOne.filter((s) => s.points >= info.threshold!).map((s) => s.playerId),
+  )
+  const rows = final.filter((s) => qualified.has(s.playerId)).sort((a, b) => a.rank - b.rank)
+  if (rows.length !== qualified.size && !(info.id === EU && event.status === 'COMPLETED'))
+    return winners
+  const legends = new Map(event.players.map((p) => [p.id, bestLegend(p.legend)]))
+  const seen = new Set<string>()
+  for (const s of rows) {
+    const code = legends.get(s.playerId)
+    if (code && !seen.has(code)) {
+      seen.add(code)
+      winners.add(s.playerId)
+    }
+  }
+  return winners
 }

@@ -1,12 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { buildId } from '../updates'
-import { readSnapshot } from '../server/store'
+import { checkMigration, readSnapshot } from '../server/store'
 export const Route = createFileRoute('/api/health')({
   server: {
     handlers: {
       GET: async () => {
         try {
           const { event, checkedAt, stale } = await readSnapshot()
+          if (!stale) checkMigration()
           return Response.json(
             {
               build: buildId,

@@ -57,7 +57,7 @@ export function SearchBox({
     </label>
   )
 }
-export function StarButton({ p, v }: { p: Player; v: View }) {
+export function StarButton({ p, v }: { p: Player; v: Pick<View, 'saved' | 'toggle'> }) {
   const saved = v.saved.has(p.id)
   const label = (saved ? 'Unfollow ' : 'Follow ') + p.name
   return (
@@ -296,7 +296,7 @@ export function ProfileLink({ p, v, compact = false }: { p: Player; v: View; com
   if (!publicRoster(v.event)) return null
   return (
     <a
-      href={'/players/' + encodeURIComponent(p.id)}
+      href={'/players/' + encodeURIComponent(p.profileId ?? p.id)}
       className={compact ? 'icon profileShortcut' : 'profileButton'}
       title={'View profile for ' + p.name}
       aria-label={'View profile for ' + p.name}

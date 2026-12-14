@@ -1,3 +1,4 @@
+import { EU, NA } from '../events'
 import { createFileRoute } from '@tanstack/react-router'
 import { forecastFor } from '../server/forecast'
 import { indexEvent, parseLocation } from '../presentation'
@@ -8,7 +9,9 @@ export const Route = createFileRoute('/api/forecast')({
     handlers: {
       GET: async ({ request }) => {
         try {
-          const { event, samples } = await withHistory()
+          const { event, samples } = await withHistory(
+            new URL(request.url).searchParams.get('event') === EU ? EU : NA,
+          )
           const { scope } = parseLocation(Object.fromEntries(new URL(request.url).searchParams))
           const forecast = await forecastFor(
             event,

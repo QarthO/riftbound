@@ -7,7 +7,10 @@ import { legendArt, legendName, Portrait } from '../legends'
 import { record, normalizeSearch } from '../presentation'
 import { formatLabel } from '../events'
 import { pathFor } from '../paths'
-import { SearchBox } from './shared'
+import { useStars } from './useStars'
+import { Honors } from './Honors'
+import { level } from '../players'
+import { SearchBox, StarButton } from './shared'
 import { watchUpdates } from '../updates'
 import './career.css'
 
@@ -19,6 +22,7 @@ export function CareerPage({
   go: (tour: 'events' | 'worlds') => void
 }) {
   const { player: p, entries, byLegend } = data
+  const stars = useStars()
   const [search, setSearch] = useState('')
   useEffect(() => (import.meta.env.PROD ? watchUpdates() : undefined), [])
   const visible = entries.filter(({ info, player }) =>
@@ -46,6 +50,7 @@ export function CareerPage({
               <h1>{p.name}</h1>
               {p.tag && <span>#{p.tag}</span>}
             </div>
+            <StarButton p={p} v={stars} />
           </div>
           <dl>
             {[
@@ -67,8 +72,9 @@ export function CareerPage({
               <h2>
                 Tournament history
                 <InfoTip label="About tournament history">
-                  Saved results for this player ID. Older UVS accounts are separate. Byes and
-                  pending matches don't count toward the record.
+                  UVS links marked “Inferred” use a unique handle and qualifying finish. Legend
+                  ranks use all completed Constructed events. Records exclude byes and pending
+                  matches.
                 </InfoTip>
               </h2>
               <SearchBox label="Search tournaments or Legends" value={search} set={setSearch} />
@@ -77,9 +83,14 @@ export function CareerPage({
               {visible.map((e) => {
                 const t = e.info
                 const name = e.player.legend ? legendName(e.player.legend) : formatLabel(t.format)
+                const external = t.id.startsWith('uvs-')
+                const byes = e.matches.filter((m) => m.outcome === 'Bye').length
                 return (
                   <article key={t.id}>
-                    <a href={pathFor({ event: t.id, player: p.id })} className="careerEvent">
+                    <a
+                      href={external ? t.url : pathFor({ event: t.id, player: e.player.id })}
+                      className="careerEvent"
+                    >
                       <Portrait player={e.player} size={44} />
                       <div>
                         <strong>{t.name}</strong>
@@ -91,8 +102,10 @@ export function CareerPage({
                             timeZone: 'UTC',
                           })}{' '}
                           · {name}
-                          {t.city && ' · ' + t.city}
+                          {!external && t.city && ' · ' + t.city}
+                          {e.inferred && ' · Inferred'}
                         </small>
+                        {level(t) > 0 && <Honors tier={level(t)} bestOf={e.bestOf} />}
                       </div>
                       <div className="careerFinish">
                         <b>
@@ -101,6 +114,11 @@ export function CareerPage({
                             (e.status === 'UNSTARTED' ? 'Registered' : formatLabel(e.status))}
                         </b>
                         <small>{e.total ? record(e) + ' · ' + e.rate : 'No results yet'}</small>
+                        {byes > 0 && (
+                          <small>
+                            +{byes} {byes === 1 ? 'bye' : 'byes'}
+                          </small>
+                        )}
                       </div>
                       <ChevronRight size={17} />
                     </a>
@@ -123,12 +141,16 @@ export function CareerPage({
                             .join(' · ')
                           return (
                             <a
-                              href={pathFor({
-                                event: t.id,
-                                tab: 'Matches',
-                                round: m.round,
-                                match: m.id,
-                              })}
+                              href={
+                                external
+                                  ? t.url
+                                  : pathFor({
+                                      event: t.id,
+                                      tab: 'Matches',
+                                      round: m.round,
+                                      match: m.id,
+                                    })
+                              }
                               key={m.id}
                               data-result={m.outcome}
                               title={label}
@@ -165,6 +187,11 @@ export function CareerPage({
                       {record(row)} · {row.events} {row.events === 1 ? 'event' : 'events'}
                     </small>
                   </span>
+                  {row.rank && (
+                    <span className="legendPosition" title="All-time Legend rank">
+                      #{row.rank}
+                    </span>
+                  )}
                   <b>{row.rate}</b>
                 </a>
               ))}

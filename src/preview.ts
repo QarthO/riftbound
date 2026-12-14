@@ -54,11 +54,15 @@ function playerMatch(m: Match, id: string, players: Map<string, Player>) {
 }
 export function revision({ event, stale, samples, qualifiers }: Snapshot) {
   // Invalidate shared previews on archive corrections and qualification changes as well as live scores.
-  const deps = JSON.stringify([samples?.map((s) => [s.info.id, s.end, s.pairs.length]), qualifiers])
+  const deps = JSON.stringify([
+    event.players.map((p) => p.profileId).filter(Boolean),
+    samples?.map((s) => [s.info.id, s.end, s.pairs.length, s.players.flatMap((p) => p[3] ?? [])]),
+    qualifiers,
+  ])
   let hash = 0
   for (let i = 0; i < deps.length; i++) hash = (Math.imul(hash, 31) + deps.charCodeAt(i)) >>> 0
   return (
-    '4-' +
+    '5-' +
     Date.parse(event.updatedAt).toString(36) +
     '-' +
     hash.toString(36) +
@@ -227,8 +231,8 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       ].join(' / '),
     }
   }
-  if (tab === 'Standings' && where.prizes === 'draft') return draftPreview
-  if (tab === 'Standings') {
+  if (tab === 'Prizes' && where.prizes === 'draft') return draftPreview
+  if (tab === 'Standings' || tab === 'Prizes') {
     const r = where.round ? v.rounds.get(where.round) : v.standings
     const standings = r?.standings ?? []
     const leaders = standings
@@ -238,7 +242,8 @@ export function preview(snapshot: Snapshot, where: LocationState) {
     return {
       ...base,
       kind: 'standings' as const,
-      title: (where.prizes ? 'Prize race · ' : 'Standings · ') + after + ' — ' + tournament,
+      section: tab,
+      title: (tab === 'Prizes' ? 'Prizes · ' : 'Standings · ') + after + ' — ' + tournament,
       description:
         leaders
           .map(

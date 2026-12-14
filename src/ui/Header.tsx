@@ -1,12 +1,4 @@
-import {
-  Users,
-  ChartNoAxesColumn,
-  Earth,
-  Trophy,
-  ChevronDown,
-  Radio,
-  ExternalLink,
-} from 'lucide-react'
+import { Users, ChartNoAxesColumn, Earth, Trophy, Radio, ExternalLink } from 'lucide-react'
 import { Share } from './shared'
 import './tour.css'
 export function Header({
@@ -34,7 +26,6 @@ export function Header({
         >
           <Earth size={16} />
           <span>Events</span>
-          <ChevronDown size={14} />
         </button>
         <a
           href="/players"

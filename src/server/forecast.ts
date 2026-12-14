@@ -1,3 +1,4 @@
+import { EU } from '../events'
 import { setImmediate } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
 import type { Match, Tournament } from '../model'
@@ -56,7 +57,8 @@ export async function simulate(
     .filter((s) => qualified.has(s.playerId))
     .sort((a, b) => a.rank - b.rank)
   // Do not invent standings for missing entrants in a partial update.
-  if (!field.length || field.length !== qualified.size) return
+  const archivedEU = event.info?.id === EU && event.status === 'COMPLETED' && board.number === 12
+  if (!field.length || (!archivedEU && field.length !== qualified.size)) return
   const round = board.number,
     final = round === 12
   const reset = round > 6 && field.every((s) => s.wins + s.losses + s.draws <= round - 6)

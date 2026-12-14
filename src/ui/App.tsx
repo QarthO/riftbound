@@ -1,7 +1,9 @@
+import { useStars } from './useStars'
 import { useEffect, useState, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarDays,
+  Award,
   MapPin,
   RefreshCw,
   Star,
@@ -31,39 +33,9 @@ const navIcons = {
   Players: UsersRound,
   Legends: Crown,
   Schedule: CalendarDays,
+  Prizes: Award,
   Bracket: Trophy,
   Following: Star,
-}
-const STORAGE = 'riftline.na26.stars'
-function useStars() {
-  const [saved, set] = useState<Set<string>>(new Set())
-  useEffect(() => {
-    function read() {
-      try {
-        const list: unknown = JSON.parse(localStorage.getItem(STORAGE) ?? '[]')
-        if (Array.isArray(list)) set(new Set(list.filter((id) => typeof id === 'string')))
-      } catch {
-        /* private browsing */
-      }
-    }
-    read()
-    window.addEventListener('storage', read)
-    return () => window.removeEventListener('storage', read)
-  }, [])
-  return {
-    saved,
-    toggle: (id: string) => {
-      const next = new Set(saved)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      set(next)
-      try {
-        localStorage.setItem(STORAGE, JSON.stringify([...next]))
-      } catch {
-        /* keep in memory */
-      }
-    },
-  }
 }
 function Sync({ stale, checkedAt, id }: { stale: boolean; checkedAt: string; id: string }) {
   const client = useQueryClient()
@@ -138,9 +110,23 @@ export function App({
   const announced = [WORLDS, CN].includes(t.id) && !t.url.includes('/events/')
   const future = event.status === 'UNSTARTED'
   const stars = useStars()
+  const follows = useMemo(() => {
+    const saved = new Set(stars.saved)
+    for (const p of event.players) if (p.profileId && saved.has(p.profileId)) saved.add(p.id)
+    return {
+      saved,
+      toggle: (id: string) => {
+        const p = event.players.find((p) => p.id === id)
+        stars.toggle(stars.saved.has(id) ? id : (p?.profileId ?? id))
+      },
+    }
+  }, [event, stars])
   const info = useMemo(() => indexEvent(event, samples, where.scope), [event, samples, where.scope])
-  const tab = activePage(where)
-  const draft = t.id === NA && tab === 'Standings' && where.prizes === 'draft'
+  const hasPrizes = t.id === NA || t.id === EU
+  const requested = activePage(where)
+  const tab = requested === 'Prizes' && !hasPrizes ? 'Standings' : requested
+  const prizePage = where.prizes ?? (t.id === EU ? 'best' : 'odds')
+  const draft = tab === 'Prizes' && prizePage === 'draft'
   const odds = useQuery({
     queryKey: [
       'forecast',
@@ -154,30 +140,32 @@ export function App({
     enabled:
       typeof window !== 'undefined' &&
       !tour &&
-      t.id === NA &&
+      hasPrizes &&
       info.dayTwo.size > 0 &&
-      ((tab === 'Standings' && !draft) || !!where.player),
+      ((tab === 'Prizes' && !draft && prizePage !== 'rewards') || !!where.player),
     queryFn: async ({ signal }) => {
-      const response = await fetch('/api/forecast?scope=' + encodeURIComponent(where.scope ?? ''), {
-        signal,
-      })
+      const response = await fetch(
+        '/api/forecast?event=' + t.id + '&scope=' + encodeURIComponent(where.scope ?? ''),
+        {
+          signal,
+        },
+      )
       if (!response.ok) throw Error('Forecast unavailable')
       const result: { updatedAt: string; forecast: Forecast | null } = await response.json()
       if (result.updatedAt !== event.updatedAt) throw Error('Waiting for latest scores')
       return result.forecast
     },
-    refetchInterval: 75000,
+    refetchInterval: event.status === 'COMPLETED' ? false : 75000,
   })
   const v: View = {
     forecast: odds.data,
     forecastFailed: odds.isError,
-    openPrizes:
-      t.id === NA
-        ? (prizes, legend) =>
-            change({ tab: 'Standings', prizes, legend }, !!where.player || tab !== 'Standings')
-        : undefined,
+    openPrizes: hasPrizes
+      ? (prizes, legend) =>
+          change({ tab: 'Prizes', prizes, legend }, !!where.player || tab !== 'Prizes')
+      : undefined,
     ...info,
-    ...stars,
+    ...follows,
     compare: (legend, vs) =>
       change({ tab: 'Legends', legend, vs }, tab !== 'Legends' || !!where.match),
     openPlayer: (id) => change({ ...where, share: undefined, match: undefined, player: id }),
@@ -257,27 +245,29 @@ export function App({
           </div>
           <nav className="tournamentTabs" aria-label="Tournament">
             <div className="wrap">
-              {pages.map((p) => {
-                const Icon = navIcons[p]
-                return (
-                  <button
-                    key={p}
-                    aria-current={tab === p ? 'page' : undefined}
-                    onClick={(e) => {
-                      v.navigate(p)
-                      e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-                    }}
-                  >
-                    <Icon
-                      aria-hidden="true"
-                      size={18}
-                      fill={p === 'Following' && stars.saved.size ? 'currentColor' : 'none'}
-                    />
-                    {p}
-                    {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
-                  </button>
-                )
-              })}
+              {pages
+                .filter((p) => p !== 'Prizes' || hasPrizes)
+                .map((p) => {
+                  const Icon = navIcons[p]
+                  return (
+                    <button
+                      key={p}
+                      aria-current={tab === p ? 'page' : undefined}
+                      onClick={(e) => {
+                        v.navigate(p)
+                        e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+                      }}
+                    >
+                      <Icon
+                        aria-hidden="true"
+                        size={18}
+                        fill={p === 'Following' && stars.saved.size ? 'currentColor' : 'none'}
+                      />
+                      {p}
+                      {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
+                    </button>
+                  )
+                })}
             </div>
           </nav>
         </>
@@ -302,8 +292,8 @@ export function App({
           <Tour page={tour} people={qualifiers} go={go} />
         ) : !info.latest && tab === 'Standings' ? (
           <EventPreview v={v} people={qualifiers} go={change} />
-        ) : tab === 'Standings' && where.prizes && t.id === NA ? (
-          <PrizeRace v={v} page={where.prizes} legend={where.legend} />
+        ) : tab === 'Prizes' ? (
+          <PrizeRace v={v} page={prizePage} legend={where.legend} />
         ) : tab === 'Matches' ? (
           <Matches v={v} round={where.round} />
         ) : tab === 'Legends' ? (

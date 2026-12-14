@@ -1,3 +1,4 @@
+import { bestOfWinners } from './prizes'
 import { EU, NA, eventInfo } from './events'
 import type { Tournament } from './model'
 import { legendCode } from './legend-stats'
@@ -10,10 +11,12 @@ export function publicRoster(event: Tournament) {
     (!info.team || event.status === 'UNSTARTED')
   )
 }
-export function careerFor(id: string, events: Tournament[]) {
+export function careerFor(canonical: string, events: Tournament[], legacy?: string) {
   const entries = [...new Map(events.map((e) => [eventInfo(e).id, e])).values()]
     .filter(publicRoster)
     .flatMap((event) => {
+      const archived = event.info?.id === EU || event.info?.id.startsWith('uvs-')
+      const id = archived && legacy ? legacy : canonical
       const player = event.players.find((p) => p.id === id)
       if (!player) return []
       const info = eventInfo(event)
@@ -53,15 +56,19 @@ export function careerFor(id: string, events: Tournament[]) {
               ? 'Top ' + size
               : swiss
                 ? '#' + swiss.rank
-                : null
+                : event.archiveRank
+                  ? '#' + event.archiveRank
+                  : null
       return [
         {
           info,
+          inferred: id !== canonical,
+          bestOf: bestOfWinners(event).has(id),
           player,
           matches,
           placement,
           status: event.status,
-          rank: swiss?.rank,
+          rank: swiss?.rank ?? event.archiveRank,
           updatedAt: event.updatedAt,
           ...results(matches),
         },
@@ -79,12 +86,13 @@ export function careerFor(id: string, events: Tournament[]) {
   const byLegend = [...legends]
     .map(([code, rows]) => ({
       code,
+      rank: undefined as number | undefined,
       events: rows.length,
       ...results(rows.flatMap((e) => e.matches)),
     }))
     .sort((a, b) => b.total - a.total)
   return {
-    player,
+    player: { ...player, id: canonical },
     entries,
     byLegend,
     events: played.length,

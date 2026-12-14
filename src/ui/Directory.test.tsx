@@ -824,3 +824,37 @@ it('searches the global directory by name and tag without submitting or replacin
   expect(screen.queryByRole('link', { name: /First/ })).toBeNull()
   expect(document.querySelector('.playerList')).toBe(list)
 })
+
+it('keeps the top five and appends followed players once with their actual ranks', async () => {
+  const { TopPlayers } = await import('./TopPlayers')
+  const rows = Array.from({ length: 10 }, (_, i) => ({
+    id: String(i + 1),
+    name: 'Player ' + (i + 1),
+    tag: '',
+    aliases: [],
+    events: 1,
+    legend: 'rad-149',
+    total: 10,
+    wins: 10 - i,
+    losses: i,
+    draws: 0,
+    rank: i + 1,
+    tier: 2,
+    bestOf: i === 8,
+    score: 10 - i,
+  }))
+  render(<TopPlayers code="rad-149" rows={rows} saved={new Set(['2', '9', '10'])} />)
+  const links = screen.getAllByRole('link')
+  expect(links).toHaveLength(7)
+  expect(links.map((a) => a.querySelector('b')?.textContent)).toEqual([
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '9',
+    '10',
+  ])
+  expect(links[5].textContent).toContain('Best-Of')
+  expect(screen.getByLabelText('Followed players')).toBeTruthy()
+})

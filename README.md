@@ -2,7 +2,15 @@
 
 Riftline is a no-login spectator app. [Events](https://riftbound.qdev.gg/events) searches PlayRiftbound by city (100 miles), start date and tournament type with cursor pagination. Paste a public Riot event link or numeric ID to open an event directly. The finder is location-based and unlisted events require a link. Player follows and recent events stay in local storage. Existing links without an event still open the North American Regional Championships.
 
-Public routes include `/events`, `/worlds`, `/events/{id}/{tab}` and `/players/{id}`. The router rewrites older links while retaining filters, comparisons, round selections and open dialogs. Player profiles use the current roster index in `riftbound_rosters` and the two featured regional archives. They link by exact player ID across sets and formats, independently of the Legend scope. They exclude unlisted local events and entries reported only as teams. Stuttgart has its own ID namespace. Byes and unfinished matches are excluded from records.
+Public routes include `/events`, `/worlds`, `/players`, `/players/{id}` and `/events/{id}/{tab}`. Existing standings prize links resolve to `/events/{id}/prizes`. Player history uses exact Riot IDs from the saved roster index, excluding unlisted local events and team-only results. Legend ranks use completed solo Constructed results across all sets. Byes and unfinished matches do not count toward win rate. RC Best-Of badges use the last Swiss board, the Day 2 cut and the [published eligible sets](https://playriftbound.com/en-us/news/organizedplay/regional-championships-competitive-integrity-prizing/).
+
+### Temporary UVS history
+
+`python3 scripts/qualifiers.py /path/to/cache` rebuilds `archive/qualifiers.gz` from the 12 public qualifier pages and Stuttgart roster. Keep raw responses outside the repo. The server reads the packaged results locally. Conflicting same-round pairings without a clear winner are omitted. The qualifier pages and match links lead to the public UVS event.
+
+UVS results share a stable UVS identifier. Only 2026 NA championship entrants can acquire an inferred link. A handle must match exactly after case, whitespace and NFC normalization, have at least three characters, identify one account on each system and have a top-64 result. Players at both championships need two such finishes. Guests are excluded. This can still misidentify someone. Inference never rewrites source rows. Set `RIFTLINE_UVS_BRIDGE=off` to disable inferred links and the background migration check.
+
+The health check schedules one historical city every 12 hours through the cached Riot regional finder, coordinated by Redis. A completed public Riot tournament with results matching the location, type and date replaces its UVS counterpart in the directory, profiles and rankings. The check only sees public events exposed in the finder. Opening a matching Riot event also triggers reconciliation.
 
 ## Historical Legend stats
 

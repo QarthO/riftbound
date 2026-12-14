@@ -1,3 +1,4 @@
+import { bestOfWinners } from './prizes'
 import { validId, eventInfo, NA } from './events'
 import { unpackSample, compatible, type Sample } from './history'
 import { draftTitle } from './draft'
@@ -5,12 +6,13 @@ import { legendStats, estimate } from './legend-stats'
 import type { Tournament, Standing, Match, Player } from './model'
 
 export const pages = [
-  'Matches',
   'Standings',
+  'Matches',
+  'Bracket',
+  'Schedule',
   'Players',
   'Legends',
-  'Schedule',
-  'Bracket',
+  'Prizes',
   'Following',
 ] as const
 export type Page = (typeof pages)[number]
@@ -29,6 +31,7 @@ export type LocationState = {
 }
 // Bare round links predate the tab parameter and refer to that round's matches.
 export function activePage(where: LocationState): Page {
+  if (where.prizes && (!where.tab || where.tab === 'Standings')) return 'Prizes'
   return where.tab ?? (where.round ? 'Matches' : 'Standings')
 }
 export function parseLocation(raw: Record<string, unknown>): LocationState {
@@ -114,6 +117,7 @@ export function indexEvent(event: Tournament, samples: Sample[] = [], scope?: st
       info,
       players,
       matches: event.matches,
+      awards: [...bestOfWinners(event)],
       end: event.rounds.at(-1)?.startedAt ?? event.updatedAt,
     },
     ...sources.map(unpackSample),
@@ -215,7 +219,7 @@ export function titleFor(event: Tournament, where: LocationState) {
   const m = event.matches.find((m) => m.id === where.match)
   if (m) return [name(m.a), m.b ? name(m.b) : 'Bye'].join(' vs ') + ' · Round ' + m.round
   if (where.player && name(where.player)) return name(where.player) + ' · Player schedule'
-  if (where.prizes === 'draft' && activePage(where) === 'Standings') return draftTitle
+  if (where.prizes === 'draft' && activePage(where) === 'Prizes') return draftTitle
   return (
     (where.prizes
       ? 'Prizes · ' +

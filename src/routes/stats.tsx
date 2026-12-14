@@ -1,3 +1,4 @@
+import { useStars } from '../ui/useStars'
 import { createFileRoute } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { useQuery, queryOptions, useSuspenseQuery } from '@tanstack/react-query'
@@ -12,16 +13,21 @@ const load = createIsomorphicFn()
     return res.json() as Promise<StatsFeed>
   })
 const leadersLoad = createIsomorphicFn()
-  .server(async (where: StatsSearch) => (await import('../server/store')).readLeaders(where))
-  .client(async (where: StatsSearch) => {
-    const res = await fetch('/api/leaders' + statsUrl(where).slice('/stats'.length))
+  .server(async ({ where, all }: { where: StatsSearch; all: boolean }) =>
+    (await import('../server/store')).readLeaders(where, all),
+  )
+  .client(async ({ where, all }: { where: StatsSearch; all: boolean }) => {
+    const url = new URL(statsUrl(where), window.location.origin)
+    url.pathname = '/api/leaders'
+    if (all) url.searchParams.set('all', '1')
+    const res = await fetch(url)
     if (!res.ok) throw Error('Rankings unavailable')
     return res.json() as ReturnType<typeof import('../server/store').readLeaders>
   })
-const leadersQuery = (where: StatsSearch) =>
+const leadersQuery = (where: StatsSearch, all = false) =>
   queryOptions({
-    queryKey: ['leaders', where],
-    queryFn: () => leadersLoad(where),
+    queryKey: ['leaders', where, all],
+    queryFn: () => leadersLoad({ where, all }),
     staleTime: 300000,
     refetchInterval: 300000,
   })
@@ -70,13 +76,16 @@ export const Route = createFileRoute('/stats')({
 })
 function Stats() {
   const where = Route.useSearch()
+  const { saved } = useStars()
   const leaders = useQuery({ ...leadersQuery(where), enabled: !where.vs })
+  const full = useQuery({ ...leadersQuery(where, true), enabled: !!saved.size && !where.vs })
   const go = Route.useNavigate()
   const { data, isError } = useSuspenseQuery(history)
   return (
     <StatsPage
       feed={data}
-      leaders={leaders.data}
+      saved={saved}
+      leaders={full.data ?? leaders.data}
       failed={isError}
       where={where}
       change={(search) => void go({ search, resetScroll: false })}

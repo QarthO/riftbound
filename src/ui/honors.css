@@ -1,0 +1,46 @@
+.leaderTier {
+  font-size: 10px;
+  font-weight: 650;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.leaderTier[data-tier='2'],
+.leaderTier[data-tier='3'] {
+  color: var(--gold);
+  background: #f7c8650d;
+  border-color: #f7c8653d;
+}
+
+.honors,
+.winnerTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.winnerTag {
+  border-radius: 5px;
+  padding: 3px 5px;
+  background: var(--gold);
+  color: #1c1710;
+  font-size: 10px;
+  font-weight: 700;
+  gap: 2px;
+}
+.careerEvent .honors {
+  margin-top: 5px;
+}
+.careerLegends .legendPosition {
+  margin-left: auto;
+  color: var(--gold);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.careerLegends .legendPosition + b {
+  margin-left: 4px;
+}
+.careerName .star {
+  margin-left: auto;
+}

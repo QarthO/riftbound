@@ -70,8 +70,8 @@ export function PlayersPage({
         <div className="playerHead">
           <h1>Players</h1>
           <InfoTip label="Player coverage">
-            Public rosters saved in Riftline. Profiles use exact player IDs. Older UVS results have
-            separate IDs.
+            Includes archived UVS results. Inferred links require a unique handle and a qualifying
+            finish.
           </InfoTip>
           <span>
             {shown.length.toLocaleString('en-US')} players · {event ? 1 : feed.events.length}{' '}

@@ -2,14 +2,7 @@ import { pathFor } from '../paths'
 import { playerEvent, topPlayers } from '../players'
 import { TopPlayers } from './TopPlayers'
 import { useMemo, useRef, useState } from 'react'
-import {
-  ArrowDown,
-  ArrowLeftRight,
-  ArrowUp,
-  Layers,
-  ChevronRight,
-  ChevronsUpDown,
-} from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, ChevronsUpDown } from 'lucide-react'
 import { lookupLegend } from '../legend-data'
 import { legendName, legendTitle, Portrait } from '../legends'
 import {
@@ -160,7 +153,9 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
   const [showPlayers, show] = useState(!!where.legend && !where.vs)
   const leadersForLegend = useMemo(
     () =>
-      left && (showPlayers || !right) ? topPlayers(v.included.map(playerEvent), left.code) : [],
+      left && (showPlayers || !right)
+        ? topPlayers(v.included.map(playerEvent), left.code, Infinity)
+        : [],
     [left, right, showPlayers, v.included],
   )
   if (!left)
@@ -222,11 +217,6 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
         <h2>
           Legends <small>{book.rows.length}</small>
         </h2>
-        {v.openPrizes && (
-          <button className="prizeLink" onClick={() => v.openPrizes?.('draft')}>
-            <Layers size={15} /> EU prize draft
-          </button>
-        )}
         <span>
           {book.fieldSize} entries · {book.reported} matches
         </span>
@@ -351,7 +341,7 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
           </div>
           {showPlayers || !right ? (
             <div className="sheet">
-              <TopPlayers code={left.code} rows={leadersForLegend} />
+              <TopPlayers saved={v.saved} code={left.code} rows={leadersForLegend} />
             </div>
           ) : (
             <Comparison v={v} left={left} right={right} />

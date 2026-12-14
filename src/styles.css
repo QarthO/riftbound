@@ -1658,7 +1658,8 @@ dialog::backdrop {
     justify-content: space-evenly;
   }
   .tournamentTabs button {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
     position: relative;
     flex-direction: column;
@@ -1668,7 +1669,7 @@ dialog::backdrop {
     gap: 4px;
     border-bottom: none;
     border-top: 2px solid transparent;
-    font-size: clamp(9px, 2.6vw, 12px);
+    font-size: clamp(8px, 2.35vw, 12px);
     letter-spacing: -0.18px;
   }
   .tournamentTabs button:not(:last-child) svg {
@@ -2176,4 +2177,15 @@ dialog::backdrop {
 .tieHelp {
   max-width: min(300px, calc(100vw - 24px));
   line-height: 1.55;
+}
+
+@media (max-width: 1000px) {
+  .tournamentTabs .wrap {
+    gap: clamp(12px, 2vw, 24px);
+  }
+}
+@media (max-width: 870px) {
+  .tournamentTabs .wrap {
+    gap: 0;
+  }
 }

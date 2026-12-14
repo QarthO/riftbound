@@ -1,6 +1,7 @@
+import { EU, inviteSource } from '../events'
 import { useEffect } from 'react'
 import { useMediaQuery } from '@base-ui/react/unstable-use-media-query'
-import { ArrowLeft, ChevronRight, Trophy, ExternalLink, Star } from 'lucide-react'
+import { ChevronRight, Trophy, ExternalLink, Star } from 'lucide-react'
 import {
   bestLegend,
   chance,
@@ -39,7 +40,9 @@ function loading(v: View) {
   if (!v.dayTwo.size) return 'Projections start when the Day 2 cut is official.'
   if (v.forecastFailed || v.forecast === null)
     return 'Waiting for complete standings. Odds will refresh automatically.'
-  return 'Simulating the remaining Swiss rounds…'
+  return v.event.status === 'COMPLETED'
+    ? 'Loading prize results…'
+    : 'Simulating the remaining Swiss rounds…'
 }
 function rate(f: Forecast, c: Chances, [key, , places]: (typeof goals)[number]) {
   return chance(c[key], !f.trials || c.worst <= places)
@@ -218,9 +221,7 @@ function Leaders({ v, rows, f, legend }: { v: View; rows: Row[]; f: Forecast; le
       <p className="raceNote">
         {f.trials
           ? 'Odds of finishing first on each Legend after round 12.'
-          : 'Final Swiss positions by Legend.'}{' '}
-        Gold marks the current leader. Only Day 2 players on Unleashed, Vendetta and Radiance
-        qualify.
+          : 'Final Swiss standings · Day 2 qualifiers'}
       </p>
       {!medium && lanes[0] && lanes[0].groups.length > 1 && (
         <div className="legendJumps" role="group" aria-label="Jump to Legend">
@@ -361,7 +362,16 @@ function Odds({ v, rows, f }: { v: View; rows: Row[]; f: Forecast }) {
   )
 }
 
-export function PrizeRace({ v, page, legend }: { v: View; page: Page; legend?: string }) {
+export function PrizeRace({
+  v,
+  page: selection,
+  legend,
+}: {
+  v: View
+  page: Page
+  legend?: string
+}) {
+  const page = v.info.id === EU && selection !== 'draft' ? 'best' : selection
   const f = v.forecast
   const rows = f
     ? Object.entries(f.players)
@@ -374,22 +384,24 @@ export function PrizeRace({ v, page, legend }: { v: View; page: Page; legend?: s
   return (
     <section className="race">
       <div className="raceHeading">
-        <button className="raceLink" onClick={() => v.navigate('Standings')}>
-          <ArrowLeft size={15} />
-          Standings
-        </button>
-        <a href={page === 'draft' ? draftSource : prizeRules} target="_blank" rel="noreferrer">
+        <h2>{page === 'draft' ? 'European Legend draft' : 'Prizes'}</h2>
+        <a
+          href={page === 'draft' ? draftSource : v.info.id === EU ? inviteSource : prizeRules}
+          target="_blank"
+          rel="noreferrer"
+        >
           {page === 'draft' ? 'Official EU picks' : 'Riot prize rules'} <ExternalLink size={13} />
         </a>
       </div>
       <div className="raceHeading">
-        <h2>{page === 'draft' ? 'European Legend draft' : 'Prize race'}</h2>
         <div className="raceTabs">
-          {(Object.keys(tabs) as Page[]).map((key) => (
-            <button key={key} aria-pressed={page === key} onClick={() => v.openPrizes?.(key)}>
-              {tabs[key]}
-            </button>
-          ))}
+          {(Object.keys(tabs) as Page[])
+            .filter((k) => v.info.id !== EU || k === 'draft' || k === 'best')
+            .map((key) => (
+              <button key={key} aria-pressed={page === key} onClick={() => v.openPrizes?.(key)}>
+                {key === 'odds' && v.event.status === 'COMPLETED' ? 'Results' : tabs[key]}
+              </button>
+            ))}
         </div>
       </div>
       {page === 'draft' ? (
