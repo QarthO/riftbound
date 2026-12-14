@@ -200,12 +200,14 @@ export function Share() {
       onClick={async () => {
         const link = new URL(location.href)
         const { searchParams } = readPath(new URL(link))
-        const snap = link.pathname.startsWith('/players/')
-          ? undefined
-          : client.getQueryData(
-              scores(searchParams.has('tour') ? 'worlds' : (searchParams.get('event') ?? undefined))
-                .queryKey,
-            )
+        const snap =
+          link.pathname === '/stats' || link.pathname.startsWith('/players/')
+            ? undefined
+            : client.getQueryData(
+                scores(
+                  searchParams.has('tour') ? 'worlds' : (searchParams.get('event') ?? undefined),
+                ).queryKey,
+              )
         if (snap) link.searchParams.set('share', revision(snap))
         try {
           await navigator.clipboard.writeText(link.href)

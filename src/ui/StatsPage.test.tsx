@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { useState } from 'react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
+import { afterEach, it, expect, vi } from 'vitest'
+import { StatsPage } from './StatsPage'
+import { eventStats, type StatsSearch } from '../stats'
+import { featured, EU, NA } from '../events'
+
+const feed = {
+  revision: 'test',
+  stale: false,
+  events: [EU, NA].map((id, i) =>
+    eventStats({
+      info: featured[id],
+      end: featured[id].start,
+      players: [
+        ['a', 'A', 'rad-149'],
+        ['b', 'B', 'ogn-247'],
+      ],
+      pairs: [
+        [1, 0, 1, i ? 'a' : 'b', '1', 0, 0],
+        [2, 0, 1, 'a', '2', 0, 0],
+      ],
+    })!,
+  ),
+}
+function TestPage() {
+  const [where, change] = useState<StatsSearch>({})
+  return <StatsPage feed={feed} where={where} change={change} go={vi.fn()} failed={false} />
+}
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+it('searches immediately, switches Legends, drills into a matchup and filters its event history', async () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  const user = userEvent.setup()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TestPage />
+    </QueryClientProvider>,
+  )
+  const table = within(screen.getByRole('table'))
+  expect(table.getAllByRole('row')[1].textContent).toContain('Riven')
+  await user.type(screen.getByLabelText('Search Legends'), 'daughter')
+  expect(table.getAllByRole('row')).toHaveLength(2)
+  await user.click(table.getByRole('button', { name: /View history for Kai/ }))
+  const detail = within(screen.getByRole('region', { name: 'Legend history' }))
+  expect(detail.getByText('1–3–0')).toBeTruthy()
+  await user.click(detail.getByRole('button', { name: 'Field share' }))
+  expect(detail.getAllByText('1 of 2 entries')).toHaveLength(2)
+  await user.click(detail.getByRole('button', { name: 'Matchups' }))
+  await user.click(detail.getByRole('button', { name: /Riven/ }))
+  const link = detail.getByRole('link', { name: /European Regional/ })
+  expect(link.getAttribute('href')).toBe(
+    '/events/stuttgart/legends?scope=event&legend=ogn-247&vs=rad-149',
+  )
+  await user.click(detail.getByRole('button', { name: 'Swap Legends' }))
+  expect(detail.getByText('3–1–0')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'From Any date' }))
+  await user.click(await screen.findByRole('button', { name: 'Today' }))
+  expect(screen.getByTitle('Reset filters').hasAttribute('disabled')).toBe(false)
+})

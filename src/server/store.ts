@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { eventStats, type StatsFeed, type StatsEvent } from '../stats'
 import { careerFor, publicRoster, playerKey } from '../career'
 import { optional, redis, connect } from './cache'
 import { gzipSync, gunzipSync } from 'node:zlib'
@@ -541,6 +543,33 @@ function createCache() {
       })) ?? []
     )
   }
+  // Index every saved result with Legend data, separately from the limited live odds feed.
+  // Only decompress changed tournaments, in small batches.
+  const summaries = new Map<string, { checked: string; value: StatsEvent | null }>()
+  async function historicalEvents() {
+    if (!mysql) return { events: [], stale: false }
+    const ready = await optional('Legend history', async () => {
+      const db = await database()
+      const [list] = await db.query<RowDataPacket[]>(
+        'SELECT event_id,checked_at FROM riftbound_events WHERE sample IS NOT NULL',
+      )
+      const ids = new Set(list.map((r) => r.event_id as string))
+      for (const key of summaries.keys()) if (!ids.has(key)) summaries.delete(key)
+      const changed = list.filter((row) => summaries.get(row.event_id)?.checked !== row.checked_at)
+      for (let i = 0; i < changed.length; i += 32) {
+        const [rows] = await db.query<RowDataPacket[]>(
+          'SELECT event_id,checked_at,sample FROM riftbound_events WHERE event_id IN (?) AND sample IS NOT NULL',
+          [changed.slice(i, i + 32).map((r) => r.event_id)],
+        )
+        for (const row of rows) {
+          const sample = JSON.parse(gunzipSync(row.sample).toString()) as Sample
+          summaries.set(row.event_id, { checked: row.checked_at, value: eventStats(sample) })
+        }
+      }
+      return true
+    })
+    return { events: [...summaries.values()].flatMap((s) => s.value ?? []), stale: !ready }
+  }
   function forEvent(id: string) {
     const key = 'riftbound:v1:' + id
     async function restore() {
@@ -595,6 +624,7 @@ function createCache() {
                 ),
           ),
       ])
+      if (extra || id === NA) statsUntil = 0
       if (sqlWrite && id !== NA) await optional('Roster index', () => indexRoster(snapshot))
       if (!reportedPersistence && (!redis || redisWrite) && (!mysql || sqlWrite)) {
         console.info('[scores] Snapshot saved', {
@@ -623,7 +653,7 @@ function createCache() {
     return { restore, persist, reserve, defer }
   }
 
-  return { forEvent, history, playerEvents }
+  return { forEvent, history, playerEvents, historicalEvents }
 }
 const archive = new Map<string, Sample>()
 function track(event: Tournament) {
@@ -875,4 +905,47 @@ export async function readCareer(id: string) {
   ])
   const warm = [...stores.values()].flatMap((store) => store.peek() ?? [])
   return careerFor(id, [europe, ...saved, ...(na ? [na] : []), ...warm])
+}
+
+let statsUntil = 0
+let statsFeed: Promise<StatsFeed> | undefined
+const europeStats = eventStats(sample(europe))!
+async function buildStats(): Promise<StatsFeed> {
+  const saved = await shared.historicalEvents()
+  const byId = new Map(saved.events.map((e) => [e.info.id, e]))
+  byId.set(EU, europeStats)
+  const na = stores.get(NA)?.peek() ?? (await shared.forEvent(NA).restore())?.event
+  if (na?.status === 'COMPLETED') {
+    const event = eventStats(sample(na))
+    if (event) byId.set(NA, event)
+  }
+  // Cover development without MySQL and recently completed events during DB outages.
+  for (const current of stores.values()) {
+    const event = current.peek()
+    if (!event?.info || event.info.id === NA) continue
+    const item =
+      event.status === 'COMPLETED' && event.info.listed && event.players.some((p) => p.legend)
+        ? eventStats(sample(event))
+        : null
+    if (item) byId.set(event.info.id, item)
+    else byId.delete(event.info.id)
+  }
+  const events = [...byId.values()].sort((a, b) => a.info.start.localeCompare(b.info.start))
+  const revision = createHash('sha256').update(JSON.stringify(events)).digest('hex').slice(0, 16)
+  return { events, revision, stale: saved.stale || !na }
+}
+export function readStats() {
+  if (!statsFeed || statsUntil <= now()) {
+    statsUntil = now() + 5 * minute
+    statsFeed = buildStats()
+      .then((feed) => {
+        if (feed.stale) statsUntil = Math.min(statsUntil, now() + 30000)
+        return feed
+      })
+      .catch((error) => {
+        statsUntil = 0
+        throw error
+      })
+  }
+  return statsFeed
 }

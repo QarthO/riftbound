@@ -1,3 +1,4 @@
+import { statsUrl } from '../stats'
 import { pathFor } from '../paths'
 import { useState } from 'react'
 import { ChevronDown, SlidersHorizontal } from 'lucide-react'
@@ -96,7 +97,9 @@ export function Scope({
 export function History({ v, left, right }: { v: View; left: string; right: string }) {
   return (
     <div className="trends">
-      <h4>Event history</h4>
+      <h4 className="historyHeading">
+        Event history <a href={statsUrl({ legend: left, vs: right })}>All-time stats ↗</a>
+      </h4>
       <div className="trendKey">
         <b>{legendName(left)}</b>
         <span>Win rate</span>

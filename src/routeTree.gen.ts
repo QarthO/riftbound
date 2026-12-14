@@ -10,11 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as StatsRouteImport } from './routes/stats'
 import { Route as ApiCardRouteImport } from './routes/api.card'
 import { Route as ApiEventsRouteImport } from './routes/api.events'
 import { Route as ApiForecastRouteImport } from './routes/api.forecast'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiScoresRouteImport } from './routes/api.scores'
+import { Route as ApiStatsRouteImport } from './routes/api.stats'
 import { Route as ApiStreamRouteImport } from './routes/api.stream'
 import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
 import { Route as ApiPlayersPlayerIdRouteImport } from './routes/api.players.$playerId'
@@ -22,6 +24,11 @@ import { Route as ApiPlayersPlayerIdRouteImport } from './routes/api.players.$pl
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCardRoute = ApiCardRouteImport.update({
@@ -49,6 +56,11 @@ const ApiScoresRoute = ApiScoresRouteImport.update({
   path: '/api/scores',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStatsRoute = ApiStatsRouteImport.update({
+  id: '/api/stats',
+  path: '/api/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStreamRoute = ApiStreamRouteImport.update({
   id: '/api/stream',
   path: '/api/stream',
@@ -67,22 +79,26 @@ const ApiPlayersPlayerIdRoute = ApiPlayersPlayerIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/stats': typeof StatsRoute
   '/api/card': typeof ApiCardRoute
   '/api/events': typeof ApiEventsRoute
   '/api/forecast': typeof ApiForecastRoute
   '/api/health': typeof ApiHealthRoute
   '/api/scores': typeof ApiScoresRoute
+  '/api/stats': typeof ApiStatsRoute
   '/api/stream': typeof ApiStreamRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/api/players/$playerId': typeof ApiPlayersPlayerIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/stats': typeof StatsRoute
   '/api/card': typeof ApiCardRoute
   '/api/events': typeof ApiEventsRoute
   '/api/forecast': typeof ApiForecastRoute
   '/api/health': typeof ApiHealthRoute
   '/api/scores': typeof ApiScoresRoute
+  '/api/stats': typeof ApiStatsRoute
   '/api/stream': typeof ApiStreamRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/api/players/$playerId': typeof ApiPlayersPlayerIdRoute
@@ -90,11 +106,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/stats': typeof StatsRoute
   '/api/card': typeof ApiCardRoute
   '/api/events': typeof ApiEventsRoute
   '/api/forecast': typeof ApiForecastRoute
   '/api/health': typeof ApiHealthRoute
   '/api/scores': typeof ApiScoresRoute
+  '/api/stats': typeof ApiStatsRoute
   '/api/stream': typeof ApiStreamRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/api/players/$playerId': typeof ApiPlayersPlayerIdRoute
@@ -103,33 +121,39 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/stats'
     | '/api/card'
     | '/api/events'
     | '/api/forecast'
     | '/api/health'
     | '/api/scores'
+    | '/api/stats'
     | '/api/stream'
     | '/players/$playerId'
     | '/api/players/$playerId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/stats'
     | '/api/card'
     | '/api/events'
     | '/api/forecast'
     | '/api/health'
     | '/api/scores'
+    | '/api/stats'
     | '/api/stream'
     | '/players/$playerId'
     | '/api/players/$playerId'
   id:
     | '__root__'
     | '/'
+    | '/stats'
     | '/api/card'
     | '/api/events'
     | '/api/forecast'
     | '/api/health'
     | '/api/scores'
+    | '/api/stats'
     | '/api/stream'
     | '/players/$playerId'
     | '/api/players/$playerId'
@@ -137,11 +161,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  StatsRoute: typeof StatsRoute
   ApiCardRoute: typeof ApiCardRoute
   ApiEventsRoute: typeof ApiEventsRoute
   ApiForecastRoute: typeof ApiForecastRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiScoresRoute: typeof ApiScoresRoute
+  ApiStatsRoute: typeof ApiStatsRoute
   ApiStreamRoute: typeof ApiStreamRoute
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
   ApiPlayersPlayerIdRoute: typeof ApiPlayersPlayerIdRoute
@@ -154,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/card': {
@@ -191,6 +224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiScoresRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/stats': {
+      id: '/api/stats'
+      path: '/api/stats'
+      fullPath: '/api/stats'
+      preLoaderRoute: typeof ApiStatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/stream': {
       id: '/api/stream'
       path: '/api/stream'
@@ -217,11 +257,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  StatsRoute: StatsRoute,
   ApiCardRoute: ApiCardRoute,
   ApiEventsRoute: ApiEventsRoute,
   ApiForecastRoute: ApiForecastRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiScoresRoute: ApiScoresRoute,
+  ApiStatsRoute: ApiStatsRoute,
   ApiStreamRoute: ApiStreamRoute,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
   ApiPlayersPlayerIdRoute: ApiPlayersPlayerIdRoute,

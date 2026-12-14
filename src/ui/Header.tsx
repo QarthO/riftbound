@@ -1,12 +1,14 @@
-import { Earth, Trophy, ChevronDown, Radio, ExternalLink } from 'lucide-react'
+import { ChartNoAxesColumn, Earth, Trophy, ChevronDown, Radio, ExternalLink } from 'lucide-react'
 import { Share } from './shared'
 import './tour.css'
 export function Header({
   go,
   children,
+  stats = false,
 }: {
   go: (tour: 'events' | 'worlds') => void
   children?: React.ReactNode
+  stats?: boolean
 }) {
   return (
     <header className="top">
@@ -24,6 +26,15 @@ export function Header({
           <span>Events</span>
           <ChevronDown size={14} />
         </button>
+        <a
+          href="/stats"
+          aria-current={stats ? 'page' : undefined}
+          className="statsLink"
+          aria-label="Legend stats"
+        >
+          <ChartNoAxesColumn size={17} />
+          <span>Stats</span>
+        </a>
         <button className="worldLink" onClick={() => go('worlds')}>
           <Trophy size={15} /> Worlds
         </button>

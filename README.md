@@ -4,6 +4,12 @@ Riftline is a no-login spectator app. [Events](https://riftbound.qdev.gg/events)
 
 Public routes include `/events`, `/worlds`, `/events/{id}/{tab}` and `/players/{id}`. The router rewrites older links while retaining filters, comparisons, round selections and open dialogs. Player profiles use the current roster index in `riftbound_rosters` and the two featured regional archives. They link by exact player ID across sets and formats, independently of the Legend scope. They exclude unlisted local events and entries reported only as teams. Stuttgart has its own ID namespace. Byes and unfinished matches are excluded from records.
 
+## Historical Legend stats
+
+[Stats](https://riftbound.qdev.gg/stats) reads completed solo Constructed tournaments with published Legends from the saved archive, including the featured European and North American regionals. The page has no 100-event comparison cap. Each entry counts once per tournament. Combined win rates use summed records. The timeline shows changes in percentage points between appearances. Filter by set, event type, or inclusive UTC start dates. A [Legend matchup](https://riftbound.qdev.gg/stats?legend=rad-149&vs=ogn-247) can be shared directly.
+
+The server caches per-event summaries, refreshes changed records from MySQL and serves counts through `/api/stats`. Stats and their link previews never poll Riot. Search and filtering run locally on the summaries.
+
 ## Comparisons and qualification
 
 The default Legend scope combines tracked solo Constructed events in the same release window. Select This event or choose individual events in Stats. Scopes persist in the URL. Release dates and announced exceptions approximate the card pool. Local format rules and ban lists may differ. Unknown pools, team events and other formats stay separate. Match estimates use only earlier rounds and selected events updated before the current tournament started. Counts are entries per tournament. Only stable IDs link player histories. Region-specific prize projections remain confined to North America.

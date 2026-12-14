@@ -255,7 +255,7 @@ export function App({
               </div>
             </div>
           </div>
-          <nav aria-label="Tournament">
+          <nav className="tournamentTabs" aria-label="Tournament">
             <div className="wrap">
               {pages.map((p) => {
                 const Icon = navIcons[p]

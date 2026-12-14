@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react'
 import {
   ArrowRight,
   CalendarDays,
+  ChartNoAxesColumn,
   ChevronRight,
   Earth,
   ExternalLink,
@@ -382,6 +383,10 @@ export function Tour({ go, people, page }: { go: Go; people: Roster; page: 'even
         <button aria-pressed={page === 'events'} onClick={() => go({ tour: 'events' }, true)}>
           <Earth size={17} /> Tournaments
         </button>
+        <a href="/stats">
+          <ChartNoAxesColumn size={17} />
+          Stats
+        </a>
         <button aria-pressed={page === 'worlds'} onClick={() => go({ tour: 'worlds' }, true)}>
           <Trophy size={17} /> Worlds
         </button>

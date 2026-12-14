@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canvas'
 import type { Career } from '../career'
-import { withHistory, readCareer } from './store'
+import { statsSearch, statsCard } from '../stats'
+import { withHistory, readCareer, readStats } from './store'
 import { legendArt, legendName } from '../legends'
 import { parseLocation, record } from '../presentation'
 import { WORLDS } from '../events'
@@ -73,7 +74,10 @@ function profileCard(data: Career): CareerCard {
       : 'Tracked public tournaments',
   }
 }
-export async function renderCard(data: Preview | CareerCard, fullDraft = false) {
+export async function renderCard(
+  data: Preview | CareerCard | ReturnType<typeof statsCard>,
+  fullDraft = false,
+) {
   const height = fullDraft ? 1000 : 480
   const scale = fullDraft ? 1.5 : 1
   const canvas = createCanvas(1200 * scale, height * scale)
@@ -195,6 +199,16 @@ export async function renderCard(data: Preview | CareerCard, fullDraft = false) 
       text('Pick order from Riftbound Organized Play', 48, 981, 21, 660, muted)
       text('riftbound.qdev.gg', 1152, 981, 21, 360, gold, body, 'right')
     } else footer('See all 58 picks and the players who drafted them')
+  } else if (data.kind === 'history') {
+    await background(data.code ? legendArt(data.code) : banner)
+    await header('Historical Legend stats')
+    text(data.name, 46, 184, 84, 790, white, display)
+    stats([
+      ['Win rate', data.rate],
+      ['Record', data.record],
+      ['Matches', String(data.matches)],
+    ])
+    footer(data.note, white)
   } else if (data.kind === 'career') {
     await background(data.legend ? legendArt(data.legend) : undefined)
     await header('Player profile')
@@ -383,11 +397,14 @@ export async function card({ searchParams }: URL) {
   const profile = searchParams.get('profile')
   const career = profile && !download ? await readCareer(profile) : null
   if (profile && !career && !download) return new Response(null, { status: 404 })
-  const data = career
-    ? profileCard(career)
-    : download
-      ? draftPreview
-      : preview(await withHistory(where.tour ? WORLDS : where.event), where)
+  const data =
+    !download && searchParams.has('stats')
+      ? statsCard(await readStats(), statsSearch(Object.fromEntries(searchParams)))
+      : career
+        ? profileCard(career)
+        : download
+          ? draftPreview
+          : preview(await withHistory(where.tour ? WORLDS : where.event), where)
   // Cache only resolved public views. Ignore arbitrary query strings and stale client version hints.
   const key = download ? 'eu-draft.png' : JSON.stringify(data)
   let buffer = cache.get(key)

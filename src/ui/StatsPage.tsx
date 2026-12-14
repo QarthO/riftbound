@@ -1,0 +1,460 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowLeftRight,
+  ChevronRight,
+  ChevronsUpDown,
+  RotateCcw,
+} from 'lucide-react'
+import { formatLabel } from '../events'
+import { lookupLegend } from '../legend-data'
+import { legendName, legendTitle, legendArt, Portrait } from '../legends'
+import { played, rateLabel, winRate } from '../legend-stats'
+import { pathFor } from '../paths'
+import { record, normalizeSearch } from '../presentation'
+import { historyStats, type StatsFeed, type StatsSearch, type StatsView } from '../stats'
+import { watchUpdates } from '../updates'
+import { Header, Footer } from './Header'
+import { Filter } from './Filter'
+import { DatePicker } from './DatePicker'
+import { SearchBox } from './shared'
+import './legends.css'
+import './stats.css'
+
+type Props = {
+  feed: StatsFeed
+  failed: boolean
+  where: StatsSearch
+  change: (next: StatsSearch) => void
+  go: (tour: 'events' | 'worlds') => void
+}
+const percent = (n: number) => (100 * n).toFixed(1) + '%'
+const choice = (code: string) => ({
+  value: code,
+  legend: code,
+  label: legendName(code),
+  detail: lookupLegend(code)?.title,
+})
+const columns = { entries: 'Entries', matches: 'Matches', rate: 'Win rate' }
+type Sort = keyof typeof columns
+
+function Rankings({ view, select }: { view: StatsView; select: (code: string) => void }) {
+  const [search, query] = useState('')
+  const [min, minimum] = useState('0')
+  const [sort, order] = useState<Sort>('rate')
+  const [desc, reverse] = useState(true)
+  const value = (row: StatsView['rows'][number]) =>
+    sort === 'entries' ? row.entries : sort === 'matches' ? played(row) : winRate(row)
+  const ranked = view.rows.slice().sort((a, b) => {
+    const x = value(a),
+      y = value(b)
+    return x == null || y == null
+      ? Number(x == null) - Number(y == null)
+      : (x - y) * (desc ? -1 : 1)
+  })
+  const shown = ranked
+    .map((row, i) => ({ row, rank: i + 1 }))
+    .filter(
+      ({ row }) =>
+        played(row) >= Number(min) &&
+        normalizeSearch(legendTitle(row.code) + ' ' + row.code).includes(normalizeSearch(search)),
+    )
+  function heading(key: Sort) {
+    const Icon = sort !== key ? ChevronsUpDown : desc ? ArrowDown : ArrowUp
+    return (
+      <th aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : 'none'}>
+        <button
+          onClick={() => {
+            order(key)
+            reverse(key !== sort || !desc)
+          }}
+        >
+          {columns[key]}
+          <Icon size={13} />
+        </button>
+      </th>
+    )
+  }
+  return (
+    <section className="archiveRanks">
+      <div className="archiveSearch">
+        <SearchBox label="Search Legends" value={search} set={query} />
+        <Filter
+          label="Minimum matches"
+          value={min}
+          onChange={minimum}
+          active={min !== '0'}
+          options={[
+            { value: '0', label: 'All match counts', short: 'All sizes' },
+            ...['10', '25', '50', '100'].map((n) => ({
+              value: n,
+              label: n + '+ matches',
+              short: n + '+',
+            })),
+          ]}
+        />
+      </div>
+      <div className="sheet legendTable">
+        <table aria-label="Historical Legend rankings">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Legend</th>
+              {heading('entries')}
+              {heading('matches')}
+              <th>W–L–D</th>
+              {heading('rate')}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map(({ row, rank }) => (
+              <tr
+                key={row.code}
+                data-side={row.code === view.code ? 'left' : undefined}
+                onClick={() => select(row.code)}
+              >
+                <td>{value(row) == null ? '—' : rank}</td>
+                <td>
+                  <button
+                    aria-label={'View history for ' + legendTitle(row.code)}
+                    aria-pressed={row.code === view.code}
+                  >
+                    <Portrait player={{ legend: row.code }} size={36} />
+                    <span>
+                      {legendName(row.code)}
+                      <small>{lookupLegend(row.code)?.title ?? row.code}</small>
+                    </span>
+                  </button>
+                </td>
+                <td>
+                  {row.entries}
+                  <small>{percent(row.entries / view.field)}</small>
+                </td>
+                <td>{played(row)}</td>
+                <td>{record(row)}</td>
+                <td>
+                  {rateLabel(row)}
+                  <span className="rateTrack">
+                    <i style={{ width: percent(winRate(row) ?? 0) }} />
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!shown.length && (
+          <p className="archiveEmpty">
+            No matching Legends.{' '}
+            <button
+              onClick={() => {
+                query('')
+                minimum('0')
+              }}
+            >
+              Clear search
+            </button>
+          </p>
+        )}
+      </div>
+      <p className="legendNote">
+        Each player counts once per tournament. Field share includes all paired players in its
+        denominator. Win rate includes draws and double losses. Byes and unfinished matches are
+        excluded. Mirrors count for both players overall and are excluded from matchups.
+      </p>
+    </section>
+  )
+}
+
+function Results({
+  view,
+  where,
+  change,
+  options,
+}: { view: StatsView; options: ReturnType<typeof choice>[] } & Pick<Props, 'where' | 'change'>) {
+  const { legend, code, result, history } = view
+  const [mode, setMode] = useState<'rate' | 'share' | 'opponents'>('rate')
+  const [expanded, expand] = useState(false)
+  const vs = where.vs
+  if (!code) return null
+  function choose(next: string, opponent?: string) {
+    change({ ...where, legend: next, vs: opponent || undefined })
+    setMode('rate')
+    expand(false)
+  }
+  const share = mode === 'share' && !vs
+  const timeline = history.map((item) => ({
+    ...item,
+    value: share ? item.row.entries / item.event.field : winRate(item.stats),
+  }))
+  const opponents = [...(legend?.opponents ?? [])].sort((a, b) => played(b[1]) - played(a[1]))
+  const detail = vs ? 'vs ' + legendName(vs) : (lookupLegend(code)?.title ?? code)
+  const metrics = [
+    ['Win rate', rateLabel(result)],
+    ['W–L–D', record(result)],
+    ['Matches', result ? played(result) : 0],
+    vs
+      ? ['Events', history.filter((h) => h.stats).length]
+      : ['Field share', legend ? percent(legend.entries / view.field) : '—'],
+  ]
+  return (
+    <section className="sheet archiveDetail" aria-label="Legend history">
+      <div className="archiveArt">
+        <img src={legendArt(code)} alt="" />
+        <Filter
+          label="Legend history"
+          className="archivePick"
+          value={code}
+          options={options}
+          onChange={(value) => choose(value, vs === value ? code : vs)}
+        />
+        <p>{detail}</p>
+        <dl>
+          {metrics.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="archiveVersus">
+        <Filter
+          label="Opponent"
+          value={vs ?? ''}
+          active={!!vs}
+          onChange={(value) => choose(code, value)}
+          options={[
+            { value: '', label: 'All opponents' },
+            ...options.filter((o) => o.value !== code),
+          ]}
+        />
+        {vs && (
+          <>
+            <button className="icon" aria-label="Swap Legends" onClick={() => choose(vs, code)}>
+              <ArrowLeftRight size={16} />
+            </button>
+            <button className="clearPair" onClick={() => choose(code)}>
+              Clear
+            </button>
+          </>
+        )}
+      </div>
+      <div className="archiveTabs">
+        <button aria-pressed={mode !== 'opponents' && !share} onClick={() => setMode('rate')}>
+          Win rate
+        </button>
+        {!vs && (
+          <button aria-pressed={share} onClick={() => setMode('share')}>
+            Field share
+          </button>
+        )}
+        <button aria-pressed={mode === 'opponents'} onClick={() => setMode('opponents')}>
+          Matchups
+        </button>
+      </div>
+      {mode === 'opponents' ? (
+        <div className="archiveMatchups">
+          {opponents.map(([opp, t]) => (
+            <button className="archiveOpponent" key={opp} onClick={() => choose(code, opp)}>
+              <Portrait player={{ legend: opp }} size={30} />
+              <span>
+                {legendName(opp)}
+                <small>
+                  {played(t)} {played(t) === 1 ? 'match' : 'matches'}
+                </small>
+              </span>
+              <span>{record(t)}</span>
+              <b>{rateLabel(t)}</b>
+              <ChevronRight size={15} />
+            </button>
+          ))}
+          {!opponents.length && (
+            <p className="archiveEmpty">No published matchups for this selection.</p>
+          )}
+        </div>
+      ) : (
+        <div className="archiveTimeline">
+          {!history.length && (
+            <p className="archiveEmpty">
+              No entries for {legendName(code)} in these events. Try a different date range or set.
+            </p>
+          )}
+          {timeline
+            .slice()
+            .reverse()
+            .slice(0, expanded ? undefined : 6)
+            .map(({ event, row, stats, value }, i) => {
+              const t = event.info
+              const previous = timeline[timeline.length - i - 2]
+              const delta =
+                value != null && previous?.value != null
+                  ? Math.round((value - previous.value) * 1000) / 10
+                  : null
+              const label = share
+                ? row.entries + ' of ' + event.field + ' entries'
+                : stats
+                  ? record(stats)
+                  : 'No meetings'
+              return (
+                <a
+                  key={t.id}
+                  href={pathFor({ event: t.id, tab: 'Legends', scope: 'event', legend: code, vs })}
+                  className="archivePoint"
+                  title={t.name}
+                >
+                  <strong>{t.name}</strong>
+                  <b>
+                    {delta != null && (
+                      <span
+                        className="archiveDelta"
+                        data-up={delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}
+                        title={'Change in percentage points since ' + previous.event.info.name}
+                      >
+                        {delta > 0 ? '+' : ''}
+                        {delta.toFixed(1)} pp
+                      </span>
+                    )}
+                    {value == null ? '—' : percent(value)}
+                  </b>
+                  <small>
+                    {new Date(t.start).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      timeZone: 'UTC',
+                    })}{' '}
+                    · {t.pool}
+                  </small>
+                  <small>{label}</small>
+                  <span className="archiveBar" data-rate={!share}>
+                    <i style={{ width: percent(value ?? 0) }} />
+                  </span>
+                  <ChevronRight size={16} />
+                </a>
+              )
+            })}
+          {history.length > 6 && (
+            <button className="archiveMore" onClick={() => expand(!expanded)}>
+              {expanded ? 'Show fewer' : 'Show all ' + history.length + ' events'}
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function StatsPage({ feed, failed, where, change, go }: Props) {
+  const all = feed.events
+  const view = useMemo(() => historyStats(all, where), [all, where])
+  const options = useMemo(
+    () =>
+      [...new Set(all.flatMap((t) => t.rows.map((r) => r.code)))]
+        .map(choice)
+        .sort((a, b) => a.label.localeCompare(b.label, 'en')),
+    [all],
+  )
+  const panel = useRef<HTMLDivElement>(null)
+  const sets = [...new Set(all.map((e) => e.info.pool))].reverse()
+  const types = [...new Set(all.map((e) => e.info.type))].sort()
+  const filtered = !!(where.set || where.type || where.from || where.to)
+  const reset = () => change({ legend: where.legend, vs: where.vs })
+  useEffect(() => (import.meta.env.PROD ? watchUpdates() : undefined), [])
+  return (
+    <>
+      <Header go={go} stats />
+      <main className="wrap archive">
+        <div className="archiveHeading">
+          <h1>Legend stats</h1>
+          <span>
+            {view.events.length} {view.events.length === 1 ? 'tournament' : 'tournaments'} ·{' '}
+            {view.matches.toLocaleString('en-US')} matches
+          </span>
+        </div>
+        <p className="archiveSource">
+          Completed solo Constructed tournaments with published Legends. Dates use the tournament
+          start in UTC.
+        </p>
+        {(feed.stale || failed) && (
+          <p className="notice" role="status">
+            Some archived results may be unavailable.
+          </p>
+        )}
+        <div className="archiveFilters">
+          <Filter
+            label="Card pool"
+            options={[
+              { value: '', label: 'All sets' },
+              ...sets.map((value) => ({ value, label: value })),
+            ]}
+            value={where.set ?? ''}
+            active={!!where.set}
+            onChange={(set) => change({ ...where, set: set || undefined })}
+          />
+          <Filter
+            label="Event type"
+            options={[
+              { value: '', label: 'All event types' },
+              ...types.map((value) => ({ value, label: formatLabel(value) })),
+            ]}
+            value={where.type ?? ''}
+            active={!!where.type}
+            onChange={(type) => change({ ...where, type: type || undefined })}
+          />
+          <DatePicker
+            prefix="From"
+            value={where.from ?? ''}
+            change={(from) =>
+              change({
+                ...where,
+                from: from || undefined,
+                to: where.to && from > where.to ? undefined : where.to,
+              })
+            }
+          />
+          <DatePicker
+            prefix="To"
+            value={where.to ?? ''}
+            change={(to) =>
+              change({
+                ...where,
+                to: to || undefined,
+                from: to && where.from && to < where.from ? undefined : where.from,
+              })
+            }
+          />
+          <button
+            className="icon"
+            title="Reset filters"
+            aria-label="Reset filters"
+            disabled={!filtered}
+            onClick={reset}
+          >
+            <RotateCcw size={16} />
+          </button>
+        </div>
+        {!view.rows.length ? (
+          <p className="sheet archiveEmpty">
+            No tournaments match these filters. <button onClick={reset}>Reset filters</button>
+          </p>
+        ) : (
+          <div className="archiveGrid">
+            <Rankings
+              view={view}
+              select={(legend) => {
+                change({ ...where, legend, vs: undefined })
+                if (window.matchMedia('(max-width: 940px)').matches)
+                  panel.current?.scrollIntoView({ block: 'start' })
+              }}
+            />
+            <div className="archiveRail" ref={panel}>
+              <Results view={view} options={options} where={where} change={change} />
+            </div>
+          </div>
+        )}
+      </main>
+      <Footer />
+    </>
+  )
+}

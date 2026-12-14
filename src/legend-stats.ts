@@ -8,7 +8,7 @@ export function legendCode(code: string | null) {
 function tally() {
   return { wins: 0, losses: 0, draws: 0, doubleLosses: 0 }
 }
-type Tally = ReturnType<typeof tally>
+export type Tally = ReturnType<typeof tally>
 export function played(t: Tally) {
   return t.wins + t.losses + t.draws
 }
@@ -36,7 +36,11 @@ export type LegendStats = Tally & {
 }
 
 // Count players who received a pairing, including byes, even if they later dropped.
-export function legendStats(event: Tournament, players: Map<string, Player>, before = Infinity) {
+export function legendStats(
+  event: Pick<Tournament, 'matches'>,
+  players: Map<string, Player>,
+  before = Infinity,
+) {
   const byCode = new Map<string, LegendStats>()
   const field = new Set<string>()
   function entry(id: string) {
