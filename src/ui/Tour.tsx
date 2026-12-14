@@ -1,6 +1,7 @@
 import { compactName } from '../events'
 import { useClock } from './useClock'
 import { shortDate, clockTime, dayKey, localDate } from '../time'
+import { PlayerProfileLink } from './shared'
 import { AppLink } from './AppLink'
 import { Circuit, EventBoard, Tier } from './EventBoard'
 import { useWindowTable, type ListColumn } from './useWindowTable'
@@ -423,6 +424,9 @@ export function Finder({ go, queue }: { go: Go; queue: Listing[] }) {
           <p className="empty">No matching tournaments in these results.</p>
         ) : null}
       </div>
+      <a className="raceLink" href="/events/page/1">
+        Browse all tracked events →
+      </a>
       {query.hasNextPage && (
         <button
           className="more"
@@ -467,14 +471,17 @@ export function Qualified({ people, go }: { people: Roster; go: Go }) {
                 <ChevronRight size={16} />
               </button>
               {qualified.map(({ player: p }) => (
-                <button key={p.id} onClick={() => go({ event: id, player: p.id }, true)}>
-                  <Portrait player={p} size={32} />
-                  <span>
-                    <strong>{p.name}</strong>
-                    <small>{legendName(p.legend)}</small>
-                  </span>
-                  <ChevronRight size={15} />
-                </button>
+                <div className="qualifiedPlayer" key={p.id}>
+                  <button onClick={() => go({ event: id, player: p.id }, true)}>
+                    <Portrait player={p} size={32} />
+                    <span>
+                      <strong>{p.name}</strong>
+                      <small>{legendName(p.legend)}</small>
+                    </span>
+                    <ChevronRight size={15} />
+                  </button>
+                  <PlayerProfileLink p={p} />
+                </div>
               ))}
               {!qualified.length && (
                 <div className="pendingRegion">

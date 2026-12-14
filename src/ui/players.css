@@ -8,6 +8,7 @@
   gap: 10px;
 }
 .playerHead {
+  flex-wrap: wrap;
   margin-bottom: 20px;
 }
 .playerHead h1 {
@@ -162,4 +163,11 @@ a.playerLine {
   .playerMore {
     min-height: 44px;
   }
+}
+
+.browseLink {
+  font-size: 13px;
+  padding: 8px;
+  white-space: nowrap;
+  color: var(--gold);
 }

@@ -45,6 +45,14 @@ Opening a completed listed event with published Legends adds it to the shared co
 
 Use Node 24 and pnpm 10.34.6. Run `pnpm install --frozen-lockfile`, then `pnpm dev`. Without database URLs the development server keeps its latest snapshot in memory. With `MYSQL_URL` and `REDIS_URL` supplied in the environment, it restores the newest verified snapshot on startup. Use a trusted MySQL certificate or supply its PEM authority via `MYSQL_CA`. On Kiln’s isolated private database network, the MySQL image generates a self-signed certificate. For those private hosts alone, in the absence of a CA, the client requires encryption but does not verify the certificate chain. Test and build with `pnpm test`, `pnpm typecheck`, `pnpm lint`, and `pnpm build`. Run the production build with `pnpm start`.
 
+### Search visibility and local verification
+
+The live player search links to an alphabetical directory at `/players/page/1`. It shares the sitemap’s paired public profiles, shows 100 names per page and uses the profile ID to break ties. The event finder links to `/events/page/1` for tracked tournaments in date order. The unfiltered stats page includes a linked Legend index. These routes work without scrolling or running scripts.
+
+Run `pnpm test:seo` to build and exercise the server in-process. The check uses the packaged archive, synthetic North American results and mocked network responses with database connections disabled. It follows directory links, compares profiles and Legends against the local sitemap, and checks canonical URLs, search metadata, championship results and error responses. Fixture totals differ from production.
+
+After rollout, verify the sitemap and inspect representative rendered pages and chosen canonical URLs in Search Console. The event feed provides city-level locations. Only add venue addresses to event markup when a verified source provides the corresponding public details.
+
 ## Data and availability
 
 Riot’s public player site supplies persisted GraphQL operations for event search and pre-event registration. Open-Meteo resolves city searches. Published event pages include spectator scores and bye pairings in Next.js responses. This format is undocumented and may change. No login, participant-only deck data, Riot key or Zero integration is used. The Effect client reads the event on a shared per-event cadence, roughly every minute while active, every 15–60 minutes before the event, hourly after completion and daily after two days. It honors Retry-After and backs off on failures. A Redis lease coordinates overlapping deploys. New snapshots must pass schema and completeness checks before replacing the previous good one. MySQL stores compressed event revisions in `riftbound_snapshots`. Other event snapshots and comparison samples live in `riftbound_events`. Redis stores the most recent copy per event. Neither database needs a public port.
@@ -66,7 +74,7 @@ The public site and player/match previews use Riot artwork. Credits are in `publ
 The primary site is `https://riftline.gg`. Before rollout, check that Kiln can provision the apex, `www.riftline.gg` and `riftbound.qdev.gg` with TLS. Confirm mail delivery to `contact@riftline.gg` separately. The web routes do not provision an inbox.
 
 - Keep the existing Umami website ID. Edit its Domain to `riftline.gg` at cutover. Verify a new pageview and a pre-cutover date range on the same dashboard. Historical hostname values stay as recorded.
-- Check that an old tournament link with a round and match ID returns a non-cacheable 307 to the apex and that the destination responds with 200. The www alias and old route patterns use 308. Keep the old host online while old links circulate.
+- Check that an old tournament link redirects directly to the apex with a permanent 308, retains the round and match ID, and returns 200 at the destination. The old host, www alias and old route patterns all use 308 with a one-hour cache lifetime. Keep the old host online while old links circulate.
 - Verify the canonical URL and social image on an event, a player and a Legend matchup. Submit `https://riftline.gg/sitemap.xml` to search consoles after the new site is live.
 - Follows and recent events are origin-local browser data. No browser preferences are sent between domains. The old domain in calendar UIDs preserves existing reminder identities.
 

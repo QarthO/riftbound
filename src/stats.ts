@@ -1,7 +1,7 @@
 import { dayKey } from './time'
 import { legendCode, legendStats, played, winRate, rateLabel, type Tally } from './legend-stats'
 import { unpackSample, type Sample } from './history'
-import { legendName } from './legends'
+import { legendName, legendTitle } from './legends'
 import { record } from './presentation'
 import { NA, EU, type EventInfo } from './events'
 
@@ -31,6 +31,9 @@ export function statsSearch(raw: Record<string, unknown>): StatsSearch {
     from: date(raw.from),
     to: date(raw.to),
   }
+}
+export function statsSubject({ legend, vs }: StatsSearch) {
+  return legend ? legendTitle(legend) + (vs ? ' vs ' + legendTitle(vs) : '') : 'Legend stats'
 }
 export function statsUrl(search: StatsSearch) {
   const params = new URLSearchParams()

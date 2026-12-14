@@ -1,6 +1,9 @@
 import { EU, NA, featured, type EventInfo } from './events'
 import { activePage, type LocationState } from './presentation'
 import { pathFor } from './paths'
+import { legendStats, played, rankLegends, rateLabel } from './legend-stats'
+import { legendName } from './legends'
+import type { Tournament } from './model'
 import { origin } from './site'
 
 type Page = {
@@ -17,7 +20,40 @@ type Page = {
   event?: EventInfo
 }
 
-export function eventPage(info: EventInfo, where: LocationState) {
+export function eventLegendSummary(event: Tournament) {
+  const book = legendStats(event, new Map(event.players.map((p) => [p.id, p])))
+  const leaders = rankLegends(book)
+    .filter((row) => played(row))
+    .slice(0, 3)
+  if (!leaders.length)
+    return event.status === 'UNSTARTED'
+      ? 'No results yet. The same-set preview uses previous tournaments.'
+      : 'No Legend results have been published for this tournament.'
+  return [
+    book.fieldSize + ' entries',
+    book.reported + (book.reported === 1 ? ' match' : ' matches'),
+    ...leaders.map((row) => legendName(row.code) + ' ' + rateLabel(row)),
+  ].join(' · ')
+}
+
+function emptyTab(event: Tournament, tab: ReturnType<typeof activePage>) {
+  switch (tab) {
+    case 'Matches':
+      return !event.matches.length
+    case 'Bracket':
+      return !event.rounds.some((r) => r.stage === 3)
+    case 'Players':
+      return !event.players.length
+    case 'Schedule':
+      return event.info?.id !== NA && !event.rounds.length
+    case 'Legends':
+      return !event.matches.length || !event.players.some((p) => p.legend)
+    default:
+      return false
+  }
+}
+
+export function eventPage(info: EventInfo, where: LocationState, event?: Tournament) {
   const tab = activePage(where)
   const root = '/events/' + info.id
   const prizes = tab === 'Prizes' && (info.id === EU || info.id === NA)
@@ -29,7 +65,8 @@ export function eventPage(info: EventInfo, where: LocationState) {
         tab,
         prizes: prizes && where.prizes === 'draft' ? 'draft' : undefined,
       })
-  const noindex = (!featured[info.id] && !info.listed) || tab === 'Following'
+  const noindex =
+    (!featured[info.id] && !info.listed) || tab === 'Following' || (!!event && emptyTab(event, tab))
   return {
     path,
     noindex,
@@ -62,6 +99,7 @@ export function pageHead(page?: Page) {
         ? {
             about: {
               '@type': 'Event',
+              '@id': origin + '/events/' + event.id + '#event',
               name: event.name,
               startDate: event.start,
               ...(event.city ? { location: { '@type': 'Place', name: event.city } } : {}),

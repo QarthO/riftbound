@@ -107,7 +107,10 @@ export const riot = Effect.fn('Riftbound.publicQuery')(
 )
 
 export const eventData = S.decodeUnknownSync(
-  S.Struct({ data: S.Struct({ competeTournaments: S.Array(S.Unknown) }) }),
+  S.Struct({
+    data: S.Struct({ competeTournaments: S.Array(S.Unknown) }),
+    errors: S.optional(S.Array(S.Unknown)),
+  }),
 )
 const hit = S.Struct({
   id: S.NonEmptyString,

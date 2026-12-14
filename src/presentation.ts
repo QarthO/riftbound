@@ -1,5 +1,5 @@
 import { bestOfWinners } from './prizes'
-import { validId, eventInfo, NA } from './events'
+import { validId, eventInfo } from './events'
 import { unpackSample, compatible, type Sample } from './history'
 import { draftTitle } from './draft'
 import { legendStats, estimate } from './legend-stats'
@@ -214,14 +214,31 @@ export function titleFor(event: Tournament, where: LocationState) {
   if (m) return [name(m.a), m.b ? name(m.b) : 'Bye'].join(' vs ') + ' · Round ' + m.round
   if (where.player && name(where.player)) return name(where.player) + ' · Player schedule'
   if (where.prizes === 'draft' && activePage(where) === 'Prizes') return draftTitle
+  const info = eventInfo(event)
+  const nameWithGame = /\briftbound\b/i.test(info.name) ? info.name : 'Riftbound ' + info.name
+  const date =
+    info.date ??
+    new Date(info.start).toLocaleDateString('en-US', {
+      timeZone: 'UTC',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  const location = info.city && !info.name.includes(info.city.split(',')[0]) ? info.city : ''
+  const tab = activePage(where)
+  let section: string = tab
+  if (tab === 'Standings' && !where.round) {
+    if (event.status === 'UNSTARTED') section = 'Preview'
+    if (event.status === 'COMPLETED') section = 'Results'
+  }
   return (
     (where.prizes
       ? 'Prizes · ' +
         (where.prizes === 'best' ? 'Best-Of' : where.prizes === 'odds' ? 'Player odds' : 'Rewards')
-      : activePage(where)) +
+      : section) +
     (where.round ? ' · Round ' + where.round : '') +
     ' | ' +
-    (eventInfo(event).id === NA ? 'Riftbound NA Regional Championships' : eventInfo(event).name)
+    [nameWithGame, location, date].filter(Boolean).join(' · ')
   )
 }
 export function progress(matches: Match[]) {

@@ -2,15 +2,22 @@ import { dayKey } from '../time'
 import { Hub } from '../ui/Hub'
 import { finderQuery, overviewQuery } from '../overview-query'
 import { overviewCard } from '../overview'
-import { createFileRoute } from '@tanstack/react-router'
-import { eventPage, pageHead } from '../seo'
+import { ScoresUnavailable, type Tournament } from '../model'
+import { createServerOnlyFn } from '@tanstack/react-start'
+import { forecastFor } from '../server/forecast'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { eventLegendSummary, eventPage, pageHead } from '../seo'
 import { origin } from '../site'
-import { NA, eventInfo } from '../events'
-import { scores } from '../data'
+import { EU, NA, eventInfo } from '../events'
+import { forecastKey, scores } from '../data'
 import { activePage, parseLocation, titleFor } from '../presentation'
 import { preview } from '../preview'
 import { pathFor } from '../paths'
 import { App } from '../ui/App'
+const finalPrizes = createServerOnlyFn(
+  async (event: Tournament) => (await forecastFor(event)) ?? null,
+)
+
 function isHub(where: ReturnType<typeof parseLocation>) {
   return !!where.tour || !Object.values(where).some(Boolean)
 }
@@ -53,8 +60,38 @@ export const Route = createFileRoute('/')({
         image: origin + '/api/card?overview=' + (deps.tour ?? 'home') + '&v=' + card.tag,
       }
     }
-    const snapshot = await context.queryClient.ensureQueryData(scores(deps.event))
-    const title = titleFor(snapshot.event, deps)
+    const snapshot = await context.queryClient
+      .ensureQueryData(scores(deps.event))
+      .catch(async (error) => {
+        if (!(error instanceof ScoresUnavailable)) throw error
+        if (error.status === 404) throw notFound()
+        if (import.meta.env.SSR) {
+          const { setResponseStatus } = await import('@tanstack/react-start/server')
+          setResponseStatus(503)
+        }
+        return null
+      })
+    if (!snapshot) return null
+    const { event } = snapshot
+    const info = eventInfo(event)
+    const tab = activePage(deps)
+    const prizes = tab === 'Prizes' && (info.id === EU || info.id === NA) && deps.prizes !== 'draft'
+    // Final Swiss standings are deterministic. Never simulate live rounds during SSR.
+    if (
+      import.meta.env.SSR &&
+      prizes &&
+      event.status === 'COMPLETED' &&
+      event.rounds.some(
+        (r) =>
+          r.number === 12 && r.standings.length && ['FINALIZED', 'COMPLETED'].includes(r.status),
+      )
+    ) {
+      await context.queryClient.prefetchQuery({
+        queryKey: forecastKey(event, deps.scope),
+        queryFn: () => finalPrizes(event),
+      })
+    }
+    const title = titleFor(event, deps)
     // Only crawlers and direct page loads need the full social card. Avoid
     // building the same standings and matchup index twice on a tab change.
     const card = import.meta.env.SSR
@@ -68,34 +105,53 @@ export const Route = createFileRoute('/')({
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(deps))
       if (value != null) params.set(key, String(value))
-    const info = eventInfo(snapshot.event)
     const socialPath = pathFor({ ...deps, event: info.id, share: undefined })
     params.delete('share')
     params.set('v', card.tag)
     const image = origin + '/api/card?' + params
-    const description = (card.stale ? 'Last saved results · ' : '') + card.description
+    const summary =
+      tab === 'Legends' && !deps.legend && !deps.vs && !deps.player && !deps.match && !deps.scope
+        ? eventLegendSummary(event)
+        : prizes && !deps.player && !deps.match
+          ? info.id === EU
+            ? 'Best-Of Legend awards and final Swiss rankings.'
+            : 'Prize results, cash payouts and Best-Of Legend awards.'
+          : card.description
+    const description = [
+      info.name,
+      info.city && !summary.includes(info.city) ? info.city : '',
+      card.stale && 'Last saved results',
+      summary,
+    ]
+      .filter(Boolean)
+      .join(' · ')
     return {
       title: title + ' | Riftline',
       socialTitle: card.title,
-      description: [info.name, info.city, description].filter(Boolean).join(' · '),
-      ...eventPage(info, deps),
+      description,
+      ...eventPage(info, deps, event),
       socialPath,
       image,
     }
   },
-  head: ({ loaderData }) => pageHead(loaderData),
-  errorComponent: () => (
-    <main className="empty">
-      <h2>Event unavailable</h2>
-      <p>Check that the event ID is correct and that Riot has published it.</p>
-      <a href="/events">Browse tournaments</a>
-    </main>
-  ),
+  head: ({ loaderData }) => pageHead(loaderData ?? undefined),
+  errorComponent: Unavailable,
   component: Home,
 })
+function Unavailable() {
+  return (
+    <main className="empty">
+      <h1>Event temporarily unavailable</h1>
+      <p>We couldn’t load scores. Please try again later.</p>
+      <a href="/events">Browse tournaments</a>
+    </main>
+  )
+}
 function Home() {
   const search = Route.useSearch()
   const go = Route.useNavigate()
+  const data = Route.useLoaderData()
+  if (!data) return <Unavailable />
   if (isHub(search))
     return <Hub page={search.tour} go={(next) => void go({ search: next, resetScroll: true })} />
   return (

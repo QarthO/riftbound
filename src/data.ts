@@ -9,11 +9,22 @@ import {
 } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
 import { restoreView, watchUpdates } from './updates'
-import type { Snapshot, Match } from './model'
+import { ScoresUnavailable, type Snapshot, type Match, type Tournament } from './model'
 import { NA } from './events'
+export const forecastKey = (event: Tournament, scope?: string) =>
+  [
+    'forecast',
+    event.info?.id ?? NA,
+    scope,
+    event.updatedAt,
+    event.matches.length,
+    event.matches.filter((m) => m.result).length,
+    event.rounds.findLast((r) => r.standings.length)?.number,
+  ] as const
+
 async function fetchScores(id: string): Promise<Snapshot> {
   const response = await fetch('/api/scores?event=' + id)
-  if (!response.ok) throw Error('Could not refresh scores')
+  if (!response.ok) throw new ScoresUnavailable(response.status === 404 ? 404 : 503)
   return response.json()
 }
 const getScores = createIsomorphicFn()
@@ -23,6 +34,8 @@ export const scores = (id = NA) =>
   queryOptions({
     queryKey: ['scores', id] as const,
     queryFn: () => getScores(id),
+    retry: (count, error) =>
+      !(error instanceof ScoresUnavailable && error.status === 404) && count < 1,
     staleTime: 65000,
     refetchInterval: 75000,
   })

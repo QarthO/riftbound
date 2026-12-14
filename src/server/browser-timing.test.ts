@@ -29,5 +29,7 @@ it('only accepts bounded same-origin browser measurements', async () => {
   expect(await send([['route', 'home', -2]])).toBe(400)
   expect(await send([['route', 'home', 50]], 'cross-site')).toBe(403)
   expect(pageFor(new URL('https://riftline.gg/events/1234/matches?player=111'))).toBe('player')
+  expect(pageFor(new URL('https://riftline.gg/players/page/2'))).toBe('players')
+  expect(pageFor(new URL('https://riftline.gg/events/page/2'))).toBe('events')
   expect(pageFor(new URL('https://riftline.gg/players/1234'))).toBe('profile')
 })

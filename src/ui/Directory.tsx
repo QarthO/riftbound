@@ -411,14 +411,17 @@ export function Directory({
                       )}
                     </td>
                     <td>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          v.openPlayer(p.id)
-                        }}
-                      >
-                        <Identity p={p} />
-                      </button>
+                      <div className="standingName">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            v.openPlayer(p.id)
+                          }}
+                        >
+                          <Identity p={p} />
+                        </button>
+                        {v.history.has(p.id) && <ProfileLink v={v} p={p} compact />}
+                      </div>
                     </td>
                     <td>
                       {record(s)}

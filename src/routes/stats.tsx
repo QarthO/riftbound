@@ -7,6 +7,7 @@ import { createIsomorphicFn } from '@tanstack/react-start'
 import { useQuery, queryOptions, useSuspenseQuery } from '@tanstack/react-query'
 import {
   statsSearch,
+  statsSubject,
   statsUrl,
   statsCard,
   type StatsSearch,
@@ -72,12 +73,13 @@ export const Route = createFileRoute('/stats')({
     image.search = new URL(url).search
     image.searchParams.set('stats', '1')
     image.searchParams.set('v', feed.revision)
+    const subject = statsSubject(deps)
     return {
       title: deps.legend
-        ? card.name + ' · Riftbound Legend stats | Riftline'
+        ? subject + ' · Riftbound Legend stats | Riftline'
         : 'Riftbound Legend win rates and matchups | Riftline',
       description: deps.legend
-        ? card.name + ' · ' + card.description
+        ? subject + ' · ' + card.description
         : 'Compare Riftbound Legend win rates, field share, head-to-head records and top players by set, tournament type and date.',
       path: statsUrl({ legend: deps.legend, vs: deps.vs }),
       parent: deps.legend ? (['Legend stats', '/stats'] as [string, string]) : undefined,

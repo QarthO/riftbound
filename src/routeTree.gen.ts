@@ -29,6 +29,8 @@ import { Route as PlayersIndexRouteImport } from './routes/players.index'
 import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
 import { Route as ApiPlayersIndexRouteImport } from './routes/api.players.index'
 import { Route as ApiPlayersPlayerIdRouteImport } from './routes/api.players.$playerId'
+import { Route as EventsPagePageRouteImport } from './routes/events.page.$page'
+import { Route as PlayersPagePageRouteImport } from './routes/players.page.$page'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -130,6 +132,16 @@ const ApiPlayersPlayerIdRoute = ApiPlayersPlayerIdRouteImport.update({
   path: '/api/players/$playerId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventsPagePageRoute = EventsPagePageRouteImport.update({
+  id: '/events/page/$page',
+  path: '/events/page/$page',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayersPagePageRoute = PlayersPagePageRouteImport.update({
+  id: '/players/page/$page',
+  path: '/players/page/$page',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -151,6 +163,8 @@ export interface FileRoutesByFullPath {
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/players/': typeof PlayersIndexRoute
   '/api/players/$playerId': typeof ApiPlayersPlayerIdRoute
+  '/events/page/$page': typeof EventsPagePageRoute
+  '/players/page/$page': typeof PlayersPagePageRoute
   '/api/players/': typeof ApiPlayersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -173,6 +187,8 @@ export interface FileRoutesByTo {
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/players': typeof PlayersIndexRoute
   '/api/players/$playerId': typeof ApiPlayersPlayerIdRoute
+  '/events/page/$page': typeof EventsPagePageRoute
+  '/players/page/$page': typeof PlayersPagePageRoute
   '/api/players': typeof ApiPlayersIndexRoute
 }
 export interface FileRoutesById {
@@ -196,6 +212,8 @@ export interface FileRoutesById {
   '/players/$playerId': typeof PlayersPlayerIdRoute
   '/players/': typeof PlayersIndexRoute
   '/api/players/$playerId': typeof ApiPlayersPlayerIdRoute
+  '/events/page/$page': typeof EventsPagePageRoute
+  '/players/page/$page': typeof PlayersPagePageRoute
   '/api/players/': typeof ApiPlayersIndexRoute
 }
 export interface FileRouteTypes {
@@ -220,6 +238,8 @@ export interface FileRouteTypes {
     | '/players/$playerId'
     | '/players/'
     | '/api/players/$playerId'
+    | '/events/page/$page'
+    | '/players/page/$page'
     | '/api/players/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -242,6 +262,8 @@ export interface FileRouteTypes {
     | '/players/$playerId'
     | '/players'
     | '/api/players/$playerId'
+    | '/events/page/$page'
+    | '/players/page/$page'
     | '/api/players'
   id:
     | '__root__'
@@ -264,6 +286,8 @@ export interface FileRouteTypes {
     | '/players/$playerId'
     | '/players/'
     | '/api/players/$playerId'
+    | '/events/page/$page'
+    | '/players/page/$page'
     | '/api/players/'
   fileRoutesById: FileRoutesById
 }
@@ -287,6 +311,8 @@ export interface RootRouteChildren {
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
   PlayersIndexRoute: typeof PlayersIndexRoute
   ApiPlayersPlayerIdRoute: typeof ApiPlayersPlayerIdRoute
+  EventsPagePageRoute: typeof EventsPagePageRoute
+  PlayersPagePageRoute: typeof PlayersPagePageRoute
   ApiPlayersIndexRoute: typeof ApiPlayersIndexRoute
 }
 
@@ -432,6 +458,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlayersPlayerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/events/page/$page': {
+      id: '/events/page/$page'
+      path: '/events/page/$page'
+      fullPath: '/events/page/$page'
+      preLoaderRoute: typeof EventsPagePageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/players/page/$page': {
+      id: '/players/page/$page'
+      path: '/players/page/$page'
+      fullPath: '/players/page/$page'
+      preLoaderRoute: typeof PlayersPagePageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -455,6 +495,8 @@ const rootRouteChildren: RootRouteChildren = {
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
   PlayersIndexRoute: PlayersIndexRoute,
   ApiPlayersPlayerIdRoute: ApiPlayersPlayerIdRoute,
+  EventsPagePageRoute: EventsPagePageRoute,
+  PlayersPagePageRoute: PlayersPagePageRoute,
   ApiPlayersIndexRoute: ApiPlayersIndexRoute,
 }
 export const routeTree = rootRouteImport

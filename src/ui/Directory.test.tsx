@@ -953,3 +953,19 @@ it('shows an explicit DQ alongside ordinary drops without inferring penalties', 
   rerender(<Directory tab="Standings" v={v} />)
   expect(screen.getByText('DQ').closest('tr')?.textContent).toContain('First')
 })
+
+it('links resolved profiles from public standings without opening the schedule or exposing hidden rosters', async () => {
+  const v = view()
+  v.event.players[0].profileId = 'resolved'
+  const { rerender } = render(<Directory tab="Standings" v={v} />)
+  const link = screen.getByRole('link', { name: 'View profile for First' })
+  expect(link.getAttribute('href')).toBe('/players/resolved')
+  link.addEventListener('click', (event) => event.preventDefault())
+  await userEvent.click(link)
+  expect(v.openPlayer).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByText('First'))
+  expect(v.openPlayer).toHaveBeenCalledWith('a')
+  v.event.info = { ...featured[NA], id: '1234567890123456', listed: false }
+  rerender(<Directory tab="Standings" v={v} />)
+  expect(screen.queryByRole('link', { name: /View profile/ })).toBeNull()
+})

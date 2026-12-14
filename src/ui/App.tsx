@@ -1,3 +1,4 @@
+import { eventLegendSummary } from '../seo'
 import { pathFor } from '../paths'
 import { useClock } from './useClock'
 import { useStars } from './useStars'
@@ -14,7 +15,7 @@ import {
   Crown,
   Trophy,
 } from 'lucide-react'
-import { useScores } from '../data'
+import { forecastKey, useScores } from '../data'
 import { activePage, indexEvent, pages, type View, type LocationState } from '../presentation'
 import { NA, EU, compactName, displayDate, eventInfo } from '../events'
 import { remember, EventPreview, OtherSchedule } from './Tour'
@@ -71,18 +72,14 @@ export function App({
   const hasPrizes = t.id === NA || t.id === EU
   const requested = activePage(where)
   const tab = requested === 'Prizes' && !hasPrizes ? 'Standings' : requested
+  const legendSummary = useMemo(
+    () => (tab === 'Legends' ? eventLegendSummary(event) : null),
+    [event, tab],
+  )
   const prizePage = where.prizes ?? (t.id === EU ? 'best' : 'odds')
   const draft = tab === 'Prizes' && prizePage === 'draft'
   const odds = useQuery({
-    queryKey: [
-      'forecast',
-      t.id,
-      where.scope,
-      event.updatedAt,
-      event.matches.length,
-      event.matches.filter((m) => m.result).length,
-      info.standings?.number,
-    ],
+    queryKey: forecastKey(event, where.scope),
     enabled:
       typeof window !== 'undefined' &&
       hasPrizes &&
@@ -225,6 +222,14 @@ export function App({
             })}
             . We’ll retry automatically.
           </div>
+        )}
+        {legendSummary && (
+          <section className="eventLegendSummary">
+            <h2>
+              {t.name} · {future ? 'Legend preview' : 'Legend results'}
+            </h2>
+            <p>{legendSummary}</p>
+          </section>
         )}
         {!draft &&
           (['Legends', 'Matches'].includes(tab) || (!info.latest && tab === 'Standings')) && (

@@ -51,6 +51,12 @@ export type Tournament = {
   matches: Match[]
   rounds: Round[] // published rounds only
 }
+export class ScoresUnavailable extends Error {
+  constructor(readonly status: 404 | 503) {
+    super(status === 404 ? 'Event not found' : 'Tournament scores temporarily unavailable')
+  }
+}
+
 export type Snapshot = {
   samples?: import('./history').Sample[]
   qualifiers?: { event: string; player: Player }[]

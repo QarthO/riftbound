@@ -1,7 +1,7 @@
 import { featured, NA, EU, validId } from '../events'
 import type { PlayerFeed } from '../players'
 import type { StatsFeed } from '../stats'
-import { playerKey } from '../career'
+import { profileIndex } from './profile-index'
 import { origin } from '../site'
 import { played } from '../legend-stats'
 
@@ -18,11 +18,9 @@ export function sitemapPaths(directory: PlayerFeed, stats: StatsFeed) {
     '/terms',
   ])
   const events = new Set(Object.keys(featured))
-  const profiles = new Set<string>()
   const legends = new Set<string>()
-  for (const { info, rows } of directory.events) {
+  for (const { info } of directory.events) {
     if (validId(info.id)) events.add(info.id)
-    for (const row of rows) if (row.paired && playerKey(row.id)) profiles.add(row.id)
   }
   for (const { info, rows } of stats.events) {
     if (validId(info.id)) events.add(info.id)
@@ -37,7 +35,7 @@ export function sitemapPaths(directory: PlayerFeed, stats: StatsFeed) {
     }
   }
   for (const code of legends) paths.add('/stats?legend=' + encodeURIComponent(code))
-  for (const id of [...profiles].sort()) paths.add('/players/' + id)
+  for (const { id } of profileIndex(directory)) paths.add('/players/' + id)
   return [...paths]
 }
 

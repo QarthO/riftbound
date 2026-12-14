@@ -38,6 +38,7 @@ type Page = (typeof pages)[number]
 type Metric = [string, Page, number, number?]
 export function pageFor(url: URL): Page {
   const [, root, id, tab] = url.pathname.split('/')
+  if (id === 'page' && (root === 'events' || root === 'players')) return root
   if (root === 'players') return id ? 'profile' : 'players'
   if (root === 'events' && id) {
     if (url.searchParams.has('match')) return 'match'

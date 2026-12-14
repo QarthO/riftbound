@@ -494,3 +494,17 @@
     display: none !important;
   }
 }
+
+.eventLegendSummary {
+  margin-block: 18px;
+  overflow-wrap: anywhere;
+}
+.eventLegendSummary h2 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+.eventLegendSummary p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}

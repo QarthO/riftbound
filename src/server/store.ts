@@ -17,6 +17,7 @@ import { DateTime, Effect, Schema as S } from 'effect'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 import { createPool, type RowDataPacket } from 'mysql2/promise'
 import {
+  ScoresUnavailable,
   disqualified,
   type GameResult,
   type Match,
@@ -176,7 +177,10 @@ export function parseEvent(html: string, expected = NA): Tournament {
 }
 
 export function publicEvent(data: unknown, id: string) {
-  const source = decodeTournament(eventData(data).data.competeTournaments[0])
+  const response = eventData(data)
+  const results = response.data.competeTournaments
+  if (!results.length && !response.errors?.length) throw new ScoresUnavailable(404)
+  const source = decodeTournament(results[0])
   if (source.id !== id || !source.config || !source.name || !source.startsAt)
     throw new EventDataError('Unexpected tournament')
   return normalize(source)
@@ -382,7 +386,8 @@ const fetchEvent = Effect.fn('PlayRiftbound.fetchEvent')(
       const data = yield* riot('GetCompeteTournamentForRiftboundPlayer', { tournamentId: id })
       const event = yield* Effect.try({
         try: () => publicEvent(data, id),
-        catch: () => new EventDataError('Invalid roster'),
+        catch: (error) =>
+          error instanceof ScoresUnavailable ? error : new EventDataError('Invalid roster'),
       })
       if (event.status === 'UNSTARTED') return event
       roster = event
@@ -411,7 +416,10 @@ const fetchEvent = Effect.fn('PlayRiftbound.fetchEvent')(
         const data = yield* riot('GetCompeteTournamentForRiftboundPlayer', { tournamentId: id })
         return yield* Effect.try({
           try: () => publicEvent(data, id),
-          catch: () => new EventDataError('Tournament unavailable or invalid'),
+          catch: (error) =>
+            error instanceof ScoresUnavailable
+              ? error
+              : new EventDataError('Tournament unavailable or invalid'),
         })
       }
     }
@@ -713,6 +721,7 @@ function createStore(id: string) {
   const cache = shared.forEvent(id)
   let accessed = now()
 
+  let unavailable: 404 | 503 = 503
   let current: Snapshot | undefined
   let inFlight: Promise<void> | undefined
   let hydrated: Promise<void> | undefined
@@ -753,11 +762,16 @@ function createStore(id: string) {
     } catch (error) {
       // Storage may still have been starting on the first health request.
       if (!current) await restore()
+      unavailable =
+        (error instanceof UpstreamError || error instanceof ScoresUnavailable) &&
+        error.status === 404
+          ? 404
+          : 503
       const delay = retryDelay(error, ++failures)
       next = now() + delay
       console.warn(
         '[scores] Refresh failed',
-        error instanceof UpstreamError
+        error instanceof UpstreamError || error instanceof ScoresUnavailable
           ? error.status
           : error instanceof EventDataError
             ? error.message
@@ -809,7 +823,7 @@ function createStore(id: string) {
     const pending = update()
     if (!current || manual) await pending
     const result = snapshot()
-    if (!result) throw new Error('Tournament scores temporarily unavailable')
+    if (!result) throw new ScoresUnavailable(unavailable)
     return result
   }
   function snapshot() {
