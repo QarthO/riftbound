@@ -41,10 +41,22 @@ export type Round = {
   duration: number // minutes
   standings: Standing[]
 }
+export type Venue = {
+  label: string
+  address: {
+    streetAddress: string
+    addressLocality: string
+    addressRegion?: string
+    postalCode?: string
+    addressCountry: string
+  }
+  geo?: { latitude: number; longitude: number }
+}
 export type Tournament = {
   archiveRank?: number
   archiveAwards?: string[]
   info?: import('./events').EventInfo
+  venue?: Venue
   updatedAt: string // Riot timestamp
   status: string
   players: Player[]

@@ -251,6 +251,64 @@ const local = {
   },
   tournamentLocation: { city: 'Guangzhou', adminArea1: null, countryCode: 'CN' },
 }
+// Public PlayRiftbound event 117514076295982946, including its separate suite number.
+const location = {
+  line1: '5300 South Eastern Avenue',
+  line2: 'Suite 140',
+  city: 'Las Vegas',
+  adminArea1: 'NV',
+  postalCode: '89119',
+  countryCode: 'US',
+  formattedAddress: '5300 S Eastern Ave Ste 140, Las Vegas, NV 89119, USA',
+  latitude: 36.0925544,
+  longitude: -115.1182025,
+}
+test('uses the same listed venue on the score page and roster response', () => {
+  const t = { ...local, visibility: 'LISTED', tournamentLocation: location }
+  const parsed = parseEvent(page(t), t.id)
+  expect(parsed.venue).toEqual({
+    label: location.formattedAddress,
+    address: {
+      streetAddress: '5300 South Eastern Avenue, Suite 140',
+      addressLocality: 'Las Vegas',
+      addressRegion: 'NV',
+      postalCode: '89119',
+      addressCountry: 'US',
+    },
+    geo: { latitude: location.latitude, longitude: location.longitude },
+  })
+  expect(publicEvent({ data: { competeTournaments: [t] } }, t.id).venue).toEqual(parsed.venue)
+})
+test('discards venue details before saving unlisted, private and unknown-visibility events', () => {
+  for (const visibility of ['UNLISTED', 'PRIVATE', undefined]) {
+    for (const source of [local, fixture]) {
+      const t = { ...source, visibility, tournamentLocation: location }
+      const event = parseEvent(page(t), t.id)
+      expect(event.venue).toBeUndefined()
+      expect(JSON.stringify(event)).not.toContain('Eastern')
+    }
+  }
+})
+test('keeps scores and city data when street details are missing or unusable', () => {
+  const read = (tournamentLocation: unknown) =>
+    parseEvent(page({ ...local, visibility: 'LISTED', tournamentLocation }), local.id)
+  expect(read(null).venue).toBeUndefined()
+  for (const line1 of [undefined, null, ' ', 123]) {
+    const event = read({ ...location, line1 })
+    expect(event.venue).toBeUndefined()
+    expect(event.info?.city).toBe('Las Vegas, NV, US')
+  }
+  const venue = read({
+    ...location,
+    formattedAddress: null,
+    line2: null,
+    postalCode: null,
+    latitude: 91,
+  }).venue
+  expect(venue?.label).toBe('5300 South Eastern Avenue, Las Vegas, NV, US')
+  expect(venue?.geo).toBeUndefined()
+  expect(venue?.address.postalCode).toBeUndefined()
+})
 test('unstarted events show only confirmed registrations, without exposing decks', () => {
   const t = {
     ...local,

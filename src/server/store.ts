@@ -25,6 +25,7 @@ import {
   type Round,
   type Snapshot,
   type Tournament,
+  type Venue,
 } from '../model'
 
 import { eventInfo, NA, EU, CN, WORLDS, featured, validId, official, cardPool } from '../events'
@@ -40,7 +41,20 @@ import {
 } from './riot'
 import { sample, compatible, type Sample } from '../history'
 import stuttgart from './stuttgart.json'
-const europe = stuttgart as Tournament
+// Public full_address and coordinates on the archived UVS event linked in stuttgart.info.url.
+const europe: Tournament = {
+  ...(stuttgart as Tournament),
+  venue: {
+    label: 'Messepiazza 1, 70629 Stuttgart, Germany',
+    address: {
+      streetAddress: 'Messepiazza 1',
+      addressLocality: 'Stuttgart',
+      postalCode: '70629',
+      addressCountry: 'DE',
+    },
+    geo: { latitude: 48.6936903, longitude: 9.1926685 },
+  },
+}
 
 const minute = 60_000
 const now = () => DateTime.toEpochMillis(DateTime.nowUnsafe())
@@ -113,9 +127,16 @@ const tournament = S.Struct({
   tournamentLocation: S.optional(
     S.NullOr(
       S.Struct({
-        city: S.NullOr(S.String),
-        adminArea1: S.NullOr(S.String),
-        countryCode: S.NullOr(S.String),
+        city: S.optional(S.NullOr(S.String)),
+        adminArea1: S.optional(S.NullOr(S.String)),
+        countryCode: S.optional(S.NullOr(S.String)),
+        // Optional venue details must never invalidate a score update.
+        line1: S.optional(S.Unknown),
+        line2: S.optional(S.Unknown),
+        postalCode: S.optional(S.Unknown),
+        formattedAddress: S.optional(S.Unknown),
+        latitude: S.optional(S.Unknown),
+        longitude: S.optional(S.Unknown),
       }),
     ),
   ),
@@ -184,6 +205,40 @@ export function publicEvent(data: unknown, id: string) {
   if (source.id !== id || !source.config || !source.name || !source.startsAt)
     throw new EventDataError('Unexpected tournament')
   return normalize(source)
+}
+function publicVenue(source: typeof tournament.Type): Venue | undefined {
+  // A featured tournament can still be unlisted on the source site.
+  const loc = source.tournamentLocation
+  if (source.visibility !== 'LISTED' || !loc) return
+  const text = (value: unknown) =>
+    typeof value === 'string' ? value.trim() || undefined : undefined
+  const street = text(loc.line1)
+  const city = text(loc.city)
+  const country = text(loc.countryCode)
+  if (!street || !city || !country) return
+  const streetAddress = [street, text(loc.line2)].filter(Boolean).join(', ')
+  const region = text(loc.adminArea1)
+  const postalCode = text(loc.postalCode)
+  const { latitude, longitude } = loc
+  return {
+    label:
+      text(loc.formattedAddress) ??
+      [streetAddress, city, region, postalCode, country].filter(Boolean).join(', '),
+    address: {
+      streetAddress,
+      addressLocality: city,
+      addressRegion: region,
+      postalCode,
+      addressCountry: country,
+    },
+    geo:
+      typeof latitude === 'number' &&
+      Math.abs(latitude) <= 90 &&
+      typeof longitude === 'number' &&
+      Math.abs(longitude) <= 180
+        ? { latitude, longitude }
+        : undefined,
+  }
 }
 function normalize(source: typeof tournament.Type): Tournament {
   const c = source.config
@@ -332,6 +387,7 @@ function normalize(source: typeof tournament.Type): Tournament {
   }
   return validate({
     info,
+    venue: publicVenue(source),
     players,
     matches,
     rounds: rounds.sort((a, b) => a.number - b.number),

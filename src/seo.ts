@@ -3,7 +3,7 @@ import { activePage, type LocationState } from './presentation'
 import { pathFor } from './paths'
 import { legendStats, played, rankLegends, rateLabel } from './legend-stats'
 import { legendName } from './legends'
-import type { Tournament } from './model'
+import type { Tournament, Venue } from './model'
 import { origin } from './site'
 
 type Page = {
@@ -18,6 +18,7 @@ type Page = {
   parent?: [string, string]
   player?: string
   event?: EventInfo
+  venue?: Venue
 }
 
 export function eventLegendSummary(event: Tournament) {
@@ -71,13 +72,15 @@ export function eventPage(info: EventInfo, where: LocationState, event?: Tournam
     path,
     noindex,
     event: info,
+    // The draft view hides the tournament header and its address.
+    venue: prizes && where.prizes === 'draft' ? undefined : event?.venue,
     parent: (base ? ['Events', '/events'] : [info.name, root]) as [string, string],
   }
 }
 
 export function pageHead(page?: Page) {
   if (!page) return { meta: [{ name: 'robots', content: 'noindex' }] }
-  const { path, title, description, parent, player, event, noindex } = page
+  const { path, title, description, parent, player, event, venue, noindex } = page
   const url = origin + path
   const image = page.image ?? origin + '/api/card?overview=home'
   const social = page.socialTitle ?? title
@@ -102,7 +105,15 @@ export function pageHead(page?: Page) {
               '@id': origin + '/events/' + event.id + '#event',
               name: event.name,
               startDate: event.start,
-              ...(event.city ? { location: { '@type': 'Place', name: event.city } } : {}),
+              location: venue
+                ? {
+                    '@type': 'Place',
+                    address: { '@type': 'PostalAddress', ...venue.address },
+                    geo: venue.geo && { '@type': 'GeoCoordinates', ...venue.geo },
+                  }
+                : event.city
+                  ? { '@type': 'Place', name: event.city }
+                  : undefined,
               url: origin + '/events/' + event.id,
             },
           }

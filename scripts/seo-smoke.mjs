@@ -49,6 +49,13 @@ const swiss = (n) => ({
 const tournament = {
   __typename: 'CompeteTournament',
   id: NA,
+  visibility: 'UNLISTED',
+  tournamentLocation: {
+    city: 'Las Vegas',
+    adminArea1: 'NV',
+    countryCode: 'US',
+    line1: 'UNLISTED_STREET_SENTINEL',
+  },
   status: 'COMPLETED',
   updatedAt: '2026-12-13T20:42:00Z',
   tournamentParticipants: players,
@@ -152,6 +159,41 @@ for (const [code, title] of [
   for (const tag of ['title', 'h1']) assert(doc.querySelector(tag).textContent.includes(title))
 }
 assert((await page('/worlds')).querySelector('a[href^="/players/"]'))
+async function venuePage(path) {
+  const html = await get(path)
+  assert(!html.includes('UNLISTED_STREET_SENTINEL'))
+  const doc = JSDOM.fragment(html)
+  const graph = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)[
+    '@graph'
+  ]
+  const location = graph.find((item) => item.about?.['@type'] === 'Event').about.location
+  const link = doc.querySelector('.hero:not([hidden]) .venueAddress')
+  return { location, link }
+}
+const stuttgart = await venuePage('/events/stuttgart')
+assert.equal(stuttgart.link.textContent, 'Messepiazza 1, 70629 Stuttgart, Germany')
+assert.equal(new URL(stuttgart.link.href).searchParams.get('q'), stuttgart.link.textContent)
+assert.deepEqual(stuttgart.location, {
+  '@type': 'Place',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Messepiazza 1',
+    addressLocality: 'Stuttgart',
+    postalCode: '70629',
+    addressCountry: 'DE',
+  },
+  geo: { '@type': 'GeoCoordinates', latitude: 48.6936903, longitude: 9.1926685 },
+})
+for (const path of [
+  '/events/' + NA,
+  '/events/guangzhou',
+  '/events/stuttgart/prizes?prizes=draft',
+]) {
+  const { location, link } = await venuePage(path)
+  assert.equal(link, null, path)
+  assert.equal(location?.address, undefined, path)
+  assert.equal(location?.geo, undefined, path)
+}
 for (const [id, summary] of [
   [NA, '350 entries · 177 matches'],
   ['stuttgart', '314 entries · 1130 matches'],

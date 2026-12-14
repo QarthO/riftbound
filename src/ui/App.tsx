@@ -48,6 +48,7 @@ export function App({
 }) {
   const { event, stale, checkedAt, samples, qualifiers = [] } = useScores(where.event)
   const t = eventInfo(event)
+  const location = event.venue?.label ?? t.city
   useEffect(() => {
     remember(t)
   }, [t])
@@ -155,18 +156,22 @@ export function App({
                 <CalendarDays />
                 {displayDate(t, zone)}
               </button>
-              <a
-                href={
-                  t.id === NA
-                    ? 'https://maps.google.com/?q=Las+Vegas+Convention+Center'
-                    : 'https://maps.google.com/?q=' + encodeURIComponent(t.city)
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MapPin />
-                {t.city || 'Location pending'}
-              </a>
+              {location ? (
+                <a
+                  className={event.venue ? 'venueAddress' : undefined}
+                  href={'https://maps.google.com/?q=' + encodeURIComponent(location)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MapPin />
+                  {location}
+                </a>
+              ) : (
+                <span>
+                  <MapPin />
+                  Location pending
+                </span>
+              )}
               {!!event.players.length && (
                 <button onClick={() => v.navigate('Players')}>
                   <UsersRound />
