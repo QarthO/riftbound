@@ -15,8 +15,6 @@ databases:
   cache:
     brick: redis
     inputs: { version: '8' }
-connect:
-  main:
-    MYSQL_URL: '{{ connection }}'
-  cache:
-    REDIS_URL: '{{ connection }}'
+environment:
+  MYSQL_URL: '{{ main.url }}'
+  REDIS_URL: '{{ cache.url }}'
