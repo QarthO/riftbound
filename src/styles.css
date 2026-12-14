@@ -3,6 +3,8 @@
 :root {
   color-scheme: dark;
   scrollbar-gutter: stable;
+  --bar-height: 64px;
+  scroll-padding-top: calc(var(--bar-height) + 48px);
   --bg: #101115;
   --panel: #191b21;
   --line: #303239;
@@ -88,6 +90,10 @@ svg {
   margin: auto;
 }
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 1px var(--line);
   background: #111216;
 }
 .top .wrap,
@@ -129,7 +135,7 @@ svg {
   align-items: center;
 }
 .top .wrap {
-  height: 64px;
+  height: var(--bar-height);
   justify-content: space-between;
 }
 .brand {
@@ -1635,18 +1641,8 @@ dialog::backdrop {
     width: auto;
   }
   :root {
-    --bar-height: 64px;
     --nav-height: calc(58px + env(safe-area-inset-bottom));
-    scroll-padding-block: calc(var(--bar-height) + 48px) var(--nav-height);
-  }
-  .top {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    box-shadow: 0 1px var(--line);
-  }
-  .top .wrap {
-    height: var(--bar-height);
+    scroll-padding-bottom: var(--nav-height);
   }
   .tools :is(.refresh, .icon) {
     min-width: 38px;

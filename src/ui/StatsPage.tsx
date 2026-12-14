@@ -1,3 +1,4 @@
+import { countLabel, recordLabel } from './legend-numbers'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
@@ -15,7 +16,7 @@ import { lookupLegend } from '../legend-data'
 import { legendName, legendTitle, legendArt, Portrait } from '../legends'
 import { played, rateLabel, winRate } from '../legend-stats'
 import { pathFor } from '../paths'
-import { record, normalizeSearch } from '../presentation'
+import { normalizeSearch } from '../presentation'
 import { historyStats, type StatsFeed, type StatsSearch, type StatsView } from '../stats'
 import { watchUpdates } from '../updates'
 import { Header, Footer } from './Header'
@@ -134,11 +135,11 @@ function Rankings({ view, select }: { view: StatsView; select: (code: string) =>
                   </button>
                 </td>
                 <td>
-                  {row.entries}
+                  {countLabel(row.entries)}
                   <small>{percent(row.entries / view.field)}</small>
                 </td>
-                <td>{played(row)}</td>
-                <td>{record(row)}</td>
+                <td>{countLabel(played(row))}</td>
+                <td>{recordLabel(row)}</td>
                 <td>
                   {rateLabel(row)}
                   <span className="rateTrack">
@@ -199,10 +200,10 @@ function Results({
   }))
   const opponents = [...(legend?.opponents ?? [])].sort((a, b) => played(b[1]) - played(a[1]))
   const detail = vs ? 'vs ' + legendName(vs) : (lookupLegend(code)?.title ?? code)
-  const metrics = [
+  const metrics: [string, React.ReactNode][] = [
     ['Win rate', rateLabel(result)],
-    ['W–L–D', record(result)],
-    ['Matches', result ? played(result) : 0],
+    ['W–L–D', recordLabel(result)],
+    ['Matches', result ? countLabel(played(result)) : 0],
     vs
       ? ['Events', history.filter((h) => h.stats).length]
       : ['Field share', legend ? percent(legend.entries / view.field) : '—'],
@@ -283,10 +284,10 @@ function Results({
               <span>
                 {legendName(opp)}
                 <small>
-                  {played(t)} {played(t) === 1 ? 'match' : 'matches'}
+                  {countLabel(played(t))} {played(t) === 1 ? 'match' : 'matches'}
                 </small>
               </span>
-              <span>{record(t)}</span>
+              <span>{recordLabel(t)}</span>
               <b>{rateLabel(t)}</b>
               <ChevronRight size={15} />
             </button>
@@ -316,7 +317,7 @@ function Results({
               const label = share
                 ? row.entries + ' of ' + event.field + ' entries'
                 : stats
-                  ? record(stats)
+                  ? recordLabel(stats)
                   : 'No meetings'
               return (
                 <a
@@ -404,7 +405,7 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
           </InfoTip>
           <span>
             {view.events.length} {view.events.length === 1 ? 'tournament' : 'tournaments'} ·{' '}
-            {view.matches.toLocaleString('en-US')} matches
+            {countLabel(view.matches)} matches
           </span>
         </div>
         {(feed.stale || failed) && (

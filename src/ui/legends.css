@@ -41,7 +41,7 @@
   width: 84px;
 }
 .legendTable tr > :nth-child(5) {
-  width: 101px;
+  width: 146px;
 }
 .legendTable tr > :nth-child(6) {
   width: 91px;
@@ -139,8 +139,7 @@
 }
 .comparePanel {
   position: sticky;
-  top: 10px;
-  scroll-margin-top: calc(var(--bar-height, 0px) + 12px);
+  top: calc(var(--bar-height) + 10px);
 }
 .comparison {
   padding: 18px;

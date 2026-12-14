@@ -70,9 +70,6 @@
 .archiveRanks .legendTable tr > :nth-child(2) {
   width: auto;
 }
-.archiveRanks .legendTable tr > :nth-child(5) {
-  width: 90px;
-}
 .archiveRanks .legendTable tr > :nth-child(4) {
   width: 86px;
 }
@@ -94,7 +91,6 @@
 .archiveRail {
   position: sticky;
   top: calc(var(--bar-height, 0px) + 16px);
-  scroll-margin-top: calc(var(--bar-height, 0px) + 10px);
 }
 .archiveArt {
   position: relative;
@@ -146,7 +142,7 @@
 }
 .archiveArt dl {
   display: grid;
-  grid-template-columns: 1fr 1.14fr 0.84fr 1fr;
+  grid-template-columns: 1fr minmax(max-content, 1.65fr) 0.84fr 1fr;
   margin: 32px 0 0;
   gap: 8px;
 }

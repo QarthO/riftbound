@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
 import { afterEach, it, expect, vi } from 'vitest'
+import { countLabel, recordLabel } from './legend-numbers'
 import { StatsPage } from './StatsPage'
 import { eventStats, type StatsSearch } from '../stats'
 import { topPlayers, playerEvent } from '../players'
@@ -115,4 +116,19 @@ it('searches immediately, switches Legends, drills into a matchup and filters it
   await user.click(screen.getByRole('button', { name: 'From Any date' }))
   await user.click(await screen.findByRole('button', { name: 'Today' }))
   expect(screen.getByTitle('Reset filters').hasAttribute('disabled')).toBe(false)
+})
+
+it('shortens only five-digit or larger counts, preserving exact values on hover', () => {
+  render(
+    <>
+      <div>{countLabel(9999)}</div>
+      <div>{countLabel(10000)}</div>
+      <div>{countLabel(15199)}</div>
+      <div>{recordLabel({ wins: 15249, losses: 9999, draws: 302, doubleLosses: 0 })}</div>
+    </>,
+  )
+  expect(screen.getByText('9999')).toBeTruthy()
+  expect(screen.getByTitle('10000').textContent).toBe('10k')
+  expect(screen.getByTitle('15199').textContent).toBe('15.2k')
+  expect(screen.getByTitle('15249–9999–302').textContent).toBe('15.2k–9999–302')
 })

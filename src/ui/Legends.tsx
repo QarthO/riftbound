@@ -1,3 +1,4 @@
+import { countLabel, recordLabel } from './legend-numbers'
 import { pathFor } from '../paths'
 import { playerEvent, topPlayers } from '../players'
 import { TopPlayers } from './TopPlayers'
@@ -77,10 +78,10 @@ function Comparison({ v, left, right }: { v: View; left: LegendStats; right: Leg
       <OddsBar odds={estimate(v.legends(), left.code, right.code)} label="Estimated win chance" />
       <div className="compareLines">
         <div>
-          <b>{left.players.size}</b>Players<b>{right.players.size}</b>
+          <b>{countLabel(left.players.size)}</b>Players<b>{countLabel(right.players.size)}</b>
         </div>
         <div>
-          <b>{record(left)}</b>W–L–D<b>{record(right)}</b>
+          <b>{recordLabel(left)}</b>W–L–D<b>{recordLabel(right)}</b>
         </div>
         <div>
           <b>{rateLabel(left)}</b>Overall win rate<b>{rateLabel(right)}</b>
@@ -90,7 +91,8 @@ function Comparison({ v, left, right }: { v: View; left: LegendStats; right: Leg
           <b>{rateLabel(right.opponents.get(left.code))}</b>
         </div>
         <div>
-          <b>{h?.wins ?? 0}</b>Head-to-head wins<b>{right.opponents.get(left.code)?.wins ?? 0}</b>
+          <b>{countLabel(h?.wins ?? 0)}</b>Head-to-head wins
+          <b>{countLabel(right.opponents.get(left.code)?.wins ?? 0)}</b>
         </div>
       </div>
       <OddsNote />
@@ -281,16 +283,16 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
                             <small className="legendSubtitle">
                               {lookupLegend(row.code)?.title}
                             </small>
-                            <small className="tinyRecord">{record(row)}</small>
+                            <small className="tinyRecord">{recordLabel(row)}</small>
                           </span>
                         </button>
                       </td>
                       <td>
-                        {row.players.size}
+                        {countLabel(row.players.size)}
                         <small>{((row.players.size * 100) / book.fieldSize).toFixed(1)}%</small>
                       </td>
-                      <td>{played(row)}</td>
-                      <td>{record(row)}</td>
+                      <td>{countLabel(played(row))}</td>
+                      <td>{recordLabel(row)}</td>
                       <td>
                         {rateLabel(row)}
                         {rate != null && (
@@ -304,7 +306,7 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
                           {row === right ? 'Mirror' : rateLabel(vs)}
                           {vs && (
                             <small>
-                              {played(vs)} {played(vs) === 1 ? 'match' : 'matches'}
+                              {countLabel(played(vs))} {played(vs) === 1 ? 'match' : 'matches'}
                             </small>
                           )}
                         </td>
