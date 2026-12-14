@@ -756,7 +756,6 @@ it('offers city matches without submitting, picks dates in a calendar and keeps 
         people={[]}
         page="events"
         queue={[]}
-        day={0}
         circuit={Object.values(featured).map((t) => listing(t, 0))}
       />
     </QueryClientProvider>,

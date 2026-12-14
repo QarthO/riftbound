@@ -1,6 +1,7 @@
+import { useClock } from './useClock'
+import { localDate, dayKey, shortDate, clockTime } from '../time'
 import { Filter } from './Filter'
 import { useUpdateState } from '../updates'
-import { useEffect } from 'react'
 import { ArrowUpRight, CalendarPlus, Check, ChevronDown, ChevronRight, Radio } from 'lucide-react'
 import { progress } from '../presentation'
 import type { Tournament } from '../model'
@@ -20,13 +21,13 @@ const days = [
     name: 'Friday',
     title: 'Day 1 Swiss',
     rounds: [1, 2, 3, 4, 5, 6],
-    advance: 'Players with at least 12 match points advance to Saturday.',
+    advance: 'Players with at least 12 match points advance to Day 2.',
   },
   {
     name: 'Saturday',
     title: 'Day 2 Swiss',
     rounds: [7, 8, 9, 10, 11, 12],
-    advance: 'The top eight after 12 rounds advance to Sunday.',
+    advance: 'The top eight after 12 rounds advance to Day 3.',
   },
   {
     name: 'Sunday',
@@ -69,14 +70,10 @@ function calendarFile() {
 }
 
 function formatTime(iso: string, zone: string, day: number) {
-  const date = new Date(iso)
-  const opts = { timeZone: zone }
-  const dayOfMonth = Number(date.toLocaleDateString('en-US', { ...opts, day: 'numeric' }))
-  const time = date.toLocaleTimeString('en-US', { ...opts, hour: 'numeric', minute: '2-digit' })
   return (
     <time dateTime={iso}>
-      {time}
-      {dayOfMonth !== day && <small>Dec {dayOfMonth}</small>}
+      {clockTime(iso, zone)}
+      {dayKey(iso, zone) !== dayKey(broadcast(day), zone) && <small>{shortDate(iso, zone)}</small>}
     </time>
   )
 }
@@ -96,8 +93,9 @@ function upcomingInfo(number: number) {
 export function Schedule({ event, openRound }: ScheduleProps) {
   const [selected, setSelected] = useUpdateState<number | null>('selected', null)
   const [expanded, setExpanded] = useUpdateState<number | null>('expanded', null)
-  const [zone, setZone] = useUpdateState('zone', localZone)
-  useEffect(() => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || localZone), [])
+  const { zone: viewer } = useClock()
+  const [mode, setMode] = useUpdateState('zone-choice', 'viewer')
+  const zone = mode === 'venue' ? localZone : viewer
   const latest = Math.max(1, ...event.rounds.map((r) => r.number))
   const day = selected ?? (latest > 12 ? 2 : latest > 6 ? 1 : 0)
   const current = days[day]!
@@ -111,17 +109,13 @@ export function Schedule({ event, openRound }: ScheduleProps) {
         <Filter
           className="cal-zone"
           label="Time zone"
-          value={zone === localZone ? 'venue' : 'viewer'}
-          onChange={(value) =>
-            setZone(
-              value === 'venue' ? localZone : Intl.DateTimeFormat().resolvedOptions().timeZone,
-            )
-          }
+          value={mode}
+          onChange={setMode}
           options={[
             { value: 'venue', label: 'Las Vegas time', short: 'Las Vegas' },
             { value: 'viewer', label: 'Your local time', short: 'Your time' },
           ].map((o) =>
-            o.value === (zone === localZone ? 'venue' : 'viewer')
+            o.value === mode
               ? {
                   ...o,
                   label: o.label + ' (' + zoneName + ')',
@@ -132,8 +126,9 @@ export function Schedule({ event, openRound }: ScheduleProps) {
         />
       </div>
       <div className="cal-layout">
-        <div role="group" aria-label="Competition day in Las Vegas" className="cal-days">
-          {days.map(({ name, title, rounds }, index) => {
+        <div role="group" aria-label="Competition day" className="cal-days">
+          {days.map(({ title, rounds }, index) => {
+            const name = localDate(broadcast(index), zone, { weekday: 'long' })
             const hasLive = event.rounds.some(
               (r) => rounds.includes(r.number) && r.status === 'IN_PROGRESS',
             )
@@ -149,7 +144,7 @@ export function Schedule({ event, openRound }: ScheduleProps) {
               >
                 <span className="cal-date">
                   <span>Dec</span>
-                  {11 + index}
+                  {localDate(broadcast(index), zone, { day: 'numeric' })}
                 </span>
                 <span className="cal-day">
                   <strong>
@@ -164,7 +159,10 @@ export function Schedule({ event, openRound }: ScheduleProps) {
             )
           })}
         </div>
-        <section className="cal-agenda" aria-label={current.name}>
+        <section
+          className="cal-agenda"
+          aria-label={localDate(broadcast(day), zone, { weekday: 'long' })}
+        >
           <div className="cal-summary">
             <h3>{current.title}</h3>
             <p>{current.advance}</p>
@@ -190,9 +188,7 @@ export function Schedule({ event, openRound }: ScheduleProps) {
                       ready ? openRound(number) : setExpanded(expanded === number ? null : number)
                     }
                   >
-                    <span className="cal-time">
-                      {start ? formatTime(start, zone, day + 11) : 'TBD'}
-                    </span>
+                    <span className="cal-time">{start ? formatTime(start, zone, day) : 'TBD'}</span>
                     <span className="cal-node">{final && <Check size={12} strokeWidth={3} />}</span>
                     <span className="cal-label">
                       <strong>{knockout[number - 13] ?? `Round ${number}`}</strong>
@@ -221,7 +217,7 @@ export function Schedule({ event, openRound }: ScheduleProps) {
             <Radio size={19} /> Broadcast
           </h3>
           <div className="cal-stream-time">
-            {formatTime(broadcast(day), zone, day + 11)} {zoneName}
+            {formatTime(broadcast(day), zone, day)} {zoneName}
           </div>
           <div className="cal-links">
             <a href={stream} target="_blank" rel="noreferrer">

@@ -109,7 +109,7 @@ async function build(): Promise<Overview> {
   const head = available.slice(0, Math.max(1, live.length))
   const major = available.filter((t) => priority(t) >= 10).slice(0, 2)
   const queue = orderEvents(
-    [...new Set([...head, ...major, ...available])].slice(0, live.length + 5),
+    [...new Set([...head, ...major, ...available])].slice(0, live.length + 7),
   )
   const current = queue[0]
   if (current?.state === 'live' && !featured[current.id])
@@ -171,12 +171,11 @@ export function trackedPage(params: URLSearchParams) {
 }
 async function findEvents(params: URLSearchParams) {
   await readOverview()
-  const from = params.get('from') ?? ''
   const type = params.get('type')
   const start = Math.max(0, Number(params.get('after')) || 0)
   const rows = tracked
     .filter(eventFilter(params))
-    .filter((t) => t.start.slice(0, 10) >= from && (!type || t.type === type))
+    .filter((t) => !type || t.type === type)
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
   return {
     items: rows.slice(start, start + 50),

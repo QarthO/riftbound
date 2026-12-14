@@ -1,3 +1,6 @@
+import { useClock } from './useClock'
+import { dayKey } from '../time'
+import { AppLink } from './AppLink'
 import { SetLabel } from './SetLabel'
 import { statsUrl } from '../stats'
 import { pathFor } from '../paths'
@@ -17,6 +20,7 @@ export function Scope({
   where: LocationState
   change: (next: LocationState) => void
 }) {
+  const { zone } = useClock()
   const [open, expand] = useState(false)
   const ids = v.included.map((s) => s.info.id)
   const count = v.included.filter(
@@ -76,14 +80,14 @@ export function Scope({
                 />
                 <span>
                   {info.name}
-                  <small>{displayDate(info)}</small>
+                  <small>{displayDate(info, zone)}</small>
                 </span>
                 <small>{known ? known + ' matchups' : 'No matchups'}</small>
               </label>
             )
           })}
           <p>
-            <a href="/events">Find events</a> ·{' '}
+            <AppLink href="/events">Find events</AppLink> ·{' '}
             <a href={banSource} target="_blank" rel="noreferrer">
               Ban lists
             </a>
@@ -95,10 +99,12 @@ export function Scope({
 }
 
 export function History({ v, left, right }: { v: View; left: string; right: string }) {
+  const { zone } = useClock()
   return (
     <div className="trends">
       <h4 className="historyHeading">
-        Event history <a href={statsUrl({ legend: left, vs: right })}>All-time stats ↗</a>
+        Event history{' '}
+        <AppLink href={statsUrl({ legend: left, vs: right })}>All-time stats ↗</AppLink>
       </h4>
       <div className="trendKey">
         <b>{legendName(left)}</b>
@@ -114,7 +120,7 @@ export function History({ v, left, right }: { v: View; left: string; right: stri
           const h = a?.opponents.get(right)
           const odds = estimate(book, left, right)
           return (
-            <a
+            <AppLink
               key={info.id}
               href={pathFor({
                 event: info.id,
@@ -136,10 +142,10 @@ export function History({ v, left, right }: { v: View; left: string; right: stri
                 {rateLabel(b)}
               </span>
               <small>
-                {info.start.slice(0, 10)} · H2H {h ? record(h) : '—'}
+                {dayKey(info.start, zone)} · H2H {h ? record(h) : '—'}
                 {odds ? ' · Odds ' + odds.left + '% / ' + odds.right + '%' : ''}
               </small>
-            </a>
+            </AppLink>
           )
         })}
     </div>

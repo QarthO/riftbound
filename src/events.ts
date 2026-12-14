@@ -106,7 +106,7 @@ export const formatLabel = (value: string) =>
     .toLowerCase()
     .replaceAll('_', ' ')
     .replace(/^./, (x) => x.toUpperCase())
-export const displayDate = (info: EventInfo) =>
+export const displayDate = (info: EventInfo, zone = 'UTC') =>
   info.date ??
   new Date(info.start).toLocaleString('en-US', {
     month: 'short',
@@ -114,7 +114,7 @@ export const displayDate = (info: EventInfo) =>
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: 'UTC',
+    timeZone: zone,
     timeZoneName: 'short',
   })
 export function stageLabel(e: Tournament, n: number) {
@@ -133,4 +133,16 @@ export function stageLabel(e: Tournament, n: number) {
             : 'Playoffs'
   }
   return info.dayOne ? (n > info.dayOne ? 'Day 2 Swiss' : 'Day 1 Swiss') : 'Swiss'
+}
+
+// Store names remain useful when several shops run the same event. Drop a
+// trailing local clock and an exact repeat of the city from display labels.
+export function compactName({ name, city }: Pick<EventInfo, 'name' | 'city'>) {
+  const label = name
+    .replace(/\s+(?:[-–—|·@]\s*)?(?:[01]?\d|2[0-3]):[0-5]\d\s*(?:Uhr|[ap]\.?m\.?)?$/i, '')
+    .trim()
+  const parts = label.split(/\s+[-–—|·]\s+/)
+  if (parts.length > 2 && parts.at(-1)?.toLowerCase() === city.split(',')[0].trim().toLowerCase())
+    parts.pop()
+  return parts.join(' · ') || name
 }

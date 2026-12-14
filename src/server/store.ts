@@ -889,8 +889,20 @@ export async function readSnapshot(id = NA, manual = false): Promise<Snapshot> {
 export async function refreshSnapshot(id = NA) {
   return readSnapshot(id, true)
 }
-export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
-  const snapshot = await readSnapshot(id, manual)
+const samplesByEvent = new WeakMap<Tournament, Sample>()
+function savedSample(event: Tournament) {
+  let result = samplesByEvent.get(event)
+  if (!result) {
+    result = sample(event)
+    samplesByEvent.set(event, result)
+  }
+  return result
+}
+export async function withHistory(id = NA): Promise<Snapshot> {
+  const snapshot = await timed('scores.snapshot', () => readSnapshot(id))
+  return timed('scores.history', () => attachHistory(id, snapshot))
+}
+async function attachHistory(id: string, snapshot: Snapshot): Promise<Snapshot> {
   const [na, china] = await Promise.all([
     id === NA ? snapshot : readSnapshot().catch(() => undefined),
     id === CN ? snapshot : id === WORLDS ? readSnapshot(CN).catch(() => undefined) : undefined,
@@ -899,19 +911,14 @@ export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
     for (const row of rows)
       if (archive.size < 100 && !archive.has(row.info.id)) archive.set(row.info.id, row)
   }))
-  const { legacy } = await readIndex()
+  const { legacy, linkedEurope } = await readIndex()
   const replacement = legacy.euNative
     ? (stores.get(legacy.euNative)?.peek() ??
       (await shared.forEvent(legacy.euNative).restore())?.event)
     : undefined
   const eu = replacement
     ? { ...replacement, info: { ...featured[EU], url: replacement.info!.url } }
-    : {
-        ...europe,
-        players: europe.players.map((p) =>
-          legacy.links.has(p.id) ? { ...p, profileId: legacy.links.get(p.id) } : p,
-        ),
-      }
+    : linkedEurope
   const events = [eu, ...(na ? [na.event] : [])]
   const qualifiers = [...events, ...(china ? [china.event] : [])].flatMap((e) => {
     const cut = e.rounds.find((r) => r.stage === 3)
@@ -922,7 +929,7 @@ export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
   })
   const info = snapshot.event.info!
   const samples = [
-    ...events.map(sample),
+    ...events.filter((e) => e.info!.id !== id && compatible(info, e.info!)).map(savedSample),
     ...[...archive.values()].filter((s) => s.info.id !== legacy.euNative),
   ]
     .filter((s) => s.info.id !== id && s.info.url !== info.url && compatible(info, s.info))
@@ -933,7 +940,10 @@ export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
 // Profiles use the saved index across every set and format. The health probe
 // primes NA when the process starts. A profile never initiates an upstream poll.
 const profileReads = new Map<string, Promise<Tournament[]>>()
-export async function readCareer(id: string) {
+export function readCareer(id: string) {
+  return timed('players.profile', () => loadCareer(id))
+}
+async function loadCareer(id: string) {
   if (!playerKey(id)) return null
   const { legacy, feed, ranks } = await readIndex()
   id = legacy.links.get(id) ?? id
@@ -1044,7 +1054,13 @@ async function buildDirectory() {
   const events = [...byId.values()].sort((a, b) => b.info.start.localeCompare(a.info.start))
   const revision = createHash('sha256').update(JSON.stringify(events)).digest('hex').slice(0, 16)
   const feed: PlayerFeed = { events, revision, stale: saved.stale || !na }
-  return { feed, legacy, ranks: new Map<string, Map<string, number>>() }
+  const linkedEurope = {
+    ...europe,
+    players: europe.players.map((p) =>
+      legacy.links.has(p.id) ? { ...p, profileId: legacy.links.get(p.id) } : p,
+    ),
+  }
+  return { feed, legacy, linkedEurope, ranks: new Map<string, Map<string, number>>() }
 }
 export async function readDirectory() {
   return (await readIndex()).feed
@@ -1064,12 +1080,12 @@ function readIndex() {
   }
   return directory
 }
-export function readLeaders(where: StatsSearch, all = false) {
-  return timed('stats.leaders', () => loadLeaders(where, all))
+export function readLeaders(where: StatsSearch, all = false, zone = 'UTC') {
+  return timed('stats.leaders', () => loadLeaders(where, all, zone))
 }
-async function loadLeaders(where: StatsSearch, all: boolean) {
+async function loadLeaders(where: StatsSearch, all: boolean, zone: string) {
   const [feed, players] = await Promise.all([readStats(), readDirectory()])
-  const { events, code } = historyStats(feed.events, where)
+  const { events, code } = historyStats(feed.events, where, zone)
   const ids = new Set(events.map((e) => e.info.id))
   return {
     rows: code

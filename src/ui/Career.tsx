@@ -1,3 +1,6 @@
+import { useClock } from './useClock'
+import { localDate } from '../time'
+import { AppLink } from './AppLink'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronRight, Trophy } from 'lucide-react'
 import type { Career } from '../career'
@@ -21,6 +24,7 @@ export function CareerPage({
   data: Career
   go: (tour: 'events' | 'worlds') => void
 }) {
+  const { zone } = useClock()
   const { player: p, entries, byLegend } = data
   const stars = useStars()
   const [search, setSearch] = useState('')
@@ -34,10 +38,10 @@ export function CareerPage({
     <>
       <Header go={go} current="players" />
       <main className="wrap career">
-        <a className="careerBack" href="/players">
+        <AppLink className="careerBack" href="/players">
           <ChevronRight size={15} />
           All players
-        </a>
+        </AppLink>
         <div className="careerIntro">
           <img
             className="careerArt"
@@ -87,7 +91,7 @@ export function CareerPage({
                 const byes = e.matches.filter((m) => m.outcome === 'Bye').length
                 return (
                   <article key={t.id}>
-                    <a
+                    <AppLink
                       href={external ? t.url : pathFor({ event: t.id, player: e.player.id })}
                       className="careerEvent"
                     >
@@ -95,11 +99,10 @@ export function CareerPage({
                       <div>
                         <strong>{t.name}</strong>
                         <small>
-                          {new Date(t.start).toLocaleDateString('en-US', {
+                          {localDate(t.start, zone, {
                             month: 'short',
                             day: 'numeric',
                             year: 'numeric',
-                            timeZone: 'UTC',
                           })}{' '}
                           · {name}
                           {!external && t.city && ' · ' + t.city}
@@ -121,7 +124,7 @@ export function CareerPage({
                         )}
                       </div>
                       <ChevronRight size={17} />
-                    </a>
+                    </AppLink>
                     {!!e.matches.length && (
                       <div className="careerRounds">
                         {e.matches.map((m) => {
@@ -140,7 +143,7 @@ export function CareerPage({
                             .filter(Boolean)
                             .join(' · ')
                           return (
-                            <a
+                            <AppLink
                               href={
                                 external
                                   ? t.url
@@ -157,7 +160,7 @@ export function CareerPage({
                               aria-label={label}
                             >
                               {m.outcome === 'Pending' ? '…' : m.outcome}
-                            </a>
+                            </AppLink>
                           )
                         })}
                       </div>
@@ -179,7 +182,7 @@ export function CareerPage({
             <h2>Legend record</h2>
             <div className="sheet careerLegends">
               {byLegend.map((row) => (
-                <a key={row.code} href={'/stats?legend=' + row.code}>
+                <AppLink key={row.code} href={'/stats?legend=' + row.code}>
                   <Portrait player={{ legend: row.code }} size={36} />
                   <span>
                     <strong>{legendName(row.code)}</strong>
@@ -193,13 +196,13 @@ export function CareerPage({
                     </span>
                   )}
                   <b>{row.rate}</b>
-                </a>
+                </AppLink>
               ))}
               {!byLegend.length && <p>No published Legends yet.</p>}
             </div>
-            <a className="raceLink" href="/events">
+            <AppLink className="raceLink" href="/events">
               Browse tournaments <ArrowUpRight size={15} />
-            </a>
+            </AppLink>
           </aside>
         </div>
       </main>

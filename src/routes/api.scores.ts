@@ -7,7 +7,9 @@ export const Route = createFileRoute('/api/scores')({
       GET: async ({ request }) => {
         try {
           const params = new URL(request.url).searchParams
-          const data = await withHistory(params.get('event') ?? undefined, params.has('refresh'))
+          if (params.has('refresh'))
+            return Response.json({ error: 'Manual refresh is disabled' }, { status: 403 })
+          const data = await withHistory(params.get('event') ?? undefined)
           const tag = '"' + data.event.info?.id + '-' + data.checkedAt + '-' + revision(data) + '"'
           const headers = { 'Cache-Control': 'private, no-cache', ETag: tag }
           if (request.headers.get('If-None-Match') === tag)

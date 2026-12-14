@@ -17,6 +17,7 @@ import { Route as ApiForecastRouteImport } from './routes/api.forecast'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiLeadersRouteImport } from './routes/api.leaders'
 import { Route as ApiOverviewRouteImport } from './routes/api.overview'
+import { Route as ApiPerformanceRouteImport } from './routes/api.performance'
 import { Route as ApiScoresRouteImport } from './routes/api.scores'
 import { Route as ApiStatsRouteImport } from './routes/api.stats'
 import { Route as ApiStreamRouteImport } from './routes/api.stream'
@@ -65,6 +66,11 @@ const ApiOverviewRoute = ApiOverviewRouteImport.update({
   path: '/api/overview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPerformanceRoute = ApiPerformanceRouteImport.update({
+  id: '/api/performance',
+  path: '/api/performance',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiScoresRoute = ApiScoresRouteImport.update({
   id: '/api/scores',
   path: '/api/scores',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/api/leaders': typeof ApiLeadersRoute
   '/api/overview': typeof ApiOverviewRoute
+  '/api/performance': typeof ApiPerformanceRoute
   '/api/scores': typeof ApiScoresRoute
   '/api/stats': typeof ApiStatsRoute
   '/api/stream': typeof ApiStreamRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/api/leaders': typeof ApiLeadersRoute
   '/api/overview': typeof ApiOverviewRoute
+  '/api/performance': typeof ApiPerformanceRoute
   '/api/scores': typeof ApiScoresRoute
   '/api/stats': typeof ApiStatsRoute
   '/api/stream': typeof ApiStreamRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/api/leaders': typeof ApiLeadersRoute
   '/api/overview': typeof ApiOverviewRoute
+  '/api/performance': typeof ApiPerformanceRoute
   '/api/scores': typeof ApiScoresRoute
   '/api/stats': typeof ApiStatsRoute
   '/api/stream': typeof ApiStreamRoute
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/leaders'
     | '/api/overview'
+    | '/api/performance'
     | '/api/scores'
     | '/api/stats'
     | '/api/stream'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/leaders'
     | '/api/overview'
+    | '/api/performance'
     | '/api/scores'
     | '/api/stats'
     | '/api/stream'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/leaders'
     | '/api/overview'
+    | '/api/performance'
     | '/api/scores'
     | '/api/stats'
     | '/api/stream'
@@ -216,6 +228,7 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiLeadersRoute: typeof ApiLeadersRoute
   ApiOverviewRoute: typeof ApiOverviewRoute
+  ApiPerformanceRoute: typeof ApiPerformanceRoute
   ApiScoresRoute: typeof ApiScoresRoute
   ApiStatsRoute: typeof ApiStatsRoute
   ApiStreamRoute: typeof ApiStreamRoute
@@ -283,6 +296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOverviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/performance': {
+      id: '/api/performance'
+      path: '/api/performance'
+      fullPath: '/api/performance'
+      preLoaderRoute: typeof ApiPerformanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/scores': {
       id: '/api/scores'
       path: '/api/scores'
@@ -344,6 +364,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiLeadersRoute: ApiLeadersRoute,
   ApiOverviewRoute: ApiOverviewRoute,
+  ApiPerformanceRoute: ApiPerformanceRoute,
   ApiScoresRoute: ApiScoresRoute,
   ApiStatsRoute: ApiStatsRoute,
   ApiStreamRoute: ApiStreamRoute,

@@ -1,4 +1,8 @@
-import { Circuit, EventBoard, Tier, isToday } from './EventBoard'
+import { compactName } from '../events'
+import { useClock } from './useClock'
+import { shortDate, clockTime, dayKey, localDate } from '../time'
+import { AppLink } from './AppLink'
+import { Circuit, EventBoard, Tier } from './EventBoard'
 import { useWindowTable, type ListColumn } from './useWindowTable'
 import { Combobox } from '@base-ui/react/combobox'
 import { DatePicker } from './DatePicker'
@@ -101,7 +105,7 @@ export function remember(info: EventInfo) {
   }
 }
 type Suggestion = { label: string; detail: string; event?: string; place?: Place }
-export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: number }) {
+export function Finder({ go, queue }: { go: Go; queue: Listing[] }) {
   const [visited, restore] = useState<EventInfo[]>([])
   useEffect(() => {
     restore(recent())
@@ -116,9 +120,10 @@ export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: numb
     return () => clearTimeout(timer)
   }, [name])
   const [place, locate] = useState<Place>()
-  const [date, from] = useState(() => new Date().toISOString().slice(0, 10))
+  const [selectedDate, from] = useState<string>()
   const [type, filter] = useState('')
-  const today = new Date().toISOString().slice(0, 10)
+  const { today, zone } = useClock()
+  const date = selectedDate ?? today
   const cityList = useQuery({
     queryKey: ['places', city],
     enabled: city.length >= 2 && city === name,
@@ -136,6 +141,7 @@ export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: numb
   })
   const query = useInfiniteQuery(
     finderQuery({
+      zone: date && zone !== 'UTC' ? zone : undefined,
       latitude: place?.latitude,
       longitude: place?.longitude,
       date: date || (place ? '2025-01-01' : ''),
@@ -278,7 +284,7 @@ export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: numb
           onClick={() => {
             locate(undefined)
             setText('')
-            from(today)
+            from(undefined)
             filter('')
           }}
         >
@@ -321,7 +327,7 @@ export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: numb
                   {column.id === 'start' && (
                     <>
                       {' '}
-                      <small>UTC</small>
+                      <small>Local</small>
                     </>
                   )}
                 </th>
@@ -333,8 +339,7 @@ export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: numb
             {table.rows.map(({ original: t }) => {
               const archived = t.id.startsWith('uvs-')
               const live = queue.some((item) => item.id === t.id && item.state === 'live')
-              const onToday = isToday(t, day)
-              const start = new Date(t.start)
+              const onToday = dayKey(t.start, zone) === today
               const city = t.city || 'Online / TBA'
               const format = formatLabel(t.format) + (t.team ? ' · 2v2' : '')
               return (
@@ -353,22 +358,16 @@ export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: numb
                       dateTime={t.start}
                       className={live ? 'liveLabel' : onToday ? 'todayLabel' : undefined}
                     >
-                      {live
-                        ? '● Live'
-                        : onToday
-                          ? 'Today'
-                          : start.toLocaleDateString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                              timeZone: 'UTC',
-                            })}
+                      {live ? '● Live' : onToday ? 'Today' : shortDate(t.start, zone)}
                     </time>
                     <small>
-                      {t.date ? start.getUTCFullYear() : start.toISOString().slice(11, 16)}
+                      {t.date
+                        ? localDate(t.start, zone, { year: 'numeric' })
+                        : clockTime(t.start, zone)}
                     </small>
                   </td>
                   <td>
-                    <a
+                    <AppLink
                       title={t.name}
                       href={archived ? t.url : pathFor({ event: t.id })}
                       onClick={(e) => {
@@ -376,8 +375,8 @@ export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: numb
                         if (busy) e.preventDefault()
                       }}
                     >
-                      {t.name}
-                    </a>
+                      {compactName(t)}
+                    </AppLink>
                     <small>
                       <Tier item={t} />
                       {formatLabel(t.type)}
@@ -490,24 +489,22 @@ export function Tour({
   page,
   circuit,
   queue,
-  day,
 }: {
   go: Go
   people: Roster
   page: 'events' | 'worlds'
   circuit: Listing[]
   queue: Listing[]
-  day: number
 }) {
   return (
     <div className="tour">
       {page === 'events' ? (
         <>
           <div className="eventBoards">
-            <EventBoard queue={queue} day={day} />
-            <Circuit items={circuit} day={day} spots={people.length} />
+            <EventBoard queue={queue} />
+            <Circuit items={circuit} spots={people.length} />
           </div>
-          <Finder go={go} queue={queue} day={day} />
+          <Finder go={go} queue={queue} />
         </>
       ) : (
         <>
@@ -594,6 +591,7 @@ export function EventPreview({ v, people, go }: { v: View; people: Roster; go: G
   )
 }
 export function OtherSchedule({ v, bracket = false }: { v: View; bracket?: boolean }) {
+  const { zone } = useClock()
   const t = v.info
   const rounds = v.event.rounds.filter((r) => !bracket || r.stage === 3)
   return (
@@ -605,7 +603,7 @@ export function OtherSchedule({ v, bracket = false }: { v: View; bracket?: boole
         </a>
       </div>
       <p className="raceNote">
-        <CalendarDays size={15} /> {displayDate(t)} · {t.city} · {formatLabel(t.format)}
+        <CalendarDays size={15} /> {displayDate(t, zone)} · {t.city} · {formatLabel(t.format)}
         {t.swiss ? ' · ' + t.swiss + ' Swiss rounds' : ''}
         {t.cut ? ' · Top ' + t.cut : ''}
       </p>
@@ -625,7 +623,7 @@ export function OtherSchedule({ v, bracket = false }: { v: View; bracket?: boole
               <button onClick={() => v.openRound(r.number)}>
                 <time>
                   {r.startedAt
-                    ? displayDate({ ...t, date: undefined, start: r.startedAt })
+                    ? displayDate({ ...t, date: undefined, start: r.startedAt }, zone)
                     : 'Time pending'}
                 </time>
                 <strong>

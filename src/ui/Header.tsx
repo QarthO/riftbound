@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { overviewQuery } from '../overview-query'
+import { compactName } from '../events'
 import { pathFor } from '../paths'
 import './tour.css'
 function Nav({
@@ -33,11 +34,9 @@ function Nav({
 }
 export function Header({
   go,
-  children,
   current,
 }: {
   go: (tour: 'events' | 'worlds') => void
-  children?: React.ReactNode
   current?: 'events' | 'players' | 'stats' | 'worlds'
 }) {
   const { data: jump } = useQuery({
@@ -91,7 +90,6 @@ export function Header({
           <Trophy size={15} /> Worlds
         </button>
         <div className="tools">
-          {children}
           {jump && (
             <Nav
               className="jumpEvent"
@@ -102,10 +100,8 @@ export function Header({
               aria-label={(live ? 'Live' : 'Up next') + ' · ' + jump.name + ' · ' + jump.city}
             >
               <b>{live ? 'Live' : 'Next'}</b>
-              <span>
-                {jump.name}
-                {live && jump.round ? ' · R' + jump.round : ''}
-              </span>
+              <span>{compactName(jump)}</span>
+              {live && jump.round ? <em>R{jump.round}</em> : null}
               <ChevronRight size={14} />
             </Nav>
           )}

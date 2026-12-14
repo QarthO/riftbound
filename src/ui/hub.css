@@ -1,67 +1,17 @@
 .dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 26px;
+  gap: 20px;
 }
 .hubLead,
 .hubLists,
 .spotStats > div:last-child {
   display: grid;
-  gap: 20px;
-  grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
-}
-.hubLists {
+  gap: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.sheet.spotlight {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 28px 32px;
-  background:
-    linear-gradient(90deg, #11151b 0%, #11151be8 29%, #11151b36 88%),
-    linear-gradient(0deg, #101319aa, transparent 80%),
-    url('/art/banner.webp') 60% 32%/cover;
-}
-.spotlight:hover,
-.spotStats a:hover {
-  border-color: #f7c86599;
-}
-.spotStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  color: var(--gold);
-  font-weight: 650;
-}
-.spotStatus:before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  background: currentColor;
-  border-radius: 50%;
-}
-.spotlight h1 {
-  margin: 10px 0 14px;
-  max-width: min(86%, 580px);
-  font-size: clamp(32px, 3.6vw, 48px);
-  line-height: 1.02;
-  overflow-wrap: anywhere;
-  color: var(--text);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.spotInfo,
-.spotFoot,
-.spotInfo span,
-.spotFoot span,
-.spotFoot strong,
-.trackTitle,
-.trackCount,
+
+.trackTitle span,
 .trackFinal,
 .hubHeading,
 .hubHeading a,
@@ -72,85 +22,105 @@
   align-items: center;
   gap: 7px;
 }
-.spotInfo,
-.spotFoot {
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  font-size: 13px;
-  color: #dddfe5;
-}
-.spotFoot {
-  margin-top: auto;
-  padding-top: 24px;
-}
-.spotFoot strong,
-.trackTitle svg:first-child,
-.trackFinal,
-.hubHeading a,
-.hubHeading button,
-.spotStats a > b {
-  color: var(--gold);
-}
-.trackTitle,
-.trackFinal {
-  justify-content: space-between;
-}
-.trackTitle h2,
 .hubHeading h2 {
   margin-right: auto;
-  font-size: 28px;
+  font-size: 25px;
 }
-.trackTitle {
-  padding: 17px 22px 0;
-  gap: 10px;
+.hubHeading a,
+.hubHeading button,
+.spotStats a > b,
+.trackTitle span {
+  color: var(--gold);
 }
-.trackCount {
-  padding: 4px 22px 8px;
-  color: var(--muted);
-  font-size: 12px;
-  align-items: baseline;
+.sheet.worldTrack {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  height: 233px;
+  padding: 0 24px 68px;
+  background: #14171d;
+  border-color: #f7c86547;
 }
-.trackCount b {
-  font: 700 38px var(--display);
-  color: var(--text);
+.worldTrack:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #11151bee, #11151bb5 34%, transparent 74%),
+    linear-gradient(0deg, #11151bf5, transparent 66%),
+    url('/art/banner.webp') left 14%/112% auto no-repeat;
 }
-.trackCount small {
-  font-size: 24px;
+.trackTitle span {
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 1.45px;
+}
+.trackTitle h1 {
+  font: 700 clamp(38px, 4.1vw, 55px)/1 var(--display);
+  margin: 8px 0 9px;
+  letter-spacing: -0.6px;
+}
+.trackFinal {
+  font-size: 13px;
+  color: #edeff5;
+}
+.trackTitle:hover h1,
+.trackFinal:hover,
+.trackRegion:hover {
+  color: var(--gold);
+}
+.trackRegions {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #101319b8;
+  border-top: 1px solid #ffffff21;
 }
 .trackRegion {
+  padding: 15px 18px 18px;
+  font-size: 12px;
   display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  grid-template-columns: 108px 1fr 36px;
-  font-size: 13px;
-  padding: 7px 22px;
-  gap: 12px;
+  gap: 9px;
+}
+.trackRegion + .trackRegion {
+  border-left: 1px solid #ffffff21;
 }
 .trackRegion b {
-  text-align: right;
-  font-size: 12px;
+  font-size: 11px;
+  color: var(--gold);
 }
 .trackRegion span {
   display: flex;
   gap: 3px;
+  grid-column: 1/-1;
+  grid-row: 2;
 }
 .trackRegion i {
-  height: 8px;
-  background: #373b45;
-  border-radius: 2px;
   flex: 1;
+  height: 5px;
+  border-radius: 1px;
+  background: #414653;
 }
 .trackRegion i[data-filled='true'] {
   background: var(--gold);
 }
-.trackFinal {
-  border-top: 1px solid var(--line);
-  padding: 12px 22px;
-  margin-top: 10px;
-  font-size: 12px;
+.spotStats a:hover {
+  border-color: #f7c86599;
 }
 .hubHeading {
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   min-height: 34px;
 }
 .hubHeading a,
@@ -163,13 +133,12 @@
   align-items: center;
   grid-template-columns: 34px minmax(0, 1fr) auto 15px;
   gap: 14px;
-  padding: 12px 16px;
+  padding: 9px 14px;
 }
 .hubList .sheet > a + a {
   border-top: 1px solid var(--line);
 }
-.hubList .sheet > a:hover,
-.trackRegion:hover {
+.hubList .sheet > a:hover {
   background: var(--hover);
 }
 .hubList time {
@@ -243,15 +212,15 @@
     gap: 12px;
   }
   .hubList .sheet > a {
-    padding: 11px;
+    padding: 9px;
     gap: 8px;
   }
   .spotStats a {
     padding: 12px;
     gap: 8px;
   }
-  .sheet.spotlight {
-    padding: 22px;
+  .trackRegion {
+    padding-inline: 10px;
   }
   .spotPortrait img {
     width: 34px;
@@ -267,37 +236,54 @@
   .hubLists {
     gap: 22px;
   }
-  .sheet.spotlight {
-    min-height: 220px;
-  }
-  .spotlight h1 {
-    font-size: 36px;
-  }
   .dashboard {
-    gap: 22px;
+    gap: 16px;
   }
   .spotStats .hubHeading small {
     display: none;
   }
+  .sheet.worldTrack {
+    height: 207px;
+  }
+  .trackTitle h1 {
+    font-size: 40px;
+  }
 }
 @media (max-width: 540px) {
-  .sheet.spotlight {
-    padding: 18px;
+  .sheet.worldTrack {
+    height: 196px;
+    padding: 0 14px 60px;
   }
-  .spotlight h1 {
-    font-size: 31px;
-    max-width: 100%;
+  .worldTrack:before {
+    background-size:
+      cover,
+      cover,
+      118% auto;
+    background-position:
+      center,
+      center,
+      left top;
   }
-  .spotInfo,
-  .spotFoot {
-    font-size: 12px;
-    gap: 6px 10px;
+  .trackTitle h1 {
+    font-size: 34px;
   }
-  .trackTitle,
-  .trackCount,
-  .trackRegion,
+  .trackTitle span {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
   .trackFinal {
-    padding-inline: 16px;
+    font-size: 11px;
+  }
+  .trackRegion {
+    font-size: 11px;
+    padding: 12px 8px;
+    gap: 7px 4px;
+  }
+  .trackRegion b {
+    font-size: 10px;
+  }
+  .trackRegions {
+    grid-template-columns: 1.3fr 1fr 1fr;
   }
   .hubList .sheet > a {
     grid-template-columns: 28px minmax(0, 1fr) auto;

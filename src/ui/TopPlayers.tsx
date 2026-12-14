@@ -1,3 +1,4 @@
+import { AppLink } from './AppLink'
 import { Honors } from './Honors'
 import { ChevronRight, Star } from 'lucide-react'
 import { legendName, Portrait } from '../legends'
@@ -41,7 +42,7 @@ export function TopPlayers({
       )}
       {stale && <small>Some results unavailable</small>}
       {visible.map((p, i) => (
-        <a
+        <AppLink
           key={p.id}
           className="leader"
           data-followed={followed(p) || undefined}
@@ -64,7 +65,7 @@ export function TopPlayers({
             <small>{record(p)}</small>
           </span>
           <ChevronRight size={14} />
-        </a>
+        </AppLink>
       ))}
       {!rows.length && <p className="empty">No completed matches</p>}
     </section>

@@ -1,3 +1,4 @@
+import { useClock } from '../ui/useClock'
 import { useStars } from '../ui/useStars'
 import { createFileRoute } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
@@ -20,21 +21,22 @@ const load = createIsomorphicFn()
     return res.json() as Promise<ReturnType<typeof packStats>>
   })
 const leadersLoad = createIsomorphicFn()
-  .server(async ({ where, all }: { where: StatsSearch; all: boolean }) =>
-    (await import('../server/store')).readLeaders(where, all),
+  .server(async ({ where, all, zone }: { where: StatsSearch; all: boolean; zone: string }) =>
+    (await import('../server/store')).readLeaders(where, all, zone),
   )
-  .client(async ({ where, all }: { where: StatsSearch; all: boolean }) => {
+  .client(async ({ where, all, zone }: { where: StatsSearch; all: boolean; zone: string }) => {
     const url = new URL(statsUrl(where), window.location.origin)
     url.pathname = '/api/leaders'
+    if (zone !== 'UTC') url.searchParams.set('tz', zone)
     if (all) url.searchParams.set('all', '1')
     const res = await fetch(url)
     if (!res.ok) throw Error('Rankings unavailable')
     return res.json() as ReturnType<typeof import('../server/store').readLeaders>
   })
-const leadersQuery = (where: StatsSearch, all = false) =>
+const leadersQuery = (where: StatsSearch, all = false, zone = 'UTC') =>
   queryOptions({
-    queryKey: ['leaders', where, all],
-    queryFn: () => leadersLoad({ where, all }),
+    queryKey: ['leaders', where, all, zone],
+    queryFn: () => leadersLoad({ where, all, zone }),
     staleTime: 300000,
     refetchInterval: 300000,
   })
@@ -94,8 +96,10 @@ export const Route = createFileRoute('/stats')({
 function Stats() {
   const where = Route.useSearch()
   const { saved } = useStars()
-  const leaders = useQuery({ ...leadersQuery(where), enabled: !where.vs })
-  const full = useQuery({ ...leadersQuery(where, true), enabled: !!saved.size && !where.vs })
+  const clock = useClock()
+  const zone = where.from || where.to ? clock.zone : 'UTC'
+  const leaders = useQuery({ ...leadersQuery(where, false, zone), enabled: !where.vs })
+  const full = useQuery({ ...leadersQuery(where, true, zone), enabled: !!saved.size && !where.vs })
   const go = Route.useNavigate()
   const { data, isError } = useSuspenseQuery(history)
   return (

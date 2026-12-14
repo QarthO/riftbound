@@ -1,3 +1,4 @@
+import { AppLink } from './AppLink'
 import { publicRoster } from '../career'
 import { UserRound } from 'lucide-react'
 import {
@@ -295,7 +296,7 @@ export function Empty({ children }: { children: React.ReactNode }) {
 export function ProfileLink({ p, v, compact = false }: { p: Player; v: View; compact?: boolean }) {
   if (!publicRoster(v.event)) return null
   return (
-    <a
+    <AppLink
       href={'/players/' + encodeURIComponent(p.profileId ?? p.id)}
       className={compact ? 'icon profileShortcut' : 'profileButton'}
       title={'View profile for ' + p.name}
@@ -308,6 +309,6 @@ export function ProfileLink({ p, v, compact = false }: { p: Player; v: View; com
           <ArrowRight size={15} />
         </>
       )}
-    </a>
+    </AppLink>
   )
 }

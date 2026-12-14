@@ -1,3 +1,5 @@
+import { useClock } from './useClock'
+import { AppLink } from './AppLink'
 import { pathFor } from '../paths'
 import { ProfileLink } from './shared'
 import { useEffect, useRef, useState } from 'react'
@@ -242,6 +244,7 @@ function Profile({ p, v, close }: { p: Player; v: View; close: () => void }) {
 type MatchProps = { v: View; m: Match }
 
 function MatchHeading({ v, m }: MatchProps) {
+  const { zone } = useClock()
   const start = v.rounds.get(m.round)?.startedAt
   return (
     <button className="roundInfo" onClick={() => v.openRound(m.round)}>
@@ -252,7 +255,7 @@ function MatchHeading({ v, m }: MatchProps) {
           {start &&
             ' · ' +
               new Date(start).toLocaleTimeString('en-US', {
-                timeZone: v.info.id === NA ? 'America/Los_Angeles' : 'UTC',
+                timeZone: zone,
                 hour: 'numeric',
                 minute: '2-digit',
                 timeZoneName: 'short',
@@ -329,13 +332,13 @@ function MatchDetail({ v, m }: MatchProps) {
                   m.result && ((m.a === left && m.b === right) || (m.b === left && m.a === right)),
               )
               .map((m) => (
-                <a
+                <AppLink
                   className="raceLink"
                   key={s.info.id + m.id}
                   href={pathFor({ event: s.info.id, match: m.id })}
                 >
                   Previous meeting · {s.info.name} · R{m.round} <ChevronRight size={14} />
-                </a>
+                </AppLink>
               ))
           })}
           <div className="gameStrip" role="group" aria-label="Game results">

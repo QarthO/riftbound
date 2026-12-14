@@ -1,11 +1,11 @@
+import { useClock } from './useClock'
 import { useStars } from './useStars'
-import { useEffect, useState, useMemo } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   CalendarDays,
   Award,
   MapPin,
-  RefreshCw,
   Star,
   UsersRound,
   Swords,
@@ -13,9 +13,9 @@ import {
   Crown,
   Trophy,
 } from 'lucide-react'
-import { fetchScores, scores, useScores } from '../data'
+import { useScores } from '../data'
 import { activePage, indexEvent, pages, type View, type LocationState } from '../presentation'
-import { NA, EU, WORLDS, CN, displayDate, eventInfo } from '../events'
+import { NA, EU, compactName, displayDate, eventInfo } from '../events'
 import { remember, EventPreview, OtherSchedule } from './Tour'
 import { Scope } from './Scope'
 import { Header, Footer } from './Header'
@@ -37,54 +37,6 @@ const navIcons = {
   Bracket: Trophy,
   Following: Star,
 }
-function Sync({ stale, checkedAt, id }: { stale: boolean; checkedAt: string; id: string }) {
-  const client = useQueryClient()
-  const [state, set] = useState('')
-  const [age, ageTo] = useState(0)
-  useEffect(() => {
-    const tick = () => ageTo(Math.max(0, Math.floor((Date.now() - Date.parse(checkedAt)) / 60000)))
-    tick()
-    const t = setInterval(tick, 10000)
-    return () => clearInterval(t)
-  }, [checkedAt])
-  useEffect(() => {
-    if (state && state !== 'Refreshing') {
-      const t = setTimeout(() => set(''), 2500)
-      return () => clearTimeout(t)
-    }
-  }, [state])
-  async function refresh() {
-    set('Refreshing')
-    try {
-      const next = await fetchScores(true, id)
-      const previous = client.getQueryData(scores(id).queryKey)
-      client.setQueryData(scores(id).queryKey, next)
-      set(
-        next.stale
-          ? 'Cached scores'
-          : next.event.updatedAt === previous?.event.updatedAt
-            ? 'Up to date'
-            : 'Updated',
-      )
-    } catch {
-      set('Refresh failed')
-    }
-  }
-  return (
-    <button
-      className="refresh"
-      onClick={refresh}
-      disabled={state === 'Refreshing'}
-      aria-label="Refresh scores"
-      title="Refresh scores · live events checked about once a minute"
-    >
-      <span className={stale ? 'warn' : ''} aria-live="polite">
-        {state || (stale ? 'Cached scores' : age ? 'Checked ' + age + 'm ago' : 'Up to date')}
-      </span>
-      <RefreshCw className={state === 'Refreshing' ? 'spin' : ''} size={16} />
-    </button>
-  )
-}
 export function App({
   where,
   change: go,
@@ -100,7 +52,7 @@ export function App({
   const change = (next: LocationState, reset = false) =>
     go({ event: t.id, scope: where.scope, ...next }, reset)
 
-  const announced = [WORLDS, CN].includes(t.id) && !t.url.includes('/events/')
+  const { zone } = useClock()
   const future = event.status === 'UNSTARTED'
   const stars = useStars()
   const follows = useMemo(() => {
@@ -180,9 +132,7 @@ export function App({
   const finished = event.status === 'COMPLETED'
   return (
     <>
-      <Header go={(tour) => go({ tour }, true)}>
-        {!announced && t.id !== EU && <Sync id={t.id} stale={stale} checkedAt={checkedAt} />}
-      </Header>
+      <Header go={(tour) => go({ tour }, true)} />
       <div className="hero" hidden={draft}>
         <div className="wrap">
           <div className="heroTitle">
@@ -201,11 +151,11 @@ export function App({
                         : event.status}
               </span>
             </div>
-            <h1>{t.name}</h1>
+            <h1 title={t.name}>{compactName(t)}</h1>
             <div className="info">
               <button onClick={() => v.navigate('Schedule')}>
                 <CalendarDays />
-                {displayDate(t)}
+                {displayDate(t, zone)}
               </button>
               <a
                 href={
@@ -262,7 +212,7 @@ export function App({
           <div className="notice" role="status">
             Showing saved scores from{' '}
             {new Date(checkedAt).toLocaleString('en-US', {
-              timeZone: 'America/Los_Angeles',
+              timeZone: zone,
               timeZoneName: 'short',
             })}
             . We’ll retry automatically.

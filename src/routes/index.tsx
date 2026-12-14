@@ -1,3 +1,4 @@
+import { dayKey } from '../time'
 import { Hub } from '../ui/Hub'
 import { finderQuery, overviewQuery } from '../overview-query'
 import { overviewCard } from '../overview'
@@ -17,12 +18,19 @@ export const Route = createFileRoute('/')({
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
     if (isHub(deps)) {
+      const zone = import.meta.env.SSR ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone
       const [overview] = await Promise.all([
         context.queryClient.ensureQueryData(overviewQuery),
         deps.tour === 'events' &&
-          context.queryClient.prefetchInfiniteQuery(
-            finderQuery({ date: new Date().toISOString().slice(0, 10), type: '' }),
-          ),
+          context.queryClient
+            .ensureInfiniteQueryData(
+              finderQuery({
+                date: dayKey(new Date().toISOString(), zone),
+                zone: zone === 'UTC' ? undefined : zone,
+                type: '',
+              }),
+            )
+            .catch(() => undefined),
       ])
       const card = overviewCard(overview, deps.tour)
       return {
@@ -34,7 +42,17 @@ export const Route = createFileRoute('/')({
       }
     }
     const snapshot = await context.queryClient.ensureQueryData(scores(deps.event))
-    const card = preview(snapshot, deps)
+    const title = titleFor(snapshot.event, deps)
+    // Only crawlers and direct page loads need the full social card. Avoid
+    // building the same standings and matchup index twice on a tab change.
+    const card = import.meta.env.SSR
+      ? preview(snapshot, deps)
+      : {
+          tag: snapshot.event.updatedAt,
+          stale: snapshot.stale,
+          title,
+          description: snapshot.event.info?.name ?? title,
+        }
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(deps))
       if (value != null) params.set(key, String(value))
@@ -44,7 +62,7 @@ export const Route = createFileRoute('/')({
     const image = origin + '/api/card?' + params
     const description = (card.stale ? 'Last saved results · ' : '') + card.description
     return {
-      title: titleFor(snapshot.event, deps) + ' | Riftline',
+      title: title + ' | Riftline',
       socialTitle: card.title,
       description,
       url,

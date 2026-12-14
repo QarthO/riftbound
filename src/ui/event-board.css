@@ -24,15 +24,48 @@
   margin: 0;
   color: var(--text);
 }
-.boardTitle a,
-.quietBoard {
+.boardTitle a {
   margin-left: auto;
   font-size: 12px;
   font-weight: 550;
 }
-.quietBoard {
-  color: var(--muted);
+
+.sheet.eventBoard {
+  height: 233px;
 }
+.boardPager {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.boardPager button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+.boardPager button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.eventBoard time small {
+  font-size: 10px;
+}
+.eventBoard > a > span:first-of-type,
+.circuitPath > a > span {
+  min-width: 0;
+}
+.scoreMeter {
+  font-variant-numeric: tabular-nums;
+  min-width: 97px;
+  text-align: right;
+}
+
 .boardTitle b,
 .roundMark {
   font-size: 12px;
@@ -93,10 +126,9 @@
   accent-color: var(--live);
   margin-top: 4px;
 }
-.eventBoard > .raceLink {
-  padding: 10px 0;
-}
+
 .circuitPath > a {
+  height: 44.25px;
   grid-template-columns: 45px 10px minmax(0, 1fr) minmax(0, max-content) 15px;
   gap: 10px;
 }
@@ -129,7 +161,7 @@
   position: absolute;
   width: 2px;
   left: 3px;
-  height: 45px;
+  height: 30px;
   top: 11px;
   background: #414655;
 }
@@ -162,7 +194,6 @@
     max-width: 72px;
   }
   .boardTitle a,
-  .quietBoard,
   .eventBoard > a > small {
     font-size: 11px;
   }
@@ -174,6 +205,9 @@
   }
   .eventBoard > a > small {
     display: none;
+  }
+  .scoreMeter {
+    min-width: 0;
   }
   .scoreMeter small {
     font-size: 10px;

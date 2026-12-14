@@ -1,3 +1,4 @@
+import { dayKey } from './time'
 import { legendCode, legendStats, played, winRate, rateLabel, type Tally } from './legend-stats'
 import { unpackSample, type Sample } from './history'
 import { legendName } from './legends'
@@ -78,10 +79,10 @@ function add(target: Tally, source: Tally) {
   target.draws += source.draws
   target.doubleLosses += source.doubleLosses
 }
-export function historyStats(all: StatsEvent[], search: StatsSearch) {
+export function historyStats(all: StatsEvent[], search: StatsSearch, zone = 'UTC') {
   const events = all
     .filter(({ info: t }) => {
-      const day = t.start.slice(0, 10)
+      const day = search.from || search.to ? dayKey(t.start, zone) : ''
       return (
         (!search.set || t.pool === search.set) &&
         (!search.type || t.type === search.type) &&

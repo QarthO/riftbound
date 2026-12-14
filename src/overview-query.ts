@@ -15,13 +15,21 @@ export const overviewQuery = queryOptions({
   refetchInterval: 60000,
 })
 
-type Search = { latitude?: number; longitude?: number; date: string; type: string; q?: string }
-const paramsFor = ({ latitude, longitude, date, type, q }: Search, after: string) =>
+type Search = {
+  zone?: string
+  latitude?: number
+  longitude?: number
+  date: string
+  type: string
+  q?: string
+}
+const paramsFor = ({ zone, latitude, longitude, date, type, q }: Search, after: string) =>
   new URLSearchParams({
     ...(latitude != null && longitude != null
       ? { lat: String(latitude), lng: String(longitude) }
       : {}),
     from: date,
+    ...(zone ? { tz: zone } : {}),
     ...(q ? { q } : {}),
     after,
     type,

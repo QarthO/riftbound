@@ -1,3 +1,6 @@
+import { useClock } from './useClock'
+import { localDate } from '../time'
+import { AppLink } from './AppLink'
 import { useWindowTable, type ListColumn } from './useWindowTable'
 import { Tier } from './EventBoard'
 import { countLabel, recordLabel } from './legend-numbers'
@@ -200,6 +203,7 @@ function Results({
   view: StatsView
   options: ReturnType<typeof choice>[]
 } & Pick<Props, 'where' | 'change' | 'leaders' | 'saved'>) {
+  const { zone } = useClock()
   const { legend, code, result, history } = view
   const [expanded, expand] = useState(false)
   const vs = where.vs
@@ -336,7 +340,7 @@ function Results({
                   ? recordLabel(stats)
                   : 'No meetings'
               return (
-                <a
+                <AppLink
                   key={t.id}
                   href={
                     t.id.startsWith('uvs-')
@@ -364,12 +368,7 @@ function Results({
                     {value == null ? '—' : percent(value)}
                   </b>
                   <small>
-                    {new Date(t.start).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                      timeZone: 'UTC',
-                    })}{' '}
+                    {localDate(t.start, zone, { month: 'short', day: 'numeric', year: 'numeric' })}{' '}
                     · <SetLabel name={t.pool} />
                   </small>
                   <small>{label}</small>
@@ -377,7 +376,7 @@ function Results({
                     <i style={{ width: percent(value ?? 0) }} />
                   </span>
                   <ChevronRight size={16} />
-                </a>
+                </AppLink>
               )
             })}
           {history.length > 6 && (
@@ -392,13 +391,14 @@ function Results({
 }
 
 export function StatsPage({ feed, saved, leaders, failed, where, change, go }: Props) {
+  const { zone } = useClock()
   const [selected, setMode] = useState<Mode | undefined>()
   const mode =
     where.vs && (!selected || selected === 'players' || selected === 'share')
       ? 'rate'
       : (selected ?? (where.legend ? 'players' : 'rate'))
   const all = feed.events
-  const view = useMemo(() => historyStats(all, where), [all, where])
+  const view = useMemo(() => historyStats(all, where, zone), [all, where, zone])
   const options = useMemo(
     () =>
       [...new Set(all.flatMap((t) => t.rows.map((r) => r.code)))]
@@ -419,7 +419,7 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
         <div className="archiveHeading">
           <h1>Legend stats</h1>
           <InfoTip label="About Legend stats">
-            Completed solo Constructed events with published Legends, by UTC start date. Win rate
+            Completed solo Constructed events with published Legends, by local start date. Win rate
             counts draws and double losses. Byes and pending matches are excluded.
           </InfoTip>
           <span>

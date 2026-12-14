@@ -1,3 +1,6 @@
+import { useClock } from './useClock'
+import { dayKey } from '../time'
+import { AppLink } from './AppLink'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { ChevronRight, UserRound } from 'lucide-react'
 import { Header, Footer } from './Header'
@@ -24,6 +27,7 @@ const columns: ListColumn<Item>[] = [
   { id: 'rate', header: 'Win rate' },
 ]
 export function PlayersPage({ go }: { go: (tour: 'events' | 'worlds') => void }) {
+  const { zone } = useClock()
   const [query, search] = useState('')
   const [event, pick] = useState('')
   const [legend, choose] = useState('')
@@ -90,7 +94,7 @@ export function PlayersPage({ go }: { go: (tour: 'events' | 'worlds') => void })
               ...(feed?.events ?? []).map((e) => ({
                 value: e.id,
                 label: e.name,
-                detail: e.start.slice(0, 10),
+                detail: dayKey(e.start, zone),
               })),
             ]}
           />
@@ -127,7 +131,7 @@ export function PlayersPage({ go }: { go: (tour: 'events' | 'worlds') => void })
             style={{ paddingTop: table.before, paddingBottom: table.after }}
           >
             {table.rows.map(({ original: p }) => (
-              <a key={p.id} className="playerLine" href={'/players/' + p.id}>
+              <AppLink key={p.id} className="playerLine" href={'/players/' + p.id}>
                 <span>
                   {p.legend ? <Portrait player={p} /> : <UserRound size={30} />}
                   <span>
@@ -141,7 +145,7 @@ export function PlayersPage({ go }: { go: (tour: 'events' | 'worlds') => void })
                 <span>{p.total ? record(p) : '—'}</span>
                 <b>{p.total ? ((p.wins * 100) / p.total).toFixed(1) + '%' : '—'}</b>
                 <ChevronRight size={16} />
-              </a>
+              </AppLink>
             ))}
           </div>
           {result.isPending ? (

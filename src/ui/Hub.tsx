@@ -1,16 +1,9 @@
-import { EventBoard, Tier, isToday } from './EventBoard'
+import { AppLink } from './AppLink'
+import { EventBoard, Tier } from './EventBoard'
 import { useEffect, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import {
-  ArrowRight,
-  CalendarDays,
-  ChevronRight,
-  MapPin,
-  Shuffle,
-  Trophy,
-  Users,
-} from 'lucide-react'
-import { CN, EU, NA, WORLDS, featured, displayDate } from '../events'
+import { ArrowRight, ChevronRight, Shuffle, Trophy } from 'lucide-react'
+import { CN, EU, NA, WORLDS, featured, compactName } from '../events'
 import { legendName, Portrait } from '../legends'
 import { pathFor } from '../paths'
 import { statsUrl } from '../stats'
@@ -19,123 +12,77 @@ import type { Listing, Overview } from '../overview'
 import { overviewQuery } from '../overview-query'
 import { restoreView, watchUpdates } from '../updates'
 import { countLabel } from './legend-numbers'
-import { SetLabel } from './SetLabel'
+import { localDate, clockTime, dayKey } from '../time'
+import { useClock } from './useClock'
 import { Header, Footer } from './Header'
 import { Tour } from './Tour'
 import './hub.css'
 
 type Go = (next: LocationState) => void
-function Spotlight({ item, day }: { item: Listing; day: number }) {
-  return (
-    <a className="spotlight sheet" href={pathFor({ event: item.id })}>
-      <span className="spotStatus">{isToday(item, day) ? 'Today · Up next' : 'Up next'}</span>
-      <h1>{item.name}</h1>
-      <div className="spotInfo">
-        <span>
-          <CalendarDays size={15} />
-          {displayDate(item)}
-          {!item.date && ' UTC'}
-        </span>
-        {item.city && (
-          <span>
-            <MapPin size={15} />
-            {item.city}
-          </span>
-        )}
-      </div>
-      <div className="spotFoot">
-        <strong>
-          Open event <ArrowRight size={16} />
-        </strong>
-        {item.registered != null && (
-          <span>
-            <Users size={15} />
-            {item.registered}
-            {item.capacity ? ' / ' + item.capacity : ''}
-          </span>
-        )}
-        {item.pool !== 'Unknown' && (
-          <span>
-            <SetLabel name={item.pool} />
-          </span>
-        )}
-      </div>
-    </a>
-  )
-}
 function Worlds({ qualifiers }: { qualifiers: Overview['qualifiers'] }) {
   return (
     <section className="worldTrack sheet">
-      <a href="/worlds" className="trackTitle">
-        <Trophy size={22} />
-        <h2>Road to Worlds</h2>
-        <ChevronRight size={18} />
-      </a>
-      <div className="trackCount">
-        <b>
-          {qualifiers.length} <small>/ 24</small>
-        </b>{' '}
-        qualified
-      </div>
-      {[NA, EU, CN].map((id, i) => {
-        const count = qualifiers.filter((p) => p.event === id).length
-        return (
-          <a
-            key={id}
-            className="trackRegion"
-            href={pathFor({ event: id, tab: count ? 'Bracket' : 'Standings' })}
-          >
-            {['North America', 'Europe', 'China'][i]}
-            <span aria-hidden="true">
-              {Array.from({ length: 8 }, (_, n) => (
-                <i key={n} data-filled={n < count} />
-              ))}
-            </span>
-            <b>{count}/8</b>
-          </a>
-        )
-      })}
-      <a className="trackFinal" href={pathFor({ event: WORLDS })}>
+      <AppLink href="/worlds" className="trackTitle">
+        <span>
+          <Trophy size={14} /> {qualifiers.length} of 24 qualified
+        </span>
+        <h1>Road to Worlds</h1>
+      </AppLink>
+      <AppLink className="trackFinal" href={pathFor({ event: WORLDS })}>
         Shanghai · {featured[WORLDS].date}
         <ArrowRight size={14} />
-      </a>
+      </AppLink>
+      <div className="trackRegions">
+        {[NA, EU, CN].map((id, i) => {
+          const count = qualifiers.filter((p) => p.event === id).length
+          return (
+            <AppLink
+              key={id}
+              className="trackRegion"
+              href={pathFor({ event: id, tab: count ? 'Bracket' : 'Standings' })}
+            >
+              {['North America', 'Europe', 'China'][i]}
+              <span aria-hidden="true">
+                {Array.from({ length: 8 }, (_, n) => (
+                  <i key={n} data-filled={n < count} />
+                ))}
+              </span>
+              <b>{count}/8</b>
+            </AppLink>
+          )
+        })}
+      </div>
     </section>
   )
 }
-function EventList({
-  items,
-  day,
-  past = false,
-}: {
-  items: Listing[]
-  day: number
-  past?: boolean
-}) {
+function EventList({ items, past = false }: { items: Listing[]; past?: boolean }) {
+  const { zone, today } = useClock()
   return (
     <section className="hubList">
       <div className="hubHeading">
         <h2>{past ? 'Recent results' : 'On the schedule'}</h2>
         {!past && (
-          <a href="/events">
+          <AppLink href="/events">
             All events <ArrowRight size={14} />
-          </a>
+          </AppLink>
         )}
       </div>
       <div className="sheet">
         {items.map((t) => {
-          const date = new Date(t.start)
           return (
-            <a key={t.id} href={t.id.startsWith('uvs-') ? t.url : pathFor({ event: t.id })}>
+            <AppLink key={t.id} href={t.id.startsWith('uvs-') ? t.url : pathFor({ event: t.id })}>
               <time dateTime={t.start}>
-                {date.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short' })}
-                <b>{date.getUTCDate()}</b>
+                {localDate(t.start, zone, { month: 'short' })}
+                <b>{localDate(t.start, zone, { day: 'numeric' })}</b>
               </time>
               <span>
-                <strong title={t.name}>{t.name}</strong>
+                <strong title={t.name}>{compactName(t)}</strong>
                 <small>
                   <Tier item={t} />
-                  {!past && isToday(t, day) && <b className="todayLabel">Today · </b>}
-                  {[t.city, t.pool, !past && !t.date && date.toISOString().slice(11, 16) + ' UTC']
+                  {!past && dayKey(t.start, zone) === today && (
+                    <b className="todayLabel">Today · </b>
+                  )}
+                  {[t.city, t.pool, !past && !t.date && clockTime(t.start, zone)]
                     .filter(Boolean)
                     .join(' · ')}
                 </small>
@@ -158,7 +105,7 @@ function EventList({
                 </small>
               )}
               <ChevronRight size={15} />
-            </a>
+            </AppLink>
           )
         })}
         {!items.length && (
@@ -195,7 +142,7 @@ function Highlights({ data }: { data: Overview }) {
         {[first, second, last].map(
           (f, i) =>
             f && (
-              <a key={i} className="sheet" href={statsUrl({ legend: f.code, vs: f.vs })}>
+              <AppLink key={i} className="sheet" href={statsUrl({ legend: f.code, vs: f.vs })}>
                 <span className="spotPortrait">
                   <Portrait player={{ legend: f.code }} size={46} />
                   {f.vs && <Portrait player={{ legend: f.vs }} size={32} />}
@@ -214,7 +161,7 @@ function Highlights({ data }: { data: Overview }) {
                 <b>
                   {i === 2 ? countLabel(f.entries) : ((f.wins / f.matches) * 100).toFixed(1) + '%'}
                 </b>
-              </a>
+              </AppLink>
             ),
         )}
       </div>
@@ -222,24 +169,17 @@ function Highlights({ data }: { data: Overview }) {
   )
 }
 export function Dashboard({ data }: { data: Overview }) {
-  const [focus, ...later] = data.queue
+  const live = data.queue.filter((t) => t.state === 'live')
+  const upcoming = data.queue.filter((t) => t.state === 'upcoming')
   return (
     <div className="dashboard">
       <div className="hubLead">
-        {focus?.state === 'live' ? (
-          <EventBoard queue={data.queue} day={data.day} />
-        ) : focus ? (
-          <Spotlight item={focus} day={data.day} />
-        ) : (
-          <a href="/events" className="spotlight sheet">
-            <h1>Riftbound events</h1>Browse tournaments →
-          </a>
-        )}
         <Worlds qualifiers={data.qualifiers} />
+        <EventBoard queue={live.length ? live : upcoming.slice(0, 3)} />
       </div>
       <div className="hubLists">
-        <EventList day={data.day} past items={data.recent.slice(0, 4)} />
-        <EventList day={data.day} items={later.filter((t) => t.state !== 'live').slice(0, 4)} />
+        <EventList past items={data.recent.slice(0, 4)} />
+        <EventList items={upcoming.slice(live.length ? 0 : 3).slice(0, 4)} />
       </div>
       <Highlights data={data} />
     </div>
@@ -263,7 +203,6 @@ export function Hub({ page, go }: { page?: 'events' | 'worlds'; go: Go }) {
             people={data.qualifiers}
             circuit={data.circuit}
             queue={data.queue}
-            day={data.day}
           />
         ) : (
           <Dashboard data={data} />

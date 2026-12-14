@@ -98,7 +98,6 @@ svg {
 }
 .top .wrap,
 .tools,
-.refresh,
 .brand,
 .stream,
 .info,
@@ -158,23 +157,6 @@ svg {
 .star.saved {
   background: #f7c86512;
   color: var(--gold);
-}
-.refresh {
-  gap: 10px;
-  color: var(--muted);
-  font-size: 12px;
-  padding: 8px;
-}
-.refresh svg {
-  color: var(--text);
-}
-.spin {
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 .stream,
 .goldButton {
@@ -1644,7 +1626,7 @@ dialog::backdrop {
     --nav-height: calc(58px + env(safe-area-inset-bottom));
     scroll-padding-bottom: var(--nav-height);
   }
-  .tools :is(.refresh, .icon) {
+  .tools .icon {
     min-width: 38px;
     min-height: 40px;
   }
@@ -1900,12 +1882,8 @@ dialog::backdrop {
     font-size: 12px;
   }
   .stream svg:last-child,
-  .stream span,
-  .refresh span {
+  .stream span {
     display: none;
-  }
-  .refresh svg {
-    width: 17px;
   }
   .hero:before {
     left: 25%;

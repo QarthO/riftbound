@@ -11,14 +11,14 @@ import { useEffect, useMemo } from 'react'
 import { restoreView, watchUpdates } from './updates'
 import type { Snapshot, Match } from './model'
 import { NA } from './events'
-export async function fetchScores(refresh = false, id = NA): Promise<Snapshot> {
-  const response = await fetch('/api/scores?event=' + id + (refresh ? '&refresh=1' : ''))
+async function fetchScores(id: string): Promise<Snapshot> {
+  const response = await fetch('/api/scores?event=' + id)
   if (!response.ok) throw Error('Could not refresh scores')
   return response.json()
 }
 const getScores = createIsomorphicFn()
   .server(async (id: string) => (await import('./server/store')).withHistory(id))
-  .client((id: string) => fetchScores(false, id))
+  .client((id: string) => fetchScores(id))
 export const scores = (id = NA) =>
   queryOptions({
     queryKey: ['scores', id] as const,

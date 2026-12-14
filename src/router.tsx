@@ -1,3 +1,4 @@
+import { observeBrowser } from './browser-timing'
 import { createRouter } from '@tanstack/react-router'
 import { routerWithDbClient } from '@tanstack/react-router-with-db'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
@@ -27,6 +28,7 @@ export function getRouter() {
     defaultStructuralSharing: true,
   })
   setupRouterSsrQueryIntegration({ router, queryClient })
+  if (import.meta.env.PROD && !import.meta.env.SSR) observeBrowser(router)
   return routerWithDbClient(router, dbClient)
 }
 declare module '@tanstack/react-router' {

@@ -47,7 +47,7 @@ const tracer = trace.getTracer('riftline')
 export function traceRequest(request, next) {
   const path = new URL(request.url).pathname.replace(/\/$/, '') || '/'
   const route =
-    /^\/(?:players|stats|events|worlds|api\/(?:players|stats|overview|events|leaders|scores))?$/.test(
+    /^\/(?:players|stats|events|worlds|api\/(?:players|stats|overview|events|leaders|scores|forecast|card))?$/.test(
       path,
     )
       ? path
@@ -55,7 +55,9 @@ export function traceRequest(request, next) {
         ? '/events/:event'
         : path.startsWith('/players/')
           ? '/players/:player'
-          : null
+          : path.startsWith('/api/players/')
+            ? '/api/players/:player'
+            : null
   if (!route || request.method !== 'GET') return next()
   return tracer.startActiveSpan(
     'GET ' + route,

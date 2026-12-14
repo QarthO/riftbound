@@ -50,7 +50,7 @@ it('links the same event in the dashboard and header, with working Worlds progre
 })
 it('uses the event name and shows confirmed live rounds separately from the queue', async () => {
   const { EventBoard } = await import('./EventBoard')
-  const today = listing(featured[CN], 0)
+  const today = listing({ ...featured[CN], start: new Date().toISOString() }, 0)
   const live = {
     ...listing(featured[NA], 0),
     state: 'live' as const,
@@ -59,20 +59,39 @@ it('uses the event name and shows confirmed live rounds separately from the queu
   }
   const q = new QueryClient()
   q.setQueryData(['overview'], { queue: [live, today] })
-  const day = Math.floor(Date.parse(today.start) / 86400000)
   const result = render(
     <QueryClientProvider client={q}>
       <Header go={vi.fn()} />
-      <EventBoard queue={[live, today]} day={day} />
+      <EventBoard queue={[live, today]} />
     </QueryClientProvider>,
   )
   expect(result.container.querySelector('.jumpEvent span')?.textContent).toContain(live.name)
   expect(screen.getByRole('progressbar').getAttribute('value')).toBe('12')
   expect(screen.getByRole('link', { name: /R3/ }).getAttribute('href')).toContain('/matches')
   expect(screen.queryByText(today.name)).toBeNull()
-  result.rerender(<EventBoard queue={[today]} day={day} />)
+  result.rerender(<EventBoard queue={[today]} />)
   expect(screen.getByText('Starting today')).toBeTruthy()
   expect(screen.getByText('RC')).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
   result.unmount()
+})
+
+it('keeps live events to three slots and pages through the rest as the feed changes', async () => {
+  const { EventBoard } = await import('./EventBoard')
+  const events = Array.from({ length: 7 }, (_, i) => ({
+    ...listing(featured[NA], 0),
+    id: String(117670866933751100n + BigInt(i)),
+    name: 'Shop ' + i,
+    state: 'live' as const,
+  }))
+  const board = render(<EventBoard queue={events} />)
+  expect(board.container.querySelectorAll('.eventBoard > a')).toHaveLength(3)
+  await userEvent.click(screen.getByLabelText('Next events'))
+  expect(screen.getByText('Shop 3')).toBeTruthy()
+  await userEvent.click(screen.getByLabelText('Next events'))
+  expect(screen.getByText('Shop 6')).toBeTruthy()
+  board.rerender(<EventBoard queue={events.slice(0, 3)} />)
+  expect(screen.getByText('Shop 0')).toBeTruthy()
+  expect(screen.queryByLabelText('Next events')).toBeNull()
+  board.unmount()
 })

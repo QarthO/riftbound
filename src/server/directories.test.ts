@@ -89,3 +89,26 @@ it('shares a slow refresh and swaps the old index for the new revision', async (
   resolve(second)
   expect(await read(params)).toMatchObject({ revision: 'two', refreshing: false })
 })
+
+it('queries the preceding UTC day for cities east of UTC and filters local starts', async () => {
+  const params = new URLSearchParams('from=2026-12-15&tz=Asia%2FShanghai')
+  const page = await cityPage(params, new AbortController().signal, async (cursor) => {
+    expect(cursor.get('from')).toBe('2026-12-14')
+    expect(cursor.has('tz')).toBe(false)
+    return {
+      items: ['2026-12-14T15:59:00Z', '2026-12-14T16:00:00Z'].map((start) => ({
+        ...featured[NA],
+        start,
+      })),
+      next: null,
+      stale: false,
+    }
+  })
+  expect(page.items.map((t) => t.start)).toEqual(['2026-12-14T16:00:00Z'])
+  expect(
+    eventFilter(new URLSearchParams('from=2026-12-15&tz=America%2FNew_York'))({
+      ...featured[NA],
+      start: '2026-12-15T02:00:00Z',
+    }),
+  ).toBe(false)
+})
