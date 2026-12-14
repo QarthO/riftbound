@@ -5,7 +5,9 @@ healthcheck:
     command: 'node -e "fetch(''http://127.0.0.1:3000/api/health'').then(r=>process.exit(r.ok?0:1))"',
   }
 routes:
-  - { hostname: riftbound.qdev.gg, targetPort: 3000, primary: true, proxied: true }
+  - { hostname: riftline.gg, targetPort: 3000, primary: true, proxied: true }
+  - { hostname: www.riftline.gg, targetPort: 3000, proxied: true }
+  - { hostname: riftbound.qdev.gg, targetPort: 3000, proxied: true }
 databases:
   main:
     brick: mysql
