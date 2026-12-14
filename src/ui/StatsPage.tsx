@@ -1,3 +1,5 @@
+import { useWindowTable, type ListColumn } from './useWindowTable'
+import { Tier } from './EventBoard'
 import { countLabel, recordLabel } from './legend-numbers'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -46,6 +48,15 @@ const choice = (code: string) => ({
 const columns = { entries: 'Entries', matches: 'Matches', rate: 'Win rate' }
 type Sort = keyof typeof columns
 
+type Ranked = { row: StatsView['rows'][number]; rank: number }
+const rankColumns: ListColumn<Ranked>[] = [
+  { accessorKey: 'rank' },
+  { id: 'legend', accessorFn: (r) => r.row.code },
+  { id: 'entries', accessorFn: (r) => r.row.entries },
+  { id: 'matches', accessorFn: (r) => played(r.row) },
+  { id: 'record', accessorFn: (r) => recordLabel(r.row) },
+  { id: 'rate', accessorFn: (r) => winRate(r.row) },
+]
 function Rankings({ view, select }: { view: StatsView; select: (code: string) => void }) {
   const [search, query] = useState('')
   const [min, minimum] = useState('0')
@@ -67,6 +78,8 @@ function Rankings({ view, select }: { view: StatsView; select: (code: string) =>
         played(row) >= Number(min) &&
         normalizeSearch(legendTitle(row.code) + ' ' + row.code).includes(normalizeSearch(search)),
     )
+  const body = useRef<HTMLTableSectionElement>(null)
+  const table = useWindowTable(shown, rankColumns, (r) => r.row.code, body, 60)
   function heading(key: Sort) {
     const Icon = sort !== key ? ChevronsUpDown : desc ? ArrowDown : ArrowUp
     return (
@@ -114,9 +127,11 @@ function Rankings({ view, select }: { view: StatsView; select: (code: string) =>
               {heading('rate')}
             </tr>
           </thead>
-          <tbody>
-            {shown.map(({ row, rank }) => (
+          <tbody ref={body}>
+            {table.before > 0 && <tr aria-hidden="true" style={{ height: table.before }} />}
+            {table.rows.map(({ original: { row, rank } }) => (
               <tr
+                style={{ height: 60 }}
                 key={row.code}
                 data-side={row.code === view.code ? 'left' : undefined}
                 onClick={() => select(row.code)}
@@ -148,6 +163,7 @@ function Rankings({ view, select }: { view: StatsView; select: (code: string) =>
                 </td>
               </tr>
             ))}
+            {table.after > 0 && <tr aria-hidden="true" style={{ height: table.after }} />}
           </tbody>
         </table>
         {!shown.length && (
@@ -330,7 +346,10 @@ function Results({
                   className="archivePoint"
                   title={t.name}
                 >
-                  <strong>{t.name}</strong>
+                  <strong>
+                    <Tier item={t} />
+                    {t.name}
+                  </strong>
                   <b>
                     {delta != null && (
                       <span

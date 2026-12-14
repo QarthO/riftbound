@@ -1,12 +1,14 @@
+import { Circuit, EventBoard, Tier, isToday } from './EventBoard'
+import { useWindowTable, type ListColumn } from './useWindowTable'
 import { Combobox } from '@base-ui/react/combobox'
 import { DatePicker } from './DatePicker'
 import { SetLabel } from './SetLabel'
 import { Filter } from './Filter'
-import { circuitArt, type Listing } from '../overview'
+import { type Listing } from '../overview'
 import { pathFor } from '../paths'
 import { finderQuery } from '../overview-query'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   ArrowRight,
   RotateCcw,
@@ -32,19 +34,20 @@ import {
   stageLabel,
   type EventInfo,
 } from '../events'
-import { legendArt, legendName, Portrait } from '../legends'
+import { legendName, Portrait } from '../legends'
 import type { Snapshot } from '../model'
 import type { LocationState, View } from '../presentation'
 import { progress } from '../presentation'
 import { rankLegends, played, rateLabel } from '../legend-stats'
 import './tour.css'
 
-const headings = {
-  live: 'Live',
-  upcoming: 'Upcoming',
-  scheduled: 'Awaiting scores',
-  final: 'Results',
-}
+const eventColumns: ListColumn<EventInfo>[] = [
+  { accessorKey: 'start', header: 'Date' },
+  { accessorKey: 'name', header: 'Event' },
+  { accessorKey: 'city', header: 'Location' },
+  { accessorKey: 'format', header: 'Format' },
+  { accessorKey: 'registered', header: 'Players' },
+]
 type Go = (next: LocationState, reset?: boolean) => void
 type Place = {
   name: string
@@ -98,7 +101,7 @@ export function remember(info: EventInfo) {
   }
 }
 type Suggestion = { label: string; detail: string; event?: string; place?: Place }
-export function Finder({ go }: { go: Go }) {
+export function Finder({ go, queue, day }: { go: Go; queue: Listing[]; day: number }) {
   const [visited, restore] = useState<EventInfo[]>([])
   useEffect(() => {
     restore(recent())
@@ -132,13 +135,30 @@ export function Finder({ go }: { go: Go }) {
     },
   })
   const query = useInfiniteQuery(
-    finderQuery({ latitude: place?.latitude, longitude: place?.longitude, date, type }),
+    finderQuery({
+      latitude: place?.latitude,
+      longitude: place?.longitude,
+      date: date || (place ? '2025-01-01' : ''),
+      type,
+      q: (place && name ? city : name) || undefined,
+    }),
   )
-  const events = [
-    ...new Map(query.data?.pages.flatMap((p) => p.items).map((t) => [t.id, t])).values(),
-  ]
-  const hits = events.filter((t) =>
-    [t.name, t.city, t.pool].join(' ').toLowerCase().includes(name.toLowerCase()),
+  const body = useRef<HTMLTableSectionElement>(null)
+  const events = useMemo(
+    () => [...new Map(query.data?.pages.flatMap((p) => p.items).map((t) => [t.id, t])).values()],
+    [query.data],
+  )
+  const pendingTerm = place != null && name !== city
+  const busy = query.isPlaceholderData || query.isPending || pendingTerm
+  const table = useWindowTable(
+    events,
+    eventColumns,
+    (t) => t.id,
+    body,
+    54,
+    query.hasNextPage && !busy && !query.isFetching && !query.isError
+      ? query.fetchNextPage
+      : undefined,
   )
   const suggestions: Suggestion[] = direct
     ? [{ label: 'Open tournament', detail: direct, event: direct }]
@@ -151,14 +171,17 @@ export function Finder({ go }: { go: Go }) {
             detail: 'Search nearby',
           })),
           ...(name
-            ? [...new Map([...Object.values(featured), ...events].map((t) => [t.id, t])).values()]
+            ? [
+                ...new Map(
+                  [...Object.values(featured), ...(busy ? [] : events)].map((t) => [t.id, t]),
+                ).values(),
+              ]
                 .filter((t) => t.name.toLowerCase().includes(name.toLowerCase()))
                 .slice(0, 6)
             : visited
           ).map((t) => ({ event: t.id, label: t.name, detail: name ? t.city : 'Recently viewed' })),
         ]
   const waiting = name.length >= 2 && (city !== name || cityList.isPending)
-  const busy = query.isPlaceholderData || query.isPending
   return (
     <section className="finder">
       <div className="dirTitle">
@@ -178,8 +201,15 @@ export function Finder({ go }: { go: Go }) {
             if (details.reason !== 'item-press') setText(value)
           }}
           onValueChange={(item) => {
-            if (item?.event) go({ event: item.event }, true)
+            if (item?.event) {
+              if (item.event.startsWith('uvs-'))
+                window.location.assign(
+                  'https://locator.riftbound.uvsgames.com/events/' + item.event.slice(4),
+                )
+              else go({ event: item.event }, true)
+            }
             if (item?.place) {
+              searchCity('')
               locate(item.place)
               setText('')
             }
@@ -212,7 +242,7 @@ export function Finder({ go }: { go: Go }) {
                         ? 'Finding cities…'
                         : cityList.isError
                           ? 'City lookup unavailable. Try a Riot link.'
-                          : 'No cities or loaded events found.'}
+                          : 'No cities or events found.'}
                 </Combobox.Empty>
                 <Combobox.List className="filterOptions">
                   {(item: Suggestion, i: number) => (
@@ -271,11 +301,11 @@ export function Finder({ go }: { go: Go }) {
         <small role="status">
           {query.data?.pages.some((p) => p.stale)
             ? 'Saved results'
-            : query.isPlaceholderData
+            : query.isPlaceholderData || pendingTerm || query.isFetchingNextPage
               ? 'Updating…'
               : query.isPending
                 ? ''
-                : hits.length + (query.hasNextPage ? '+' : '') + ' shown'}
+                : events.length + (query.hasNextPage ? '+' : '') + ' shown'}
         </small>
         <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
           Cities by Open-Meteo
@@ -285,29 +315,53 @@ export function Finder({ go }: { go: Go }) {
         <table aria-label="Tournaments">
           <thead>
             <tr>
-              <th>
-                Date <small>UTC</small>
-              </th>
-              <th>Event</th>
-              <th>Location</th>
-              <th>Format</th>
-              <th>Players</th>
+              {table.headers.map(({ column }) => (
+                <th key={column.id}>
+                  {String(column.columnDef.header)}
+                  {column.id === 'start' && (
+                    <>
+                      {' '}
+                      <small>UTC</small>
+                    </>
+                  )}
+                </th>
+              ))}
             </tr>
           </thead>
-          <tbody>
-            {hits.map((t) => {
+          <tbody ref={body}>
+            {table.before > 0 && <tr aria-hidden="true" style={{ height: table.before }} />}
+            {table.rows.map(({ original: t }) => {
+              const archived = t.id.startsWith('uvs-')
+              const live = queue.some((item) => item.id === t.id && item.state === 'live')
+              const onToday = isToday(t, day)
               const start = new Date(t.start)
               const city = t.city || 'Online / TBA'
               const format = formatLabel(t.format) + (t.team ? ' · 2v2' : '')
               return (
-                <tr key={t.id} onClick={() => !busy && go({ event: t.id }, true)}>
+                <tr
+                  key={t.id}
+                  style={{ height: 54 }}
+                  onClick={() => {
+                    if (!busy) {
+                      if (archived) window.location.assign(t.url)
+                      else go({ event: t.id }, true)
+                    }
+                  }}
+                >
                   <td>
-                    <time dateTime={t.start}>
-                      {start.toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        timeZone: 'UTC',
-                      })}
+                    <time
+                      dateTime={t.start}
+                      className={live ? 'liveLabel' : onToday ? 'todayLabel' : undefined}
+                    >
+                      {live
+                        ? '● Live'
+                        : onToday
+                          ? 'Today'
+                          : start.toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              timeZone: 'UTC',
+                            })}
                     </time>
                     <small>
                       {t.date ? start.getUTCFullYear() : start.toISOString().slice(11, 16)}
@@ -316,7 +370,7 @@ export function Finder({ go }: { go: Go }) {
                   <td>
                     <a
                       title={t.name}
-                      href={pathFor({ event: t.id })}
+                      href={archived ? t.url : pathFor({ event: t.id })}
                       onClick={(e) => {
                         e.stopPropagation()
                         if (busy) e.preventDefault()
@@ -325,6 +379,7 @@ export function Finder({ go }: { go: Go }) {
                       {t.name}
                     </a>
                     <small>
+                      <Tier item={t} />
                       {formatLabel(t.type)}
                       <span>
                         {' '}
@@ -342,6 +397,7 @@ export function Finder({ go }: { go: Go }) {
                 </tr>
               )
             })}
+            {table.after > 0 && <tr aria-hidden="true" style={{ height: table.after }} />}
           </tbody>
         </table>
         {query.isPending ? (
@@ -354,7 +410,7 @@ export function Finder({ go }: { go: Go }) {
           <button className="more" onClick={() => void query.refetch()}>
             Riot search unavailable. Retry
           </button>
-        ) : !hits.length ? (
+        ) : !events.length && !query.hasNextPage ? (
           <p className="empty">No matching tournaments in these results.</p>
         ) : null}
       </div>
@@ -433,58 +489,25 @@ export function Tour({
   people,
   page,
   circuit,
+  queue,
+  day,
 }: {
   go: Go
   people: Roster
   page: 'events' | 'worlds'
   circuit: Listing[]
+  queue: Listing[]
+  day: number
 }) {
   return (
     <div className="tour">
       {page === 'events' ? (
         <>
-          <div className="dirTitle">
-            <h2>Championship circuit</h2>
-            <button className="raceLink" onClick={() => go({ tour: 'worlds' }, true)}>
-              {people.length} Worlds spots earned <ChevronRight size={14} />
-            </button>
+          <div className="eventBoards">
+            <EventBoard queue={queue} day={day} />
+            <Circuit items={circuit} day={day} spots={people.length} />
           </div>
-          <div className="circuitGroups">
-            {Object.entries(headings).map(([state, group]) => {
-              const rows = circuit.filter((t) => t.state === state)
-              if (!rows.length) return null
-              return (
-                <section key={group}>
-                  <h3>{group}</h3>
-                  <div className="circuit">
-                    {rows.map((t) => (
-                      <button key={t.id} onClick={() => go({ event: t.id }, true)}>
-                        <img alt="" src={legendArt(circuitArt[t.id])} />
-                        <span>
-                          <SetLabel name={t.pool} />
-                        </span>
-                        <b>{t.city.split(',')[0]}</b>
-                        <strong>
-                          {t.id === WORLDS
-                            ? 'World Showcase'
-                            : t.id === CN
-                              ? 'China Regional'
-                              : t.id === NA
-                                ? 'North America Regional'
-                                : 'European Regional'}
-                        </strong>
-                        <time>
-                          {displayDate(t)}
-                          <ArrowRight size={14} />
-                        </time>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )
-            })}
-          </div>
-          <Finder go={go} />
+          <Finder go={go} queue={queue} day={day} />
         </>
       ) : (
         <>

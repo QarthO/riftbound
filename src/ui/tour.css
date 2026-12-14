@@ -2,7 +2,6 @@
 .worldLink,
 .tourFilters,
 .tourFilters > label,
-.circuit time,
 .regions button,
 .metaLine,
 .statScope > div:first-child,
@@ -53,7 +52,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 16px 0 32px;
 }
-.circuit button,
 .worldLead {
   position: relative;
   isolation: isolate;
@@ -63,53 +61,10 @@
   background: #171b23;
   border: 1px solid #383e4a;
 }
-.circuit button {
-  padding: 15px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.circuit button:hover {
-  border-color: var(--gold);
-}
-.circuit img {
-  position: absolute;
-  z-index: -1;
-  object-fit: cover;
-  height: 100%;
-  right: 0;
-  top: 0;
-  opacity: 0.72;
-  mask-image: linear-gradient(110deg, transparent 10%, black 85%);
-}
-.circuit button:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(0deg, #111319 0%, #101318e0 23%, transparent 85%);
-}
-.circuit span,
 .worldLead > span {
   font-size: 12px;
   font-weight: 650;
   color: var(--gold);
-}
-.circuit b {
-  font: 700 36px/1 var(--display);
-  margin: 12px 0 2px;
-}
-.circuit strong {
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 12px;
-}
-.circuit time {
-  margin-top: auto;
-  width: 100%;
-  justify-content: space-between;
-  color: #c9ced8;
-  font-size: 12px;
 }
 .finder button:disabled {
   opacity: 0.55;
@@ -388,9 +343,6 @@
     gap: 0;
     padding: 8px;
   }
-  .circuit time svg {
-    display: none;
-  }
 }
 @media (max-width: 345px) {
   .switchEvent {
@@ -402,7 +354,7 @@
 }
 .finder .tourFilters {
   display: grid;
-  grid-template-columns: minmax(215px, 1fr) 178px 204px 34px;
+  grid-template-columns: minmax(215px, 1fr) 226px 204px 34px;
   align-items: center;
   gap: 10px;
   margin-top: 18px;
@@ -616,7 +568,13 @@
   color: var(--live);
 }
 .jumpEvent span {
-  max-width: 112px;
+  max-width: 265px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.18;
   text-overflow: ellipsis;
   overflow: hidden;
 }
@@ -625,24 +583,6 @@
 }
 .jumpEvent:hover {
   border-color: currentColor;
-}
-.circuitGroups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
-  gap: 24px;
-  margin: 12px 0 26px;
-}
-.circuitGroups h3 {
-  font:
-    600 13px 'Inter Variable',
-    sans-serif;
-  margin: 0 0 10px;
-  color: var(--muted);
-}
-.circuit {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
-  gap: 10px;
 }
 .finderScope {
   display: flex;
@@ -768,7 +708,7 @@
     gap: 6px;
   }
   .top .jumpEvent span {
-    max-width: 88px;
+    max-width: 180px;
   }
 }
 @media (max-width: 1060px) {
@@ -778,7 +718,6 @@
   }
 }
 @media (max-width: 810px) {
-  .top .jumpEvent span,
   .jumpEvent svg {
     display: none;
   }
@@ -810,28 +749,6 @@
   }
 }
 @media (max-width: 620px) {
-  .circuitGroups {
-    gap: 14px;
-  }
-  .circuit {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .circuit button {
-    padding: 11px;
-  }
-  .circuit img {
-    max-width: 100%;
-    object-position: 56% center;
-  }
-  .circuit b {
-    font-size: 28px;
-  }
-  .circuit strong,
-  .circuit time,
-  .circuit span {
-    font-size: 11px;
-  }
   .tour .dirTitle {
     gap: 10px;
   }
@@ -915,4 +832,74 @@
   .tourFilters .filterTrigger {
     padding-inline: 5px;
   }
+}
+
+.top .tools,
+.jumpEvent {
+  min-width: 0;
+}
+.top .tools > :not(.jumpEvent),
+.jumpEvent b {
+  flex: none;
+}
+.todayLabel {
+  color: var(--gold);
+  font-weight: 650;
+}
+.liveLabel {
+  color: var(--live);
+  font-weight: 650;
+}
+.finderList tbody tr[aria-hidden] {
+  pointer-events: none;
+}
+.finderList td {
+  line-height: 17px;
+}
+@media (max-width: 880px) {
+  .finder .tourFilters {
+    grid-template-columns: minmax(170px, 1fr) minmax(0, 1fr) 32px;
+  }
+  .top .jumpEvent span {
+    max-width: 135px;
+  }
+}
+@media (max-width: 445px) {
+  .finder .tourFilters {
+    grid-template-columns: minmax(116px, 1fr) minmax(0, 1.15fr) 30px;
+  }
+}
+
+@media (max-width: 660px) {
+  :root:has(.top .jumpEvent) {
+    --bar-height: 86px;
+  }
+  .top .wrap:has(.jumpEvent) {
+    position: relative;
+    padding-bottom: 34px;
+  }
+  .top .jumpEvent {
+    position: absolute;
+    bottom: 6px;
+    left: 0;
+    right: 0;
+    height: 29px;
+    gap: 8px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .top .jumpEvent span {
+    max-width: none;
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .top .jumpEvent svg {
+    display: block;
+    margin-left: auto;
+    flex: none;
+  }
+}
+.dateMenu > div:last-child {
+  flex-wrap: wrap;
 }

@@ -5,7 +5,11 @@ import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/reac
 import css from '../styles.css?url'
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient; dbClient: DbClient }>()(
   {
-    loader: ({ context }) => context.queryClient.prefetchQuery(overviewQuery),
+    loader: ({ context }) => {
+      // Hydrate the header for direct visits. Its polling query owns subsequent
+      // refreshes and must not hold up unrelated client-side navigations.
+      if (import.meta.env.SSR) return context.queryClient.prefetchQuery(overviewQuery)
+    },
     head: () => ({
       meta: [
         { charSet: 'utf-8' },

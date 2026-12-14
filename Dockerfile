@@ -20,7 +20,7 @@ RUN --mount=type=tmpfs,target=/tmp \
 FROM runtime
 COPY --from=build /source/dist ./dist
 COPY archive ./archive
-COPY serve.mjs ./
+COPY serve.mjs telemetry.mjs ./
 ENV NODE_ENV=production
 USER node
 EXPOSE 3000

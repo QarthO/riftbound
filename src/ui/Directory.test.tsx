@@ -755,15 +755,19 @@ it('offers city matches without submitting, picks dates in a calendar and keeps 
         go={go}
         people={[]}
         page="events"
+        queue={[]}
+        day={0}
         circuit={Object.values(featured).map((t) => listing(t, 0))}
       />
     </QueryClientProvider>,
   )
   expect(screen.getByLabelText('Browse tournaments').getAttribute('aria-current')).toBe('page')
   expect(document.querySelectorAll('a[href="/players"], a[href="/stats"]')).toHaveLength(2)
-  expect(screen.getByRole('button', { name: /Legacy Set 6.*Shanghai/ })).toBeTruthy()
+  expect(screen.getByRole('link', { name: /World Showcase.*Shanghai/ })).toBeTruthy()
   const input = screen.getByLabelText('City, Riot event link or ID')
-  const list = (await screen.findByText(featured[NA].name)).closest('.finderList')!
+  const list = (await screen.findByRole('link', { name: featured[NA].name })).closest(
+    '.finderList',
+  )!
   await user.type(input, 'Portl')
   await user.click(await screen.findByRole('option', { name: /Portland/ }))
   expect((input as HTMLInputElement).value).toBe('')
@@ -818,22 +822,29 @@ it('opens the selected Legend’s top players and switches back to comparison', 
 it('searches the global directory by name and tag without submitting or replacing the list', async () => {
   const { PlayersPage } = await import('./PlayersPage')
   const { rosterEvent } = await import('../players')
+  const { directoryPage } = await import('../server/directory')
+  const feed = { events: [rosterEvent(view().event)!], revision: 'test', stale: false }
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(
+      url.includes('/api/players')
+        ? directoryPage(feed, new URL(url, 'http://localhost').searchParams)
+        : { queue: [] },
+    ),
+  )
   const user = userEvent.setup()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <PlayersPage
-        feed={{ events: [rosterEvent(view().event)!], revision: 'test', stale: false }}
-        failed={false}
-        go={vi.fn()}
-      />
+      <PlayersPage go={vi.fn()} />
     </QueryClientProvider>,
   )
   const input = screen.getByLabelText('Search name or Riot ID')
   const list = document.querySelector('.playerList')
+  await screen.findByRole('link', { name: /First/ })
   await user.type(input, 'SECOND #na2')
   expect(screen.getByRole('link', { name: /Second/ }).getAttribute('href')).toBe('/players/b')
   expect(screen.queryByRole('link', { name: /First/ })).toBeNull()
   await user.clear(input)
+  await screen.findByRole('link', { name: /First/ })
   await user.click(screen.getByTitle('All Legends'))
   await user.click(await screen.findByRole('option', { name: /Riven/ }))
   expect(screen.queryByRole('link', { name: /First/ })).toBeNull()

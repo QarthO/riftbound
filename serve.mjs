@@ -1,3 +1,4 @@
+import { traceRequest } from './telemetry.mjs'
 import { serve } from 'srvx/node'
 import { staticMiddleware } from 'srvx/static'
 import app from './dist/server/server.js'
@@ -24,6 +25,7 @@ const server = serve({
       return response
     },
     staticMiddleware({ dir: fileURLToPath(new URL('./dist/client', import.meta.url)) }),
+    traceRequest,
     ...(app.middleware ?? []),
   ],
 })

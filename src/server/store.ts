@@ -1,3 +1,4 @@
+import { timed } from './timing'
 import { legacyIndex, sameCompetition } from './legacy'
 import { createHash } from 'node:crypto'
 import { rosterEvent, type PlayerFeed, topPlayers } from '../players'
@@ -1063,7 +1064,10 @@ function readIndex() {
   }
   return directory
 }
-export async function readLeaders(where: StatsSearch, all = false) {
+export function readLeaders(where: StatsSearch, all = false) {
+  return timed('stats.leaders', () => loadLeaders(where, all))
+}
+async function loadLeaders(where: StatsSearch, all: boolean) {
   const [feed, players] = await Promise.all([readStats(), readDirectory()])
   const { events, code } = historyStats(feed.events, where)
   const ids = new Set(events.map((e) => e.info.id))

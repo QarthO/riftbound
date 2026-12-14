@@ -2,15 +2,22 @@ import { useStars } from '../ui/useStars'
 import { createFileRoute } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { useQuery, queryOptions, useSuspenseQuery } from '@tanstack/react-query'
-import { statsSearch, statsUrl, statsCard, type StatsSearch, type StatsFeed } from '../stats'
+import {
+  statsSearch,
+  statsUrl,
+  statsCard,
+  type StatsSearch,
+  unpackStats,
+  type packStats,
+} from '../stats'
 import { StatsPage } from '../ui/StatsPage'
 
 const load = createIsomorphicFn()
-  .server(async () => (await import('../server/store')).readStats())
+  .server(async () => (await import('../server/stats-page')).readStatsPage())
   .client(async () => {
-    const res = await fetch('/api/stats')
+    const res = await fetch('/api/stats?compact=1')
     if (!res.ok) throw Error('Legend history unavailable')
-    return res.json() as Promise<StatsFeed>
+    return res.json() as Promise<ReturnType<typeof packStats>>
   })
 const leadersLoad = createIsomorphicFn()
   .server(async ({ where, all }: { where: StatsSearch; all: boolean }) =>
@@ -31,9 +38,19 @@ const leadersQuery = (where: StatsSearch, all = false) =>
     staleTime: 300000,
     refetchInterval: 300000,
   })
+const decoded = new WeakMap<ReturnType<typeof packStats>, ReturnType<typeof unpackStats>>()
+function decode(feed: ReturnType<typeof packStats>) {
+  let result = decoded.get(feed)
+  if (!result) {
+    result = unpackStats(feed)
+    decoded.set(feed, result)
+  }
+  return result
+}
 const history = queryOptions({
   queryKey: ['stats'],
   queryFn: () => load(),
+  select: decode,
   staleTime: 300000,
   refetchInterval: 300000,
 })
@@ -43,9 +60,9 @@ export const Route = createFileRoute('/stats')({
   loader: async ({ context, deps }) => {
     const [feed] = await Promise.all([
       context.queryClient.ensureQueryData(history),
-      !deps.vs && context.queryClient.prefetchQuery(leadersQuery(deps)),
+      import.meta.env.SSR && !deps.vs && context.queryClient.prefetchQuery(leadersQuery(deps)),
     ])
-    const card = statsCard(feed, deps)
+    const card = statsCard(decode(feed), deps)
     const url = 'https://riftbound.qdev.gg' + statsUrl(deps)
     const image = new URL('/api/card', url)
     image.search = new URL(url).search

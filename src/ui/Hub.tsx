@@ -1,3 +1,4 @@
+import { EventBoard, Tier, isToday } from './EventBoard'
 import { useEffect, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import {
@@ -24,13 +25,10 @@ import { Tour } from './Tour'
 import './hub.css'
 
 type Go = (next: LocationState) => void
-function Spotlight({ item }: { item: Listing }) {
-  const live = item.state === 'live'
+function Spotlight({ item, day }: { item: Listing; day: number }) {
   return (
     <a className="spotlight sheet" href={pathFor({ event: item.id })}>
-      <span className="spotStatus" data-live={live}>
-        {live ? 'Live' + (item.round ? ' · Round ' + item.round : '') : 'Up next'}
-      </span>
+      <span className="spotStatus">{isToday(item, day) ? 'Today · Up next' : 'Up next'}</span>
       <h1>{item.name}</h1>
       <div className="spotInfo">
         <span>
@@ -47,7 +45,7 @@ function Spotlight({ item }: { item: Listing }) {
       </div>
       <div className="spotFoot">
         <strong>
-          {live ? 'View scores' : 'Open event'} <ArrowRight size={16} />
+          Open event <ArrowRight size={16} />
         </strong>
         {item.registered != null && (
           <span>
@@ -104,7 +102,15 @@ function Worlds({ qualifiers }: { qualifiers: Overview['qualifiers'] }) {
     </section>
   )
 }
-function EventList({ items, past = false }: { items: Listing[]; past?: boolean }) {
+function EventList({
+  items,
+  day,
+  past = false,
+}: {
+  items: Listing[]
+  day: number
+  past?: boolean
+}) {
   return (
     <section className="hubList">
       <div className="hubHeading">
@@ -125,8 +131,10 @@ function EventList({ items, past = false }: { items: Listing[]; past?: boolean }
                 <b>{date.getUTCDate()}</b>
               </time>
               <span>
-                <strong>{t.name}</strong>
+                <strong title={t.name}>{t.name}</strong>
                 <small>
+                  <Tier item={t} />
+                  {!past && isToday(t, day) && <b className="todayLabel">Today · </b>}
                   {[t.city, t.pool, !past && !t.date && date.toISOString().slice(11, 16) + ' UTC']
                     .filter(Boolean)
                     .join(' · ')}
@@ -136,7 +144,7 @@ function EventList({ items, past = false }: { items: Listing[]; past?: boolean }
                 <span className="winnerLine">
                   <Portrait player={t.winner} size={30} />
                   <span>
-                    <b>{t.winner.name}</b>
+                    <b title={t.winner.name}>{t.winner.name}</b>
                     <small>Final · {t.winner.score}</small>
                   </span>
                 </span>
@@ -218,8 +226,10 @@ export function Dashboard({ data }: { data: Overview }) {
   return (
     <div className="dashboard">
       <div className="hubLead">
-        {focus ? (
-          <Spotlight item={focus} />
+        {focus?.state === 'live' ? (
+          <EventBoard queue={data.queue} day={data.day} />
+        ) : focus ? (
+          <Spotlight item={focus} day={data.day} />
         ) : (
           <a href="/events" className="spotlight sheet">
             <h1>Riftbound events</h1>Browse tournaments →
@@ -228,8 +238,8 @@ export function Dashboard({ data }: { data: Overview }) {
         <Worlds qualifiers={data.qualifiers} />
       </div>
       <div className="hubLists">
-        <EventList past items={data.recent.slice(0, 4)} />
-        <EventList items={later.slice(0, 4)} />
+        <EventList day={data.day} past items={data.recent.slice(0, 4)} />
+        <EventList day={data.day} items={later.filter((t) => t.state !== 'live').slice(0, 4)} />
       </div>
       <Highlights data={data} />
     </div>
@@ -247,7 +257,14 @@ export function Hub({ page, go }: { page?: 'events' | 'worlds'; go: Go }) {
       <main className="wrap">
         {isError && <p className="notice">Showing saved tournaments</p>}
         {page ? (
-          <Tour page={page} go={go} people={data.qualifiers} circuit={data.circuit} />
+          <Tour
+            page={page}
+            go={go}
+            people={data.qualifiers}
+            circuit={data.circuit}
+            queue={data.queue}
+            day={data.day}
+          />
         ) : (
           <Dashboard data={data} />
         )}

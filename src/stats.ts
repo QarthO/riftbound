@@ -167,3 +167,49 @@ export function statsCard(feed: StatsFeed, search: StatsSearch) {
     matches: result ? played(result) : 0,
   }
 }
+
+// The matchup matrix dominates the feed. Use numeric indexes and tuples on
+// the wire so every filter can still run instantly against the entire history.
+type Matchup = [number, number, number, number, number]
+export function packStats(feed: StatsFeed) {
+  const codes = [
+    ...new Set(feed.events.flatMap((e) => e.rows.flatMap((r) => r.opponents.map(([c]) => c)))),
+  ]
+  const ids = new Map(codes.map((code, i) => [code, i]))
+  return {
+    ...feed,
+    codes,
+    events: feed.events.map((e) => ({
+      ...e,
+      rows: e.rows.map(({ opponents, ...row }) => ({
+        ...row,
+        pairs: JSON.stringify(
+          opponents.map(([c, t]): Matchup => [
+            ids.get(c)!,
+            t.wins,
+            t.losses,
+            t.draws,
+            t.doubleLosses,
+          ]),
+        ),
+      })),
+    })),
+  }
+}
+export function unpackStats({ codes, events, ...feed }: ReturnType<typeof packStats>): StatsFeed {
+  return {
+    ...feed,
+    events: events.map((e) => ({
+      ...e,
+      rows: e.rows.map(({ pairs, ...row }) => ({
+        ...row,
+        opponents: (JSON.parse(pairs) as Matchup[]).map(
+          ([i, wins, losses, draws, doubleLosses]) => [
+            codes[i],
+            { wins, losses, draws, doubleLosses },
+          ],
+        ),
+      })),
+    })),
+  }
+}

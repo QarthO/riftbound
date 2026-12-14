@@ -1,4 +1,4 @@
-import { CN, EU, NA, WORLDS, type EventInfo } from './events'
+import { type EventInfo } from './events'
 import { level } from './players'
 import { played, winRate } from './legend-stats'
 import type { Snapshot, Tournament } from './model'
@@ -7,13 +7,8 @@ import { historyStats, type StatsFeed } from './stats'
 export type Listing = EventInfo & {
   state: 'live' | 'upcoming' | 'final' | 'scheduled'
   round?: number
+  progress?: { reported: number; total: number }
   winner?: { name: string; legend: string | null; score: string }
-}
-export const circuitArt: Record<string, string> = {
-  [CN]: 'ogn-255',
-  [WORLDS]: 'ven-143',
-  [NA]: 'rad-149',
-  [EU]: 'ven-155',
 }
 export function champion(event: Tournament) {
   const last = event.rounds.at(-1)
@@ -38,6 +33,7 @@ export function listing(info: EventInfo, now: number, snapshot?: Snapshot): List
     e?.status === 'IN_PROGRESS' &&
     !snapshot?.stale &&
     now - Date.parse(e.updatedAt) < (priority(info) >= 10 ? 96 : 24) * 3600000
+  const tables = live ? e.matches.filter((m) => m.round === round && m.b) : []
   const final = e?.status === 'COMPLETED'
   const state = final
     ? 'final'
@@ -50,6 +46,9 @@ export function listing(info: EventInfo, now: number, snapshot?: Snapshot): List
     ...info,
     state,
     round,
+    progress: tables.length
+      ? { reported: tables.filter((m) => m.result).length, total: tables.length }
+      : undefined,
     registered: e?.players.length || info.registered,
     winner: e && champion(e),
   }

@@ -48,3 +48,31 @@ it('links the same event in the dashboard and header, with working Worlds progre
   expect(first()).toBe('/stats?legend=ven-143')
   result.unmount()
 })
+it('uses the event name and shows confirmed live rounds separately from the queue', async () => {
+  const { EventBoard } = await import('./EventBoard')
+  const today = listing(featured[CN], 0)
+  const live = {
+    ...listing(featured[NA], 0),
+    state: 'live' as const,
+    round: 3,
+    progress: { reported: 12, total: 15 },
+  }
+  const q = new QueryClient()
+  q.setQueryData(['overview'], { queue: [live, today] })
+  const day = Math.floor(Date.parse(today.start) / 86400000)
+  const result = render(
+    <QueryClientProvider client={q}>
+      <Header go={vi.fn()} />
+      <EventBoard queue={[live, today]} day={day} />
+    </QueryClientProvider>,
+  )
+  expect(result.container.querySelector('.jumpEvent span')?.textContent).toContain(live.name)
+  expect(screen.getByRole('progressbar').getAttribute('value')).toBe('12')
+  expect(screen.getByRole('link', { name: /R3/ }).getAttribute('href')).toContain('/matches')
+  expect(screen.queryByText(today.name)).toBeNull()
+  result.rerender(<EventBoard queue={[today]} day={day} />)
+  expect(screen.getByText('Starting today')).toBeTruthy()
+  expect(screen.getByText('RC')).toBeTruthy()
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  result.unmount()
+})

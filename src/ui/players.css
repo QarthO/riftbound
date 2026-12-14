@@ -139,3 +139,14 @@ a.playerLine:focus-visible {
     height: 30px;
   }
 }
+a.playerLine {
+  height: 58px;
+}
+.playerLabels button {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+}
+.playerLabels button:hover {
+  color: var(--gold);
+}

@@ -15,13 +15,14 @@ export const overviewQuery = queryOptions({
   refetchInterval: 60000,
 })
 
-type Search = { latitude?: number; longitude?: number; date: string; type: string }
-const paramsFor = ({ latitude, longitude, date, type }: Search, after: string) =>
+type Search = { latitude?: number; longitude?: number; date: string; type: string; q?: string }
+const paramsFor = ({ latitude, longitude, date, type, q }: Search, after: string) =>
   new URLSearchParams({
     ...(latitude != null && longitude != null
       ? { lat: String(latitude), lng: String(longitude) }
       : {}),
     from: date,
+    ...(q ? { q } : {}),
     after,
     type,
   })
@@ -29,7 +30,7 @@ const loadEvents = createIsomorphicFn()
   .server(async (input: { search: Search; after: string; signal: AbortSignal }) => {
     const params = paramsFor(input.search, input.after)
     return params.has('lat')
-      ? (await import('./server/riot')).searchEvents(params)
+      ? (await import('./server/finder')).cityPage(params, input.signal)
       : (await import('./server/overview')).trackedPage(params)
   })
   .client(
@@ -44,7 +45,6 @@ export const finderQuery = (search: Search) =>
     queryKey: ['events', search],
     initialPageParam: '',
     placeholderData: keepPreviousData,
-    enabled: !!search.date,
     queryFn: ({ signal, pageParam }) => loadEvents({ search, after: pageParam, signal }),
     getNextPageParam: (last) => last.next,
     staleTime: search.latitude != null ? 300000 : 60000,

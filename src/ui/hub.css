@@ -36,9 +36,6 @@
   color: var(--gold);
   font-weight: 650;
 }
-.spotStatus[data-live='true'] {
-  color: var(--live);
-}
 .spotStatus:before {
   content: '';
   width: 7px;
@@ -208,9 +205,12 @@
   color: var(--muted);
 }
 .winnerLine {
-  max-width: 160px;
+  width: clamp(130px, 12vw, 158px);
   font-size: 12px;
   color: var(--gold);
+}
+.winnerLine img {
+  flex: none;
 }
 .winnerLine span,
 .spotStats span {

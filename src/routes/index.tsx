@@ -17,12 +17,14 @@ export const Route = createFileRoute('/')({
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
     if (isHub(deps)) {
-      const data = await context.queryClient.ensureQueryData(overviewQuery)
-      if (deps.tour === 'events')
-        await context.queryClient.prefetchInfiniteQuery(
-          finderQuery({ date: new Date().toISOString().slice(0, 10), type: '' }),
-        )
-      const card = overviewCard(data, deps.tour)
+      const [overview] = await Promise.all([
+        context.queryClient.ensureQueryData(overviewQuery),
+        deps.tour === 'events' &&
+          context.queryClient.prefetchInfiniteQuery(
+            finderQuery({ date: new Date().toISOString().slice(0, 10), type: '' }),
+          ),
+      ])
+      const card = overviewCard(overview, deps.tour)
       return {
         title: deps.tour ? card.title + ' | Riftline' : 'Riftline | Riftbound tournaments',
         socialTitle: card.title,

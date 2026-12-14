@@ -37,7 +37,7 @@ export function DatePicker({
       >
         <CalendarDays size={16} />
         <span>
-          <small>{prefix ?? 'From'} </small>
+          <small>{day ? (prefix ?? 'From') : ''} </small>
           {label}
         </span>
         <ChevronDown size={15} />
@@ -61,16 +61,14 @@ export function DatePicker({
               showOutsideDays
             />
             <div>
-              {prefix && (
-                <button
-                  onClick={() => {
-                    change('')
-                    setOpen(false)
-                  }}
-                >
-                  Any date
-                </button>
-              )}
+              <button
+                onClick={() => {
+                  change('')
+                  setOpen(false)
+                }}
+              >
+                Any date
+              </button>
               {[[-30, '30 days ago'], [0, 'Today'], ...(prefix ? [] : [[7, 'In a week']])].map(
                 ([offset, label]) => (
                   <button

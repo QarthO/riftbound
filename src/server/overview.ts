@@ -1,3 +1,5 @@
+import { eventFilter } from './finder'
+import { timed } from './timing'
 import { CN, EU, NA, WORLDS, featured, official, type EventInfo } from '../events'
 import {
   highlights,
@@ -103,9 +105,12 @@ async function build(): Promise<Overview> {
   const available = ordered.filter((t) => t.state === 'live' || t.state === 'upcoming')
   // Keep the earliest start and all live events ahead of the schedule preview.
   // Reserve space for majors so a busy local calendar cannot bury the circuit.
-  const head = available.slice(0, Math.max(1, available.filter((t) => t.state === 'live').length))
+  const live = available.filter((t) => t.state === 'live')
+  const head = available.slice(0, Math.max(1, live.length))
   const major = available.filter((t) => priority(t) >= 10).slice(0, 2)
-  const queue = orderEvents([...new Set([...head, ...major, ...available])].slice(0, 5))
+  const queue = orderEvents(
+    [...new Set([...head, ...major, ...available])].slice(0, live.length + 5),
+  )
   const current = queue[0]
   if (current?.state === 'live' && !featured[current.id])
     void readSnapshot(current.id).catch(() => undefined)
@@ -120,7 +125,7 @@ async function build(): Promise<Overview> {
   const sorted = orderEvents(results)
   const regional = sorted.filter((t) => priority(t) >= 10).slice(0, 2)
   const recent = orderEvents([...new Set([...regional, ...sorted])].slice(0, 4))
-  tracked = ordered
+  tracked = [...ordered, ...results.filter((t) => !entries.has(t.id))]
   return {
     circuit,
     queue,
@@ -130,10 +135,13 @@ async function build(): Promise<Overview> {
     stats: highlights(feed ?? { events: [], revision: '', stale: true }),
   }
 }
-export function readOverview(): Promise<Overview> {
+export function readOverview() {
+  return timed('overview.read', loadOverview)
+}
+function loadOverview(): Promise<Overview> {
   if (saved && Date.now() < expires) return Promise.resolve(saved)
   if (!pending) {
-    pending = build()
+    pending = timed('overview.refresh', build)
       .then((data) => {
         saved = data
         expires = Date.now() + 30000
@@ -158,12 +166,16 @@ export function readOverview(): Promise<Overview> {
     new Promise<Overview>((resolve) => setTimeout(() => resolve(fallback), 250)),
   ])
 }
-export async function trackedPage(params: URLSearchParams) {
+export function trackedPage(params: URLSearchParams) {
+  return timed('events.search', () => findEvents(params))
+}
+async function findEvents(params: URLSearchParams) {
   await readOverview()
   const from = params.get('from') ?? ''
   const type = params.get('type')
   const start = Math.max(0, Number(params.get('after')) || 0)
   const rows = tracked
+    .filter(eventFilter(params))
     .filter((t) => t.start.slice(0, 10) >= from && (!type || t.type === type))
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
   return {

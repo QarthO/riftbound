@@ -1,6 +1,6 @@
 import { trackedPage } from '../server/overview'
 import { createFileRoute } from '@tanstack/react-router'
-import { searchEvents } from '../server/riot'
+import { cityPage } from '../server/finder'
 export const Route = createFileRoute('/api/events')({
   server: {
     handlers: {
@@ -9,7 +9,7 @@ export const Route = createFileRoute('/api/events')({
           const params = new URL(request.url).searchParams
           const page = await (!params.has('lat') && !params.has('lng')
             ? trackedPage(params)
-            : searchEvents(params))
+            : cityPage(params, request.signal))
           return Response.json(page, {
             headers: { 'Cache-Control': page.stale ? 'public,max-age=30' : 'public,max-age=120' },
           })
