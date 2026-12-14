@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
-import { afterEach, it, expect, vi } from 'vitest'
+import { beforeEach, afterEach, it, expect, vi } from 'vitest'
 import { countLabel, recordLabel } from './legend-numbers'
 import { StatsPage } from './StatsPage'
 import { eventStats, type StatsSearch } from '../stats'
@@ -29,8 +29,14 @@ const feed = {
     })!,
   ),
 }
-function TestPage() {
-  const [where, change] = useState<StatsSearch>({})
+function TestPage({
+  events = feed.events,
+  initial = {},
+}: {
+  events?: typeof feed.events
+  initial?: StatsSearch
+}) {
+  const [where, change] = useState<StatsSearch>(initial)
   const leaders = {
     rows: topPlayers(
       [
@@ -53,7 +59,7 @@ function TestPage() {
   return (
     <StatsPage
       leaders={leaders}
-      feed={feed}
+      feed={{ ...feed, events }}
       where={where}
       change={change}
       go={vi.fn()}
@@ -65,7 +71,7 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
-it('searches immediately, switches Legends, drills into a matchup and filters its event history', async () => {
+beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -79,6 +85,55 @@ it('searches immediately, switches Legends, drills into a matchup and filters it
     addEventListener() {},
     removeEventListener() {},
   }))
+})
+it('searches and sorts published matchups, then returns to the same filtered list', async () => {
+  const event = eventStats({
+    info: featured[NA],
+    end: featured[NA].start,
+    players: [
+      ['a', 'A', 'rad-149'],
+      ['b', 'B', 'ogn-247'],
+      ['c', 'C', 'sfd-185'],
+    ],
+    pairs: [
+      [1, 0, 1, 'a', '1', 0, 0],
+      [2, 0, 1, 'b', '2', 0, 0],
+      [3, 0, 2, 'a', '3', 0, 0],
+    ],
+  })!
+  const user = userEvent.setup()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TestPage events={[event]} initial={{ legend: 'rad-149' }} />
+    </QueryClientProvider>,
+  )
+  const detail = within(screen.getByRole('region', { name: 'Legend history' }))
+  expect(detail.queryByLabelText('Search opponents')).toBeNull()
+  expect(detail.queryByText('All opponents')).toBeNull()
+  const tab = detail.getByRole('button', { name: 'Matchups' })
+  await user.click(tab)
+  const table = within(detail.getByRole('table', { name: 'Legend matchups' }))
+  const first = () => table.getAllByRole('row')[1].textContent
+  expect(first()).toContain('Kai')
+  const rate = table.getByRole('button', { name: 'Win rate' })
+  await user.click(rate)
+  expect(first()).toContain('Draven')
+  await user.click(rate)
+  expect(first()).toContain('Kai')
+  await user.click(table.getByRole('button', { name: 'Opponent' }))
+  expect(first()).toContain('Draven')
+  await user.type(detail.getByLabelText('Search opponents'), 'executioner')
+  expect(table.getAllByRole('row')).toHaveLength(2)
+  await user.click(table.getByRole('button', { name: /against Draven/ }))
+  expect(tab.getAttribute('aria-pressed')).toBe('true')
+  expect(detail.getByText(/vs Draven/)).toBeTruthy()
+  await user.click(detail.getByRole('button', { name: 'All matchups' }))
+  expect(detail.getByDisplayValue('executioner')).toBeTruthy()
+  expect(detail.getByRole('columnheader', { name: 'Opponent' }).getAttribute('aria-sort')).toBe(
+    'ascending',
+  )
+})
+it('searches immediately, switches Legends, drills into a matchup and filters its event history', async () => {
   const user = userEvent.setup()
   render(
     <QueryClientProvider client={new QueryClient()}>

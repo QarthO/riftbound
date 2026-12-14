@@ -12,7 +12,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   RotateCcw,
-  X,
+  ArrowLeft,
 } from 'lucide-react'
 import { TopPlayers, RankingInfo } from './TopPlayers'
 import { InfoTip } from './InfoTip'
@@ -51,7 +51,31 @@ const choice = (code: string) => ({
   detail: lookupLegend(code)?.title,
 })
 const columns = { entries: 'Entries', matches: 'Matches', rate: 'Win rate' }
-type Sort = keyof typeof columns
+function useColumnSort<K extends string>(
+  columns: Record<K, string>,
+  initial: NoInfer<K>,
+  ascending?: NoInfer<K>,
+) {
+  const [sort, order] = useState<K>(initial)
+  const [desc, reverse] = useState(initial !== ascending)
+  function heading(key: K) {
+    const Icon = sort !== key ? ChevronsUpDown : desc ? ArrowDown : ArrowUp
+    return (
+      <th aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : 'none'}>
+        <button
+          onClick={() => {
+            order(key)
+            reverse(key === sort ? !desc : key !== ascending)
+          }}
+        >
+          {columns[key]}
+          <Icon size={13} />
+        </button>
+      </th>
+    )
+  }
+  return { sort, desc, heading }
+}
 
 type Ranked = { row: StatsView['rows'][number]; rank: number }
 const rankColumns: ListColumn<Ranked>[] = [
@@ -65,8 +89,7 @@ const rankColumns: ListColumn<Ranked>[] = [
 function Rankings({ view, select }: { view: StatsView; select: (code: string) => void }) {
   const [search, query] = useState('')
   const [min, minimum] = useState('0')
-  const [sort, order] = useState<Sort>('rate')
-  const [desc, reverse] = useState(true)
+  const { sort, desc, heading } = useColumnSort(columns, 'rate')
   const value = (row: StatsView['rows'][number]) =>
     sort === 'entries' ? row.entries : sort === 'matches' ? played(row) : winRate(row)
   const ranked = view.rows.slice().sort((a, b) => {
@@ -85,22 +108,6 @@ function Rankings({ view, select }: { view: StatsView; select: (code: string) =>
     )
   const body = useRef<HTMLTableSectionElement>(null)
   const table = useWindowTable(shown, rankColumns, (r) => r.row.code, body, 60)
-  function heading(key: Sort) {
-    const Icon = sort !== key ? ChevronsUpDown : desc ? ArrowDown : ArrowUp
-    return (
-      <th aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : 'none'}>
-        <button
-          onClick={() => {
-            order(key)
-            reverse(key !== sort || !desc)
-          }}
-        >
-          {columns[key]}
-          <Icon size={13} />
-        </button>
-      </th>
-    )
-  }
   return (
     <section className="archiveRanks">
       <div className="archiveSearch">
@@ -189,6 +196,88 @@ function Rankings({ view, select }: { view: StatsView; select: (code: string) =>
   )
 }
 
+const matchupColumns = { name: 'Opponent', matches: 'Matches', record: 'W–L–D', rate: 'Win rate' }
+
+function Matchups({
+  legend,
+  open,
+  paired,
+}: {
+  legend: StatsView['legend']
+  open: (code: string) => void
+  paired: boolean
+}) {
+  const [query, search] = useState('')
+  const { sort, desc, heading } = useColumnSort(matchupColumns, 'matches', 'name')
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = 0
+  }, [sort, desc, query])
+  if (paired) return null
+  const term = normalizeSearch(query)
+  const rows = [...(legend?.opponents ?? [])]
+    .filter(([code]) => normalizeSearch(legendTitle(code) + ' ' + code).includes(term))
+    .sort(([a, x], [b, y]) => {
+      const names = legendTitle(a).localeCompare(legendTitle(b), 'en')
+      const diff =
+        sort === 'name'
+          ? names
+          : sort === 'matches'
+            ? played(x) - played(y)
+            : sort === 'rate'
+              ? (winRate(x) ?? 0) - (winRate(y) ?? 0)
+              : x.wins - y.wins || y.losses - x.losses || x.draws - y.draws
+      return (desc ? -diff : diff) || played(y) - played(x) || names
+    })
+  if (!legend?.opponents.size)
+    return <p className="archiveEmpty">No published matchups for this selection.</p>
+  return (
+    <>
+      <div className="matchupSearch">
+        <SearchBox label="Search opponents" value={query} set={search} />
+      </div>
+      <div className="archiveMatchups" ref={list}>
+        <table aria-label="Legend matchups">
+          <thead>
+            <tr>
+              {heading('name')}
+              {heading('matches')}
+              {heading('record')}
+              {heading('rate')}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([code, t]) => (
+              <tr key={code} onClick={() => open(code)}>
+                <td>
+                  <button aria-label={'View matchup against ' + legendTitle(code)}>
+                    <Portrait player={{ legend: code }} size={28} />
+                    <span>
+                      {legendName(code)}
+                      <small>{recordLabel(t)}</small>
+                    </span>
+                  </button>
+                </td>
+                <td>{countLabel(played(t))}</td>
+                <td>{recordLabel(t)}</td>
+                <td>
+                  <strong>{rateLabel(t)}</strong>
+                  <ChevronRight size={14} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows.length && (
+          <p className="archiveEmpty">
+            No matching opponents. <button onClick={() => search('')}>Clear search</button>
+          </p>
+        )}
+      </div>
+    </>
+  )
+}
+
 type Mode = 'rate' | 'share' | 'opponents' | 'players'
 function Results({
   mode,
@@ -212,16 +301,30 @@ function Results({
   if (!code) return null
   function choose(next: string, opponent?: string) {
     change({ ...where, legend: next, vs: opponent || undefined })
-    setMode(opponent ? 'rate' : 'players')
+    setMode(opponent || mode === 'opponents' ? 'opponents' : 'players')
     expand(false)
   }
-  const share = mode === 'share' && !vs
+  function tab(next: Mode, label: string) {
+    return (
+      <button
+        aria-pressed={mode === next}
+        onClick={() => {
+          if (vs) change({ ...where, vs: undefined })
+          setMode(next)
+          expand(false)
+        }}
+      >
+        {label}
+      </button>
+    )
+  }
+  const showHistory = mode === 'share' || mode === 'rate' || !!vs
+  const share = mode === 'share'
   const timeline = history.map((item) => ({
     ...item,
     value: share ? item.row.entries / item.event.field : winRate(item.stats),
   }))
-  const opponents = [...(legend?.opponents ?? [])].sort((a, b) => played(b[1]) - played(a[1]))
-  const detail = lookupLegend(code)?.title ?? code
+  const detail = vs ? 'vs ' + legendTitle(vs) : (lookupLegend(code)?.title ?? code)
   const metrics: [string, React.ReactNode][] = [
     ['Win rate', rateLabel(result)],
     ['W–L–D', recordLabel(result)],
@@ -234,50 +337,14 @@ function Results({
     <section className="sheet archiveDetail" aria-label="Legend history">
       <div className="archiveArt">
         <img src={legendArt(code)} alt="" />
-        <div className="archiveSelectors">
-          <div>
-            <Filter
-              label="Legend history"
-              className="archivePick"
-              value={code}
-              options={options}
-              onChange={(value) => choose(value, vs === value ? code : vs)}
-            />
-            <p title={detail}>{detail}</p>
-          </div>
-          <div className="archiveVersus" data-paired={!!vs}>
-            <Filter
-              label="Opponent"
-              value={vs ?? ''}
-              active={!!vs}
-              onChange={(value) => choose(code, value)}
-              options={[
-                { value: '', label: 'All opponents', short: 'Opponent' },
-                ...options.filter((o) => o.value !== code),
-              ]}
-            />
-            {vs && (
-              <>
-                <button
-                  className="icon"
-                  aria-label="Swap Legends"
-                  title="Swap Legends"
-                  onClick={() => choose(vs, code)}
-                >
-                  <ArrowLeftRight size={16} />
-                </button>
-                <button
-                  className="icon clearPair"
-                  aria-label="Clear opponent"
-                  title="Clear opponent"
-                  onClick={() => choose(code)}
-                >
-                  <X size={17} />
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+        <Filter
+          label="Legend history"
+          className="archivePick"
+          value={code}
+          options={options}
+          onChange={(value) => choose(value, vs === value ? code : vs)}
+        />
+        <p title={detail}>{detail}</p>
         <dl>
           {metrics.map(([k, v]) => (
             <div key={k}>
@@ -288,51 +355,34 @@ function Results({
         </dl>
       </div>
       <div className="archiveTabs">
-        {!vs && (
-          <button aria-pressed={mode === 'players'} onClick={() => setMode('players')}>
-            Top players
-          </button>
-        )}
-        <button aria-pressed={mode === 'rate'} onClick={() => setMode('rate')}>
-          Win rate
-        </button>
-        {!vs && (
-          <button aria-pressed={share} onClick={() => setMode('share')}>
-            Field share
-          </button>
-        )}
-        <button aria-pressed={mode === 'opponents'} onClick={() => setMode('opponents')}>
-          Matchups
-        </button>
-        {mode === 'players' && !vs && <RankingInfo />}
+        {tab('players', 'Top players')}
+        {tab('rate', 'Win rate')}
+        {tab('share', 'Field share')}
+        {tab('opponents', 'Matchups')}
+        {mode === 'players' && <RankingInfo />}
       </div>
-      {mode === 'players' && !vs ? (
-        leaders ? (
+      {mode === 'opponents' && (
+        <Matchups key={code} legend={legend} paired={!!vs} open={(other) => choose(code, other)} />
+      )}
+      {vs && (
+        <div className="matchupActions">
+          <button onClick={() => choose(code)}>
+            <ArrowLeft size={16} />
+            All matchups
+          </button>
+          <button aria-label="Swap Legends" onClick={() => choose(vs, code)}>
+            <ArrowLeftRight size={16} />
+            Swap sides
+          </button>
+        </div>
+      )}
+      {mode === 'players' &&
+        (leaders ? (
           <TopPlayers saved={saved} compact rows={leaders.rows} code={code} stale={leaders.stale} />
         ) : (
           <p className="archiveEmpty">Player rankings unavailable</p>
-        )
-      ) : mode === 'opponents' ? (
-        <div className="archiveMatchups" key={code}>
-          {opponents.map(([opp, t]) => (
-            <button className="archiveOpponent" key={opp} onClick={() => choose(code, opp)}>
-              <Portrait player={{ legend: opp }} size={30} />
-              <span>
-                {legendName(opp)}
-                <small>
-                  {countLabel(played(t))} {played(t) === 1 ? 'match' : 'matches'}
-                </small>
-              </span>
-              <span>{recordLabel(t)}</span>
-              <b>{rateLabel(t)}</b>
-              <ChevronRight size={15} />
-            </button>
-          ))}
-          {!opponents.length && (
-            <p className="archiveEmpty">No published matchups for this selection.</p>
-          )}
-        </div>
-      ) : (
+        ))}
+      {showHistory && (
         <div className="archiveTimeline" key={code + mode + (vs ?? '')}>
           {!history.length && (
             <p className="archiveEmpty">
@@ -409,10 +459,7 @@ function Results({
 export function StatsPage({ feed, saved, leaders, failed, where, change, go }: Props) {
   const { zone } = useClock()
   const [selected, setMode] = useState<Mode | undefined>()
-  const mode =
-    where.vs && (!selected || selected === 'players' || selected === 'share')
-      ? 'rate'
-      : (selected ?? (where.legend ? 'players' : 'rate'))
+  const mode = where.vs ? 'opponents' : (selected ?? (where.legend ? 'players' : 'rate'))
   const all = feed.events
   const view = useMemo(() => historyStats(all, where, zone), [all, where, zone])
   const options = useMemo(
