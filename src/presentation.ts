@@ -1,3 +1,5 @@
+import { validId, eventInfo, NA } from './events'
+import { unpackSample, compatible, type Sample } from './history'
 import { draftTitle } from './draft'
 import { legendStats, estimate } from './legend-stats'
 import type { Tournament, Standing, Match, Player } from './model'
@@ -13,6 +15,9 @@ export const pages = [
 ] as const
 export type Page = (typeof pages)[number]
 export type LocationState = {
+  event?: string
+  scope?: string
+  tour?: 'events' | 'worlds'
   tab?: Page
   prizes?: 'odds' | 'best' | 'rewards' | 'draft'
   round?: number
@@ -31,6 +36,14 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
     typeof x === 'string' && /^[a-z0-9_-]{1,90}$/i.test(x) ? x : undefined
   const n = Number(raw.round)
   return {
+    event: typeof raw.event === 'string' && validId(raw.event) ? raw.event : undefined,
+    tour: raw.tour === 'events' || raw.tour === 'worlds' ? raw.tour : undefined,
+    scope:
+      typeof raw.scope === 'string' &&
+      raw.scope.length <= 2048 &&
+      (raw.scope === 'event' || raw.scope.split(',').every(validId))
+        ? raw.scope
+        : undefined,
     prizes:
       raw.prizes === 'odds' ||
       raw.prizes === 'best' ||
@@ -39,7 +52,7 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
         ? raw.prizes
         : undefined,
     tab: pages.find((p) => p === raw.tab),
-    round: Number.isInteger(n) && n >= 1 && n <= 15 ? n : undefined,
+    round: Number.isInteger(n) && n >= 1 && n <= (raw.event ? 128 : 15) ? n : undefined,
     legend: id(raw.legend),
     vs: id(raw.vs),
     player: id(raw.player),
@@ -50,7 +63,7 @@ export function parseLocation(raw: Record<string, unknown>): LocationState {
 export const dayTwoPoints = 12
 export type RankedStanding = Standing & { change: number | null; round: number }
 
-export function indexEvent(event: Tournament) {
+export function indexEvent(event: Tournament, samples: Sample[] = [], scope?: string) {
   const players = new Map(event.players.map((p) => [p.id, p]))
   const rounds = new Map(event.rounds.map((r) => [r.number, r]))
   const matches = new Map(event.matches.map((m) => [m.id, m]))
@@ -70,11 +83,12 @@ export function indexEvent(event: Tournament) {
     boards.set(round.number, rows)
   }
   // The cut is based on the final Day 1 points, even if later Swiss standings reset.
-  const dayOne = rounds.get(6)
+  const info = eventInfo(event)
+  const dayOne = info.dayOne ? rounds.get(info.dayOne) : undefined
   const dayTwo = new Map<string, 'Advanced' | 'Eliminated'>()
-  if (dayOne && ['FINALIZED', 'COMPLETED'].includes(dayOne.status)) {
+  if (dayOne && info.threshold != null && ['FINALIZED', 'COMPLETED'].includes(dayOne.status)) {
     for (const s of dayOne.standings)
-      dayTwo.set(s.playerId, s.points >= dayTwoPoints ? 'Advanced' : 'Eliminated')
+      dayTwo.set(s.playerId, s.points >= info.threshold ? 'Advanced' : 'Eliminated')
   }
   function playerStatus(p: Player) {
     return dayTwo.get(p.id) === 'Eliminated' ? 'ELIMINATED' : p.status
@@ -90,11 +104,40 @@ export function indexEvent(event: Tournament) {
       history.set(id, list)
     }
   for (const list of history.values()) list.sort((a, b) => a.round - b.round)
+  const sources = samples.filter((s) => s.info.id !== info.id && compatible(info, s.info))
+  const selected =
+    scope === 'event'
+      ? [info.id]
+      : (scope?.split(',') ?? [info.id, ...sources.map((s) => s.info.id)])
+  const series = [
+    {
+      info,
+      players,
+      matches: event.matches,
+      end: event.rounds.at(-1)?.startedAt ?? event.updatedAt,
+    },
+    ...sources.map(unpackSample),
+  ].sort((a, b) => a.info.start.localeCompare(b.info.start))
+  const chosen = series.filter((s) => selected.includes(s.info.id))
+  const included = chosen.length ? chosen : series.filter((s) => s.info.id === info.id)
+  const pool = new Map(included.flatMap((s) => [...s.players]))
+  const previous = included.filter(
+    (s) => s.info.id !== info.id && Date.parse(s.end) < Date.parse(info.start),
+  )
   const books = new Map<number, ReturnType<typeof legendStats>>()
   function legends(before = Infinity) {
     let book = books.get(before)
     if (!book) {
-      book = legendStats(event, players, before)
+      const rows =
+        before === Infinity
+          ? included.flatMap((s) => s.matches)
+          : [
+              ...previous.flatMap((s) => s.matches),
+              ...(included.some((s) => s.info.id === info.id)
+                ? event.matches.filter((m) => m.round < before)
+                : []),
+            ]
+      book = legendStats({ ...event, matches: rows }, pool)
       books.set(before, book)
     }
     return book
@@ -109,6 +152,11 @@ export function indexEvent(event: Tournament) {
   }
   return {
     event,
+    info,
+    series,
+    included,
+    previous,
+    pool,
     players,
     rounds,
     matches,
@@ -161,6 +209,8 @@ export function currentMatch(v: Info, p: Player) {
     ?.findLast((m) => m.b && !m.result && isPlaying(v.rounds.get(m.round)?.status))
 }
 export function titleFor(event: Tournament, where: LocationState) {
+  if (where.tour)
+    return where.tour === 'worlds' ? 'World Showcase · Qualification' : 'Riftbound tournaments'
   const name = (id: string) => event.players.find((p) => p.id === id)?.name
   const m = event.matches.find((m) => m.id === where.match)
   if (m) return [name(m.a), m.b ? name(m.b) : 'Bye'].join(' vs ') + ' · Round ' + m.round
@@ -172,7 +222,8 @@ export function titleFor(event: Tournament, where: LocationState) {
         (where.prizes === 'best' ? 'Best-Of' : where.prizes === 'odds' ? 'Player odds' : 'Rewards')
       : activePage(where)) +
     (where.round ? ' · Round ' + where.round : '') +
-    ' | Riftbound NA Regional Championships'
+    ' | ' +
+    (eventInfo(event).id === NA ? 'Riftbound NA Regional Championships' : eventInfo(event).name)
   )
 }
 export function progress(matches: Match[]) {

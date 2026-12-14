@@ -19,15 +19,7 @@ import {
 import { Filter } from './Filter'
 import { lookupLegend } from '../legend-data'
 import { legendName } from '../legends'
-import {
-  currentMatch,
-  dayTwoPoints,
-  progress,
-  pct,
-  record,
-  table,
-  type View,
-} from '../presentation'
+import { currentMatch, progress, pct, record, table, type View } from '../presentation'
 import {
   CurrentMatch,
   Empty,
@@ -109,14 +101,15 @@ export function Directory({
   const roster = v.event.players.filter((p) => !saved || v.saved.has(p.id))
   const heroes = new Map(roster.map((p) => [legendName(p.legend), p.legend]))
   const statuses = new Set(roster.map(v.playerStatus))
-  const showCut = board && current && current.number >= 6 && v.dayTwo.size > 0
+  const showCut =
+    board && current && current.number >= (v.info.dayOne ?? Infinity) && v.dayTwo.size > 0
   const outcomes = ['Advanced', 'Eliminated'] as const
   const prizeLink = v.openPrizes && (
     <button className="prizeLink" onClick={() => v.openPrizes?.('odds')}>
       <Trophy size={15} /> Prizes
     </button>
   )
-  const showCounts = showCut && current.number === 6
+  const showCounts = showCut && current.number === v.info.dayOne
   const list = roster
     .filter(
       (p) =>
@@ -385,7 +378,7 @@ export function Directory({
           {showCounts && (
             <div className="cutSummary" role="group" aria-label="Day 2 qualification">
               {!pending && prizeLink}
-              <span className="cutText">Day 2 cut · {dayTwoPoints} pts</span>
+              <span className="cutText">Day 2 cut · {v.info.threshold} pts</span>
               {outcomes.map((outcome) => (
                 <button
                   key={outcome}
@@ -455,7 +448,7 @@ export function Directory({
                         <small
                           className="cutLabel"
                           data-cut={outcome}
-                          title="Day 2 qualification after round 6"
+                          title={'Day 2 qualification after round ' + v.info.dayOne}
                         >
                           {outcome === 'Advanced' ? 'Day 2' : outcome}
                         </small>

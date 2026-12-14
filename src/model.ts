@@ -19,7 +19,7 @@ export type Standing = {
 export type GameResult = 'a' | 'b' | 'draw' | 'double-loss'
 export type Match = {
   id: string
-  round: number // global 1-15
+  round: number // consecutive across stages
   table: number | null
   a: string // player id
   b: string | null // null = bye
@@ -38,6 +38,7 @@ export type Round = {
   standings: Standing[]
 }
 export type Tournament = {
+  info?: import('./events').EventInfo
   updatedAt: string // Riot timestamp
   status: string
   players: Player[]
@@ -45,6 +46,8 @@ export type Tournament = {
   rounds: Round[] // published rounds only
 }
 export type Snapshot = {
+  samples?: import('./history').Sample[]
+  qualifiers?: { event: string; player: Player }[]
   event: Tournament
   checkedAt: string // last successful upstream check ISO
   stale: boolean

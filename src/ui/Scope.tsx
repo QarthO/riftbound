@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { legendStats, estimate, rateLabel, winRate } from '../legend-stats'
+import { legendName } from '../legends'
+import { record, type LocationState, type View } from '../presentation'
+import { displayDate, banSource } from '../events'
+
+export function Scope({
+  v,
+  where,
+  change,
+}: {
+  v: View
+  where: LocationState
+  change: (next: LocationState) => void
+}) {
+  const [open, expand] = useState(false)
+  const ids = v.included.map((s) => s.info.id)
+  const count = v.included.filter(
+    (s) => s.matches.length && [...s.players.values()].some((p) => p.legend),
+  ).length
+  const set = (scope?: string) => change({ ...where, scope, share: undefined })
+  return (
+    <section className="statScope">
+      <div>
+        <button aria-expanded={open} onClick={() => expand(!open)}>
+          <SlidersHorizontal size={16} /> Stats{' '}
+          <strong>
+            {!where.scope
+              ? v.info.pool + ' · ' + count + (count === 1 ? ' event' : ' events')
+              : where.scope === 'event'
+                ? 'This event'
+                : ids.length + ' selected'}
+          </strong>
+          <ChevronDown size={15} />
+        </button>
+        <div>
+          <button aria-pressed={!where.scope} onClick={() => set()}>
+            Same set
+          </button>
+          <button aria-pressed={where.scope === 'event'} onClick={() => set('event')}>
+            This event
+          </button>
+        </div>
+      </div>
+      {open && (
+        <div className="scopeOptions">
+          <p>
+            Choose events for Legend rankings, head-to-head records and odds. Pre-match estimates
+            use only earlier rounds and prior events. Card pools use release dates and format.{' '}
+            <a href={banSource} target="_blank" rel="noreferrer">
+              Ban lists can differ.
+            </a>
+          </p>
+          {v.series.map(({ info, matches, players }) => {
+            const selected = ids.includes(info.id)
+            const known = matches.filter(
+              (m) => m.result && m.b && players.get(m.a)?.legend && players.get(m.b)?.legend,
+            ).length
+            return (
+              <label key={info.id}>
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  disabled={selected && ids.length === 1}
+                  onChange={() => {
+                    const next = selected ? ids.filter((id) => id !== info.id) : [...ids, info.id]
+                    set(
+                      next.length === v.series.length
+                        ? undefined
+                        : next.length === 1 && next[0] === v.info.id
+                          ? 'event'
+                          : next.join(','),
+                    )
+                  }}
+                />
+                <span>
+                  {info.name}
+                  <small>{displayDate(info)}</small>
+                </span>
+                <small>{known ? known + ' matchups' : 'No matchups'}</small>
+              </label>
+            )
+          })}
+          <p>
+            Includes tracked events with published Legends. Open a completed, listed Riot event to
+            add its results.
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function History({ v, left, right }: { v: View; left: string; right: string }) {
+  return (
+    <div className="trends">
+      <h4>Event history</h4>
+      <div className="trendKey">
+        <b>{legendName(left)}</b>
+        <span>Win rate</span>
+        <b>{legendName(right)}</b>
+      </div>
+      {v.included
+        .filter((s) => s.matches.length)
+        .map(({ info, matches, players }) => {
+          const book = legendStats({ ...v.event, matches }, players)
+          const a = book.byCode.get(left),
+            b = book.byCode.get(right)
+          const h = a?.opponents.get(right)
+          const odds = estimate(book, left, right)
+          return (
+            <a
+              key={info.id}
+              href={
+                '/?event=' +
+                info.id +
+                '&tab=Legends&scope=event&legend=' +
+                encodeURIComponent(left) +
+                '&vs=' +
+                encodeURIComponent(right)
+              }
+            >
+              <strong>{info.name}</strong>
+              <span className="trendBars">
+                {rateLabel(a)}
+                <i>
+                  <em style={{ width: (winRate(a) ?? 0) * 100 + '%' }} />
+                </i>
+                <i>
+                  <em style={{ width: (winRate(b) ?? 0) * 100 + '%' }} />
+                </i>
+                {rateLabel(b)}
+              </span>
+              <small>
+                {info.start.slice(0, 10)} · H2H {h ? record(h) : '—'}
+                {odds ? ' · Odds ' + odds.left + '% / ' + odds.right + '%' : ''}
+              </small>
+            </a>
+          )
+        })}
+    </div>
+  )
+}

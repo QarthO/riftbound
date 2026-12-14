@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createCanvas, GlobalFonts, loadImage, type Image } from '@napi-rs/canvas'
-import { readSnapshot } from './store'
+import { withHistory } from './store'
 import { legendArt, legendName } from '../legends'
 import { parseLocation, record } from '../presentation'
+import { WORLDS } from '../events'
 import { draftGroups } from '../draft'
 import { draftPreview, preview, type Preview } from '../preview'
 
@@ -168,9 +169,15 @@ export async function renderCard(data: Preview, fullDraft = false) {
       text('Pick order from Riftbound Organized Play', 48, 981, 21, 660, muted)
       text('riftbound.qdev.gg', 1152, 981, 21, 360, gold, body, 'right')
     } else footer('See all 58 picks and the players who drafted them')
+  } else if (data.kind === 'event') {
+    await background()
+    await header('Riftbound')
+    text(data.heading, 47, 187, 84, 1030, white, display)
+    text(data.sub, 48, 261, 34, 1060, gold)
+    footer(data.note, white)
   } else if (data.kind === 'player') {
     await background(legendArt(data.player.legend))
-    await header('NA Regionals' + (data.after ? '   /   After round ' + data.after : ''))
+    await header(data.caption + (data.after ? '   /   After round ' + data.after : ''))
     text(data.player.name, 46, 166, 93, 695, white, display)
     text(data.legend, 49, 221, 37, 687, muted)
     stats(
@@ -206,7 +213,7 @@ export async function renderCard(data: Preview, fullDraft = false) {
       [0.72, '#101319ef'],
       [1, ink],
     ])
-    await header('NA Regionals   /   ' + data.detail)
+    await header(data.caption + '   /   ' + data.detail)
     text(data.state, 600, 170, 34, 230, data.state === 'Live' ? green : gold, body, 'center')
     text(data.result, 600, 297, 139, 296, white, display, 'center')
     sides.forEach((side, i) => {
@@ -229,7 +236,7 @@ export async function renderCard(data: Preview, fullDraft = false) {
       )
     })
   } else if (data.kind === 'legends') {
-    await header('NA Regionals   /   Legends')
+    await header(data.caption + '   /   Legends')
     text(data.heading, 47, 151, 61, 615, white, display)
     text(data.note, 1152, 148, 28, 475, muted, body, 'right')
     for (const [i, row] of data.rows.entries()) {
@@ -244,7 +251,7 @@ export async function renderCard(data: Preview, fullDraft = false) {
     if (!data.rows.length) text('Awaiting match results', 48, 288, 42, 1100, muted)
     if (data.rows.length === 2) footer('Win rates across all reported matches · Excludes byes')
   } else if (data.kind === 'standings') {
-    await header('NA Regionals   /   Standings')
+    await header(data.caption + '   /   Standings')
     text(data.after, 47, 154, 65, 770, white, display)
     text(data.field + ' ranked players', 1151, 152, 31, 400, muted, body, 'right')
     for (const [i, { player, standing: s }] of data.leaders.entries()) {
@@ -259,7 +266,7 @@ export async function renderCard(data: Preview, fullDraft = false) {
     }
     if (!data.field) text('Awaiting official results', 48, 288, 42, 1100, muted)
   } else if (data.kind === 'schedule') {
-    await header('NA Regionals   /   Las Vegas')
+    await header(data.caption)
     text('Tournament schedule', 47, 165, 77, 960, white, display)
     for (const [i, d] of data.days.entries()) {
       const x = 48 + 380 * i
@@ -271,7 +278,7 @@ export async function renderCard(data: Preview, fullDraft = false) {
     }
   } else if (data.kind === 'bracket') {
     await background(data.champion ? legendArt(data.champion.legend) : banner)
-    await header('NA Regionals   /   Top 8')
+    await header(data.caption + '   /   Top 8')
     text(data.heading, 47, 184, 93, 740, white, display)
     text(data.subtitle, 48, 248, 43, 770, gold)
     if (!data.published) {
@@ -284,7 +291,7 @@ export async function renderCard(data: Preview, fullDraft = false) {
               data.entries[1].name +
               '   ·   #3 ' +
               data.entries[2].name
-          : 'Official pairings after round 12',
+          : 'Awaiting official pairings',
       )
     } else {
       const decided = data.winners
@@ -297,7 +304,7 @@ export async function renderCard(data: Preview, fullDraft = false) {
     }
   } else if (data.kind === 'players') {
     await background()
-    await header('NA Regionals   /   Las Vegas')
+    await header(data.caption)
     text(data.heading, 46, 192, 100, 720, white, display)
     stats([
       ['Entrants', String(data.count)],
@@ -309,7 +316,7 @@ export async function renderCard(data: Preview, fullDraft = false) {
     )
   } else {
     await background()
-    await header('Riftbound NA Regionals')
+    await header(data.caption)
     text(data.heading, 46, 188, 107, 711, white, display)
     text(
       data.stage + '   /   ' + data.state,
@@ -337,7 +344,9 @@ export async function renderCard(data: Preview, fullDraft = false) {
 export async function card({ searchParams }: URL) {
   const where = parseLocation(Object.fromEntries(searchParams))
   const download = where.prizes === 'draft' && searchParams.get('download') === 'png'
-  const data = download ? draftPreview : preview(await readSnapshot(), where)
+  const data = download
+    ? draftPreview
+    : preview(await withHistory(where.tour ? WORLDS : where.event), where)
   // Cache only resolved public views. Ignore arbitrary query strings and stale client version hints.
   const key = download ? 'eu-draft.png' : JSON.stringify(data)
   let buffer = cache.get(key)

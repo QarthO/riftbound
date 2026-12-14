@@ -1,6 +1,12 @@
 # Riftline
 
-A no-login spectator view for the [Riftbound North American Regional Championships](https://playriftbound.com/en-US/events/117670866933751199), December 11–13, 2026. Player follows stay in local storage. The site serves a single event, with two six-round Swiss stages and a Top 8. Before knockout pairings are published the bracket is explicitly provisional.
+Riftline is a no-login spectator app. [Events](https://riftbound.qdev.gg/?tour=events) searches PlayRiftbound by city (100 miles), start date and tournament type with cursor pagination. Paste a public Riot event link or numeric ID to open an event directly. The finder is location-based and unlisted events require a link. Player follows and recent events stay in local storage. Existing links without an event still open the North American Regional Championships.
+
+## Comparisons and qualification
+
+The default Legend scope combines tracked solo Constructed events in the same release window. Select This event or choose individual events in Stats. Scopes persist in the URL. Release dates and announced exceptions approximate the card pool. Local format rules and ban lists may differ. Unknown pools, team events and other formats stay separate. Match estimates use only earlier rounds and selected events updated before the current tournament started. Counts are entries per tournament. Only stable IDs link player histories. Region-specific prize projections remain confined to North America.
+
+Opening a completed listed event with published Legends adds it to the shared comparison archive. Up to 100 recent samples are kept alongside the two featured regionals. Stuttgart predates Riot’s finder. Its [public UVS results](https://locator.riftbound.uvsgames.com/events/1227032) are imported by `scripts/stuttgart.ts` using a TypeScript runner. Guangzhou and Shanghai start as official announcement previews and link to scores on a unique matching city, date and event type. The Worlds view shows eight quarterfinalists per regional under [Riot’s qualification rules](https://playriftbound.com/en-us/news/organizedplay/regional-championships-competitive-integrity-prizing/). Attendance and pass-downs require official confirmation.
 
 ## Development
 
@@ -8,7 +14,7 @@ Use Node 24 and pnpm 10.34.6. Run `pnpm install --frozen-lockfile`, then `pnpm d
 
 ## Data and availability
 
-The event page embeds public spectator data in Next.js responses. This format is undocumented and may change. No login, participant-only deck data, Riot key or Zero integration is used. The Effect client reads the event on one shared cadence, roughly every minute while active and hourly after completion. It honors Retry-After and backs off on failures. A Redis lease coordinates overlapping deploys. New snapshots must pass schema and completeness checks before replacing the previous good one. MySQL stores compressed event revisions in `riftbound_snapshots`. Redis stores the most recent copy. Neither database needs a public port.
+Riot’s public player site supplies persisted GraphQL operations for event search and pre-event registration. Open-Meteo resolves city searches. Published event pages include spectator scores and bye pairings in Next.js responses. This format is undocumented and may change. No login, participant-only deck data, Riot key or Zero integration is used. The Effect client reads the event on a shared per-event cadence, roughly every minute while active and hourly after completion. It honors Retry-After and backs off on failures. A Redis lease coordinates overlapping deploys. New snapshots must pass schema and completeness checks before replacing the previous good one. MySQL stores compressed event revisions in `riftbound_snapshots`. Other event snapshots and comparison samples live in `riftbound_events`. Redis stores the most recent copy per event. Neither database needs a public port.
 
 The server publishes freshness signals over `/api/stream`. TanStack Query retrieves snapshots from `/api/scores` and feeds a TanStack DB live collection for matches. A 75-second client check covers missed events. Manual refresh rechecks the server immediately and shares the same upstream rate limit. Standings are the last published round. Scores come from game outcomes and team outcomes, since match status alone may lag. The countdown is an estimate.
 

@@ -6,7 +6,6 @@ import {
   indexEvent,
   isPlaying,
   record,
-  stageName,
   table,
   type LocationState,
 } from './presentation'
@@ -26,8 +25,8 @@ export const draftPreview = {
       .join(' · '),
 }
 
-const tournament = 'Riftbound NA Regional Championships'
-const label = (r: Round) => (r.stage === 3 ? stageName(r.number) : 'Round ' + r.number)
+import { NA, displayDate, stageLabel } from './events'
+
 const matchState = (m: Match, round?: Round) =>
   m.result === 'double-loss'
     ? 'Double loss'
@@ -53,19 +52,64 @@ function playerMatch(m: Match, id: string, players: Map<string, Player>) {
   const summary = m.result ? outcome + ' ' + scores.join('–') + ' vs ' : 'vs '
   return prefix + '   ·   ' + summary + opponent.name
 }
-export function revision({ event, stale }: Snapshot) {
-  return '3-' + Date.parse(event.updatedAt).toString(36) + (stale ? '-cached' : '')
+export function revision({ event, stale, samples, qualifiers }: Snapshot) {
+  // Invalidate shared previews on archive corrections and qualification changes as well as live scores.
+  const deps = JSON.stringify([samples?.map((s) => [s.info.id, s.end, s.pairs.length]), qualifiers])
+  let hash = 0
+  for (let i = 0; i < deps.length; i++) hash = (Math.imul(hash, 31) + deps.charCodeAt(i)) >>> 0
+  return (
+    '4-' +
+    Date.parse(event.updatedAt).toString(36) +
+    '-' +
+    hash.toString(36) +
+    (stale ? '-cached' : '')
+  )
 }
 export function preview(snapshot: Snapshot, where: LocationState) {
   const { event, stale } = snapshot
-  const v = indexEvent(event)
+  const v = indexEvent(event, snapshot.samples, where.scope)
+  const label = (r: Round) => (r.stage === 3 ? stageLabel(event, r.number) : 'Round ' + r.number)
+  const tournament = v.info.id === NA ? 'Riftbound NA Regional Championships' : v.info.name
   const tag = revision(snapshot)
-  const current = v.latest!
+  const current = v.latest
+  const tab = activePage(where)
+  const base = { stale, tag, caption: v.info.id === NA ? 'NA Regionals' : tournament }
+  if (
+    where.tour ||
+    (!current && !where.player && tab !== 'Legends') ||
+    (v.info.id !== NA && (tab === 'Schedule' || (tab === 'Bracket' && v.info.cut !== 8)))
+  ) {
+    const worlds = where.tour === 'worlds'
+    const heading = where.tour ? (worlds ? 'Road to Worlds' : 'Tournaments') : v.info.name
+    const sub = where.tour
+      ? worlds
+        ? 'Shanghai · Jan 22–23, 2027'
+        : 'Find live, upcoming and past events'
+      : [v.info.city, displayDate(v.info)].filter(Boolean).join(' · ')
+    const note = where.tour
+      ? (snapshot.qualifiers?.length ?? 0) + ' of 24 Worlds places earned'
+      : v.info.pool +
+        ' · ' +
+        (current
+          ? event.matches.length + ' matches'
+          : event.players.length
+            ? event.players.length + ' registered'
+            : 'Awaiting pairings')
+    return {
+      ...base,
+      kind: 'event' as const,
+      title: heading,
+      heading,
+      sub,
+      note,
+      description: sub + ' · ' + note,
+    }
+  }
   const round = (where.round && v.rounds.get(where.round)) || current
-  const currentMatches = event.matches.filter((m) => m.round === round.number)
+  const currentMatches = event.matches.filter((m) => m.round === round?.number)
   const active = event.players.filter((p) => p.status === 'ACTIVE').length
   const count = event.players.length
-  const base = { stale, tag }
+
   const player = v.players.get(where.player ?? '')
   const match = v.matches.get(where.match ?? '')
   if (player) {
@@ -132,8 +176,8 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       winner: match.result,
     }
   }
-  const tab = activePage(where)
-  if (tab === 'Legends') {
+
+  if (tab === 'Legends' || (!current && !player)) {
     const book = v.legends()
     const { left, right } = selection(book, where.legend, where.vs)
     const pair = left && right && (where.legend || where.vs)
@@ -206,9 +250,10 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       field: standings.length,
     }
   }
-  if (tab === 'Bracket') {
-    const cut = event.matches.filter((m) => m.round > 12)
-    const final = cut.find((m) => m.round === 15)
+  if (tab === 'Bracket' && current) {
+    const swiss = v.info.swiss ?? 12
+    const cut = event.matches.filter((m) => m.round > swiss)
+    const final = cut.find((m) => m.round === swiss + 3)
     const champion =
       final && (final.result === 'a' || final.result === 'b')
         ? v.players.get(final[final.result] ?? '')
@@ -216,9 +261,11 @@ export function preview(snapshot: Snapshot, where: LocationState) {
     const winners = cut.filter((m) => m.result === 'a' || m.result === 'b').length
     const leaders = event.rounds.findLast((r) => r.stage < 3 && r.standings.length)
     const title = champion
-      ? 'NA champion'
+      ? v.info.id === NA
+        ? 'NA champion'
+        : 'Champion'
       : cut.length
-        ? stageName(current.number)
+        ? stageLabel(event, current.number)
         : 'Top 8 bracket'
     const subtitle = champion
       ? champion.name
@@ -232,7 +279,7 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       ...base,
       kind: 'bracket' as const,
       title: title + ' — ' + tournament,
-      description: subtitle + (cut.length ? '' : ' · Official pairings after round 12'),
+      description: subtitle + (cut.length ? '' : ' · Official pairings after round ' + swiss),
       heading: title,
       subtitle,
       champion,
@@ -287,9 +334,11 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       dropped: event.players.filter((p) => p.status === 'DROPPED').length,
     }
   }
+  if (!round) throw Error('Round not found')
   const stats = progress(currentMatches)
   const state = round.status === 'FINALIZED' ? 'Final' : isPlaying(round.status) ? 'Live' : 'Paired'
-  const title = label(round) + ' · ' + (round.stage === 3 ? 'Top 8' : stageName(round.number))
+  const title =
+    label(round) + ' · ' + (round.stage === 3 ? 'Playoffs' : stageLabel(event, round.number))
   return {
     ...base,
     kind: 'round' as const,
@@ -305,7 +354,7 @@ export function preview(snapshot: Snapshot, where: LocationState) {
       ' remaining' +
       (stats.byes ? ' · ' + stats.byes + ' bye' + (stats.byes === 1 ? '' : 's') : ''),
     heading: label(round),
-    stage: round.stage === 3 ? 'Top 8' : stageName(round.number),
+    stage: round.stage === 3 ? 'Playoffs' : stageLabel(event, round.number),
     stats,
     state,
     players: currentMatches.length + stats.total,

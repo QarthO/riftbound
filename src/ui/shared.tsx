@@ -196,7 +196,13 @@ export function Share() {
       title={copied ? 'Copied' : 'Copy link'}
       onClick={async () => {
         const link = new URL(location.href)
-        const snap = client.getQueryData(scores.queryKey)
+        const snap = client.getQueryData(
+          scores(
+            link.searchParams.has('tour')
+              ? 'worlds'
+              : (link.searchParams.get('event') ?? undefined),
+          ).queryKey,
+        )
         if (snap) link.searchParams.set('share', revision(snap))
         try {
           await navigator.clipboard.writeText(link.href)
@@ -222,7 +228,7 @@ export function Result({ m, v }: { m: Match; v: View }) {
           <b>{ready ? '–' : m.scoreB}</b>
         </>
       ) : (
-        <b>Bye</b>
+        <b>{m.result === 'double-loss' ? 'Loss' : 'Bye'}</b>
       )}
     </span>
   )

@@ -22,6 +22,7 @@ import { normalizeSearch, record, table, type LocationState, type View } from '.
 import { useUpdateState } from '../updates'
 import { Filter } from './Filter'
 import { Empty, SearchBox } from './shared'
+import { History } from './Scope'
 import { OddsBar, OddsNote } from './LegendOdds'
 
 function Comparison({ v, left, right }: { v: View; left: LegendStats; right: LegendStats }) {
@@ -32,16 +33,25 @@ function Comparison({ v, left, right }: { v: View; left: LegendStats; right: Leg
     detail: lookupLegend(code)?.title,
   }))
   const h = left.opponents.get(right.code)
-  const meetings = v.event.matches
-    .filter(
-      (m) =>
-        m.b &&
-        m.result &&
-        m.result !== 'bye' &&
-        ((left.players.has(m.a) && right.players.has(m.b)) ||
-          (right.players.has(m.a) && left.players.has(m.b))),
+  const meetings = v.included
+    .flatMap((s) =>
+      s.matches
+        .filter(
+          (m) =>
+            m.b &&
+            m.result &&
+            m.result !== 'bye' &&
+            ((left.players.has(m.a) && right.players.has(m.b)) ||
+              (right.players.has(m.a) && left.players.has(m.b))),
+        )
+        .map((m) => ({ ...m, source: s.info })),
     )
-    .sort((a, b) => b.round - a.round || (a.table ?? 0) - (b.table ?? 0))
+    .sort(
+      (a, b) =>
+        b.source.start.localeCompare(a.source.start) ||
+        b.round - a.round ||
+        (a.table ?? 0) - (b.table ?? 0),
+    )
   const swap = () => v.compare(right.code, left.code)
   function pick(row: LegendStats, first: boolean) {
     return (
@@ -88,16 +98,26 @@ function Comparison({ v, left, right }: { v: View; left: LegendStats; right: Leg
         </div>
       </div>
       <OddsNote />
+      <History v={v} left={left.code} right={right.code} />
       <details key={left.code + ':' + right.code} className="meetings">
         <summary>Head-to-head matches ({meetings.length})</summary>
         {meetings.length === 0 && <p>No results for this pair yet.</p>}
         {meetings.map((m) => {
           const first = left.players.has(m.a)
-          const a = v.players.get(first ? m.a : m.b!)!,
-            b = v.players.get(first ? m.b! : m.a)!
+          const a = v.pool.get(first ? m.a : m.b!)!,
+            b = v.pool.get(first ? m.b! : m.a)!
           return (
-            <button key={m.id} onClick={() => v.openMatch(m.id)} title={table(m)}>
-              <small>R{m.round}</small>
+            <button
+              key={m.source.id + m.id}
+              onClick={() => {
+                if (m.source.id === v.info.id) v.openMatch(m.id)
+                else window.location.assign('/?event=' + m.source.id + '&match=' + m.id)
+              }}
+              title={m.source.id === v.info.id ? table(m) : m.source.name + ' · ' + table(m)}
+            >
+              <small>
+                {v.included.length > 1 && m.source.city.split(',')[0] + ' '}R{m.round}
+              </small>
               <span>{a.name}</span>
               <b>
                 {m.result === 'double-loss'
@@ -134,7 +154,14 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
   const [sort, order] = useUpdateState<Sort>('legendSort', 'rate')
   const [desc, reverse] = useUpdateState('legendDesc', true)
   const panel = useRef<HTMLDivElement>(null)
-  if (!left) return <Empty>Legend rankings will appear when pairings are published.</Empty>
+  if (!left)
+    return (
+      <Empty>
+        {v.event.matches.length
+          ? 'No Legend data published for this selection.'
+          : 'No results for this selection yet.'}
+      </Empty>
+    )
   function value(row: LegendStats) {
     if (sort === 'players') return row.players.size
     if (sort === 'matches') return played(row)
@@ -186,11 +213,13 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
         <h2>
           Legends <small>{book.rows.length}</small>
         </h2>
-        <button className="prizeLink" onClick={() => v.openPrizes?.('draft')}>
-          <Layers size={15} /> EU prize draft
-        </button>
+        {v.openPrizes && (
+          <button className="prizeLink" onClick={() => v.openPrizes?.('draft')}>
+            <Layers size={15} /> EU prize draft
+          </button>
+        )}
         <span>
-          {book.fieldSize} players · {book.reported} matches
+          {book.fieldSize} entries · {book.reported} matches
         </span>
       </div>
       <div className="legendLayout">
@@ -300,7 +329,7 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
             )}
           </div>
           <p className="legendNote">
-            Players include everyone paired, even if they dropped. Win rate is wins divided by
+            Entries count each player once per event, including drops. Win rate is wins divided by
             reported matches, including draws and double losses. Byes are excluded. Mirrors count
             for both players in the overall record.
           </p>

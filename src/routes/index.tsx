@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { WORLDS } from '../events'
 import { scores } from '../data'
 import { parseLocation, titleFor } from '../presentation'
 import { preview } from '../preview'
@@ -8,7 +9,9 @@ export const Route = createFileRoute('/')({
   validateSearch: parseLocation,
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
-    const snapshot = await context.queryClient.ensureQueryData(scores)
+    const snapshot = await context.queryClient.ensureQueryData(
+      scores(deps.tour ? WORLDS : deps.event),
+    )
     const card = preview(snapshot, deps)
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(deps))
@@ -50,6 +53,13 @@ export const Route = createFileRoute('/')({
           ],
         }
       : {},
+  errorComponent: () => (
+    <main className="empty">
+      <h2>Event unavailable</h2>
+      <p>Check that the event ID is correct and that Riot has published it.</p>
+      <a href="/?tour=events">Browse tournaments</a>
+    </main>
+  ),
   component: Home,
 })
 function Home() {
@@ -57,6 +67,7 @@ function Home() {
   const go = Route.useNavigate()
   return (
     <App
+      key={search.tour ? 'tour' : search.event}
       where={search}
       change={(next, resetScroll = false) => void go({ search: next, resetScroll })}
     />

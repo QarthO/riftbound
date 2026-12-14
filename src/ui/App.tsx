@@ -12,9 +12,14 @@ import {
   ListOrdered,
   Crown,
   Trophy,
+  Earth,
+  ChevronDown,
 } from 'lucide-react'
 import { fetchScores, scores, useScores } from '../data'
 import { activePage, indexEvent, pages, type View, type LocationState } from '../presentation'
+import { NA, EU, WORLDS, CN, displayDate, eventInfo } from '../events'
+import { remember, Tour, EventPreview, OtherSchedule } from './Tour'
+import { Scope } from './Scope'
 import { Share } from './shared'
 import { Legends } from './Legends'
 import { Matches } from './Matches'
@@ -64,7 +69,7 @@ function useStars() {
     },
   }
 }
-function Sync({ stale, checkedAt }: { stale: boolean; checkedAt: string }) {
+function Sync({ stale, checkedAt, id }: { stale: boolean; checkedAt: string; id: string }) {
   const client = useQueryClient()
   const [state, set] = useState('')
   const [age, ageTo] = useState(0)
@@ -83,9 +88,9 @@ function Sync({ stale, checkedAt }: { stale: boolean; checkedAt: string }) {
   async function refresh() {
     set('Refreshing')
     try {
-      const next = await fetchScores(true)
-      const previous = client.getQueryData(scores.queryKey)
-      client.setQueryData(scores.queryKey, next)
+      const next = await fetchScores(true, id)
+      const previous = client.getQueryData(scores(id).queryKey)
+      client.setQueryData(scores(id).queryKey, next)
       set(
         next.stale
           ? 'Cached scores'
@@ -114,19 +119,37 @@ function Sync({ stale, checkedAt }: { stale: boolean; checkedAt: string }) {
 }
 export function App({
   where,
-  change,
+  change: go,
 }: {
   where: LocationState
   change: (where: LocationState, reset?: boolean) => void
 }) {
-  const { event, stale, checkedAt } = useScores()
+  const {
+    event,
+    stale,
+    checkedAt,
+    samples,
+    qualifiers = [],
+  } = useScores(where.tour ? WORLDS : where.event)
+  const t = eventInfo(event)
+  const tour = where.tour
+  useEffect(() => {
+    if (!tour) remember(t)
+  }, [tour, t])
+  const change = (next: LocationState, reset = false) =>
+    go({ event: where.event, scope: where.scope, ...next }, reset)
+
+  const announced = [WORLDS, CN].includes(t.id) && !t.url.includes('/events/')
+  const future = event.status === 'UNSTARTED'
   const stars = useStars()
-  const info = useMemo(() => indexEvent(event), [event])
+  const info = useMemo(() => indexEvent(event, samples, where.scope), [event, samples, where.scope])
   const tab = activePage(where)
-  const draft = tab === 'Standings' && where.prizes === 'draft'
+  const draft = t.id === NA && tab === 'Standings' && where.prizes === 'draft'
   const odds = useQuery({
     queryKey: [
       'forecast',
+      t.id,
+      where.scope,
       event.updatedAt,
       event.matches.length,
       event.matches.filter((m) => m.result).length,
@@ -134,10 +157,14 @@ export function App({
     ],
     enabled:
       typeof window !== 'undefined' &&
+      !tour &&
+      t.id === NA &&
       info.dayTwo.size > 0 &&
       ((tab === 'Standings' && !draft) || !!where.player),
     queryFn: async ({ signal }) => {
-      const response = await fetch('/api/forecast', { signal })
+      const response = await fetch('/api/forecast?scope=' + encodeURIComponent(where.scope ?? ''), {
+        signal,
+      })
       if (!response.ok) throw Error('Forecast unavailable')
       const result: { updatedAt: string; forecast: Forecast | null } = await response.json()
       if (result.updatedAt !== event.updatedAt) throw Error('Waiting for latest scores')
@@ -148,8 +175,11 @@ export function App({
   const v: View = {
     forecast: odds.data,
     forecastFailed: odds.isError,
-    openPrizes: (prizes, legend) =>
-      change({ tab: 'Standings', prizes, legend }, !!where.player || tab !== 'Standings'),
+    openPrizes:
+      t.id === NA
+        ? (prizes, legend) =>
+            change({ tab: 'Standings', prizes, legend }, !!where.player || tab !== 'Standings')
+        : undefined,
     ...info,
     ...stars,
     compare: (legend, vs) =>
@@ -157,7 +187,12 @@ export function App({
     openPlayer: (id) => change({ ...where, share: undefined, match: undefined, player: id }),
     openMatch: (id) => change({ ...where, share: undefined, player: undefined, match: id }),
     openRound: (round) => {
-      if (tab === 'Standings' && !where.player && !where.match) {
+      if (
+        tab === 'Standings' &&
+        !where.player &&
+        !where.match &&
+        info.rounds.get(round)?.standings.length
+      ) {
         change({ tab, round: round === info.standings?.number ? undefined : round })
       } else {
         change({ tab: 'Matches', round }, true)
@@ -175,8 +210,22 @@ export function App({
             <img src="/icon.svg" width="32" height="32" alt="" />
             Riftline
           </a>
+          <button
+            className="switchEvent"
+            onClick={() => go({ tour: 'events' }, true)}
+            aria-label="Browse tournaments"
+          >
+            <Earth size={16} />
+            <span>Events</span>
+            <ChevronDown size={14} />
+          </button>
+          <button className="worldLink" onClick={() => go({ tour: 'worlds' }, true)}>
+            <Trophy size={15} /> Worlds
+          </button>
           <div className="tools">
-            <Sync stale={stale} checkedAt={checkedAt} />
+            {!tour && !announced && t.id !== EU && (
+              <Sync id={t.id} stale={stale} checkedAt={checkedAt} />
+            )}
             <Share />
             <a
               className="stream"
@@ -190,65 +239,85 @@ export function App({
           </div>
         </div>
       </header>
-      <div className="hero" hidden={draft}>
-        <div className="wrap">
-          <div className="heroTitle">
-            <div className="eventLine">
-              <span className="game">Riftbound</span>
-              <span className={'liveTag' + (finished || stale ? ' ended' : '')}>
-                <i />
-                {finished ? 'Final' : stale ? 'Cached' : 'Live'}
-              </span>
-            </div>
-            <h1>North American Regional Championships</h1>
-            <div className="info">
-              <button onClick={() => v.navigate('Schedule')}>
-                <CalendarDays />
-                Dec 11–13, 2026
-              </button>
-              <a
-                href="https://maps.google.com/?q=Las+Vegas+Convention+Center"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MapPin />
-                Las Vegas, NV
-              </a>
-              <button onClick={() => v.navigate('Players')}>
-                <UsersRound />
-                {event.players.length} players
-              </button>
+      {!tour && (
+        <>
+          {' '}
+          <div className="hero" hidden={draft}>
+            <div className="wrap">
+              <div className="heroTitle">
+                <div className="eventLine">
+                  <span className="game">Riftbound</span>
+                  <span className={'liveTag' + (finished || stale || future ? ' ended' : '')}>
+                    <i />
+                    {finished
+                      ? 'Final'
+                      : stale
+                        ? 'Cached'
+                        : future
+                          ? 'Upcoming'
+                          : event.status === 'IN_PROGRESS'
+                            ? 'Live'
+                            : event.status}
+                  </span>
+                </div>
+                <h1>{t.name}</h1>
+                <div className="info">
+                  <button onClick={() => v.navigate('Schedule')}>
+                    <CalendarDays />
+                    {displayDate(t)}
+                  </button>
+                  <a
+                    href={
+                      t.id === NA
+                        ? 'https://maps.google.com/?q=Las+Vegas+Convention+Center'
+                        : 'https://maps.google.com/?q=' + encodeURIComponent(t.city)
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MapPin />
+                    {t.city || 'Location pending'}
+                  </a>
+                  {!!event.players.length && (
+                    <button onClick={() => v.navigate('Players')}>
+                      <UsersRound />
+                      {event.players.length}{' '}
+                      {t.team && !future ? 'teams' : future ? 'registered' : 'players'}
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-      <nav aria-label="Tournament">
-        <div className="wrap">
-          {pages.map((p) => {
-            const Icon = navIcons[p]
-            return (
-              <button
-                key={p}
-                aria-current={tab === p ? 'page' : undefined}
-                onClick={(e) => {
-                  v.navigate(p)
-                  e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-                }}
-              >
-                <Icon
-                  aria-hidden="true"
-                  size={18}
-                  fill={p === 'Following' && stars.saved.size ? 'currentColor' : 'none'}
-                />
-                {p}
-                {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
-              </button>
-            )
-          })}
-        </div>
-      </nav>
+          <nav aria-label="Tournament">
+            <div className="wrap">
+              {pages.map((p) => {
+                const Icon = navIcons[p]
+                return (
+                  <button
+                    key={p}
+                    aria-current={tab === p ? 'page' : undefined}
+                    onClick={(e) => {
+                      v.navigate(p)
+                      e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+                    }}
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      size={18}
+                      fill={p === 'Following' && stars.saved.size ? 'currentColor' : 'none'}
+                    />
+                    {p}
+                    {p === 'Following' && !!stars.saved.size && <span>{stars.saved.size}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </nav>
+        </>
+      )}
       <main className="wrap">
-        {stale && !draft && (
+        {stale && !draft && !tour && (
           <div className="notice" role="status">
             Showing saved scores from{' '}
             {new Date(checkedAt).toLocaleString('en-US', {
@@ -258,16 +327,33 @@ export function App({
             . We’ll retry automatically.
           </div>
         )}
-        {tab === 'Standings' && where.prizes ? (
+        {!tour &&
+          !draft &&
+          (['Legends', 'Matches'].includes(tab) || (!info.latest && tab === 'Standings')) && (
+            <Scope v={v} where={where} change={change} />
+          )}
+        {tour ? (
+          <Tour page={tour} people={qualifiers} go={go} />
+        ) : !info.latest && tab === 'Standings' ? (
+          <EventPreview v={v} people={qualifiers} go={change} />
+        ) : tab === 'Standings' && where.prizes && t.id === NA ? (
           <PrizeRace v={v} page={where.prizes} legend={where.legend} />
         ) : tab === 'Matches' ? (
           <Matches v={v} round={where.round} />
         ) : tab === 'Legends' ? (
-          <Legends v={v} where={where} />
+          <Legends key={where.scope ?? 'same'} v={v} where={where} />
         ) : tab === 'Schedule' ? (
-          <Schedule {...props} />
+          t.id === NA ? (
+            <Schedule {...props} />
+          ) : (
+            <OtherSchedule v={v} />
+          )
         ) : tab === 'Bracket' ? (
-          <Bracket {...props} />
+          t.cut === 8 && info.latest ? (
+            <Bracket {...props} />
+          ) : (
+            <OtherSchedule v={v} bracket />
+          )
         ) : (
           <Directory key={tab} v={v} tab={tab} round={where.round} />
         )}
@@ -275,7 +361,7 @@ export function App({
       <footer className="wrap">
         <div>
           <a
-            href="https://playriftbound.com/en-US/events/117670866933751199"
+            href={tour ? 'https://playriftbound.com/en-US/events' : t.url}
             target="_blank"
             rel="noreferrer"
           >
@@ -286,7 +372,7 @@ export function App({
         Riftline was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by
         Riot Games. Riot Games does not endorse or sponsor this project.
       </footer>
-      {(where.player || where.match) && (
+      {!tour && (where.player || where.match) && (
         <Detail
           key={where.player || where.match}
           v={v}

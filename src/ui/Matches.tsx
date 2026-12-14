@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, Clock3, Star, Trophy } from 'lucide-react'
 import { legendName, Portrait } from '../legends'
 import { Filter } from './Filter'
-import { progress, isPlaying, stageName, table, type View } from '../presentation'
+import { stageLabel, formatLabel } from '../events'
+import { progress, isPlaying, table, type View } from '../presentation'
 import type { Match, Player, Round } from '../model'
 import { CurrentRank, Empty, includes, Leader, Result, SearchBox } from './shared'
 export function Clock({ round }: { round: Round }) {
@@ -146,11 +147,11 @@ export function Matches({ v, round }: { v: View; round?: number }) {
                 options={v.event.rounds.map((r) => ({
                   value: String(r.number),
                   label: 'Round ' + r.number,
-                  detail: stageName(r.number) + (isPlaying(r.status) ? ' · Live' : ''),
+                  detail: stageLabel(v.event, r.number) + (isPlaying(r.status) ? ' · Live' : ''),
                 }))}
               />
             </h2>
-            <span className="phase">{stageName(current.number)}</span>
+            <span className="phase">{stageLabel(v.event, current.number)}</span>
             <Clock round={current} />
           </div>
           <div className="count">
@@ -260,16 +261,30 @@ export function Matches({ v, round }: { v: View; round?: number }) {
             Event format
             <ArrowRight size={16} />
           </button>
-          {['Day 1 Swiss', 'Day 2 Swiss', 'Top 8'].map((p, i) => (
-            <button
-              key={p}
-              className="format"
-              onClick={() => v.navigate(i === 2 ? 'Bracket' : 'Schedule')}
-            >
-              <b>{p}</b>
-              {['12 points to advance', 'Top 8 advance', 'Single elimination'][i]}
+          {!v.info.dayOne ? (
+            <button className="format" onClick={() => v.navigate('Schedule')}>
+              <b>{formatLabel(v.info.format)}</b>
+              {v.info.swiss ? v.info.swiss + ' rounds' : ''}
+              {v.info.cut ? ' · Top ' + v.info.cut : ''}
             </button>
-          ))}
+          ) : (
+            ['Day 1 Swiss', 'Day 2 Swiss', 'Top ' + v.info.cut].map((p, i) => (
+              <button
+                key={p}
+                className="format"
+                onClick={() => v.navigate(i === 2 ? 'Bracket' : 'Schedule')}
+              >
+                <b>{p}</b>
+                {
+                  [
+                    v.info.threshold + ' points to advance',
+                    'Top ' + v.info.cut + ' advance',
+                    'Single elimination',
+                  ][i]
+                }
+              </button>
+            ))
+          )}
         </section>
       </aside>
     </div>

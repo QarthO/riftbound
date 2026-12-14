@@ -15,7 +15,9 @@ export const Route = createFileRoute('/api/stream')({
               done = false
             async function ping() {
               try {
-                const { checkedAt, stale } = await readSnapshot()
+                const { checkedAt, stale } = await readSnapshot(
+                  new URL(request.url).searchParams.get('event') ?? undefined,
+                )
                 if (done) return
                 const next = checkedAt + '|' + Number(stale)
                 if (previous !== next) controller.enqueue(encoder.encode('data: ' + next + '\n\n'))

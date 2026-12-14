@@ -5,16 +5,22 @@ import { createPool, type RowDataPacket } from 'mysql2/promise'
 import { createClient } from 'redis'
 import type { GameResult, Match, Player, Round, Snapshot, Tournament } from '../model'
 
-const eventId = '117670866933751199'
-const url = 'https://playriftbound.com/en-US/events/' + eventId
-const key = 'riftbound:v1:' + eventId
+import { NA, EU, CN, WORLDS, featured, validId, official, cardPool } from '../events'
+import { riot, takeRequest, searchEvents, UpstreamError, eventData } from './riot'
+import { sample, compatible, type Sample } from '../history'
+import stuttgart from './stuttgart.json'
+const europe = stuttgart as Tournament
+
 const minute = 60_000
 const now = () => DateTime.toEpochMillis(DateTime.nowUnsafe())
 const millis = (value: string) => DateTime.toEpochMillis(DateTime.makeUnsafe(value))
 
 const count = S.Int.check(S.isGreaterThanOrEqualTo(0))
 const percentage = S.NumberFromString.check(S.isBetween({ minimum: 0, maximum: 1 }))
-const team = S.Struct({ esportsTeamId: S.NonEmptyString })
+const team = S.Struct({
+  esportsTeamId: S.NonEmptyString,
+  players: S.optional(S.Array(S.Struct({ displayName: S.NullOr(S.String) }))),
+})
 const outcome = S.Struct({
   ...team.fields,
   outcome: S.Literals(['WIN', 'LOSS', 'TIE', 'DRAW']),
@@ -57,31 +63,56 @@ const round = S.Struct({
     ),
   ),
 })
+const person = S.Struct({
+  id: S.NonEmptyString,
+  displayName: S.NullOr(S.String),
+  tagLine: S.NullOr(S.String),
+  tournamentConfig: S.NullOr(
+    S.Struct({ deck: S.NullOr(S.Struct({ legend: S.NullOr(S.String) })) }),
+  ),
+})
+
 const tournament = S.Struct({
-  id: S.Literal(eventId),
+  id: S.NonEmptyString,
   updatedAt: S.NonEmptyString,
-  status: S.Literals(['IN_PROGRESS', 'COMPLETED']),
-  tournamentParticipants: S.Array(
-    S.Struct({
-      ...team.fields,
-      status: S.NonEmptyString,
-      player: S.Struct({
-        id: S.NonEmptyString,
-        displayName: S.NonEmptyString,
-        tagLine: S.NullOr(S.String),
-        tournamentConfig: S.NullOr(
-          S.Struct({
-            deck: S.NullOr(S.Struct({ legend: S.NullOr(S.String) })),
-          }),
-        ),
+  status: S.NonEmptyString,
+  name: S.optional(S.String),
+  startsAt: S.optional(S.String),
+  visibility: S.optional(S.String),
+  tournamentLocation: S.optional(
+    S.NullOr(
+      S.Struct({
+        city: S.NullOr(S.String),
+        adminArea1: S.NullOr(S.String),
+        countryCode: S.NullOr(S.String),
       }),
+    ),
+  ),
+  config: S.optional(
+    S.Struct({
+      __typename: S.Literal('RiftboundTournamentConfig'),
+      format: S.NullOr(S.String),
+      playerFormat: S.NullOr(S.String),
+      tournamentType: S.String,
+      participantCapacity: S.NullOr(count),
+      roundCount: S.NullOr(count),
+      secondSwissStage: S.NullOr(
+        S.Struct({ roundCount: count, entryPointThreshold: S.NullOr(count) }),
+      ),
+      finalBracketStage: S.NullOr(S.Struct({ participantCount: count })),
     }),
+  ),
+  tournamentRegistrants: S.optional(
+    S.NullOr(S.Array(S.Struct({ status: S.String, player: S.NullOr(person) }))),
+  ),
+  tournamentParticipants: S.Array(
+    S.Struct({ ...team.fields, status: S.String, player: S.NullOr(person) }),
   ),
   stages: S.Array(
     S.Struct({
       sections: S.Array(
         S.Struct({
-          type: S.Literals(['SWISS', 'SINGLE_ELIM']),
+          type: S.NonEmptyString,
           rounds: S.NullOr(S.Array(round)),
         }),
       ),
@@ -94,35 +125,84 @@ const decodeTournament = S.decodeUnknownSync(tournament)
 class EventDataError extends Error {}
 
 // Only read JSON in the public page's React server component stream. No script evaluation.
-export function parseEvent(html: string): Tournament {
+export function parseEvent(html: string, expected = NA): Tournament {
   const chunks = html.matchAll(/self\.__next_f\.push\((\[1,.*?\])\)<\/script>/gs)
   const stream = Array.from(chunks, ([, raw]) => JSON.parse(raw!)[1]).join('')
   for (const line of stream.split('\n')) {
     if (!line.includes('"__typename":"CompeteTournament"')) continue
     let event: unknown
     JSON.parse(line.slice(line.indexOf(':') + 1), (_, value) => {
-      if (value?.__typename === 'CompeteTournament' && value.id === eventId) event = value
+      if (value?.__typename === 'CompeteTournament' && value.id === expected) event = value
       return value
     })
-    if (event) return normalize(decodeTournament(event))
+    if (event) {
+      const parsed = decodeTournament({ ...event, tournamentRegistrants: undefined })
+      if (expected !== NA && (!parsed.config || !parsed.name || !parsed.startsAt))
+        throw new EventDataError('Not a Riftbound event')
+      return normalize(parsed)
+    }
   }
   throw new EventDataError('Missing tournament in event page')
 }
 
+export function publicEvent(data: unknown, id: string) {
+  const source = decodeTournament(eventData(data).data.competeTournaments[0])
+  if (source.id !== id || !source.config || !source.name || !source.startsAt)
+    throw new EventDataError('Unexpected tournament')
+  return normalize(source)
+}
 function normalize(source: typeof tournament.Type): Tournament {
-  const teams = new Map<string, string>()
-  const players: Player[] = source.tournamentParticipants.map(
-    ({ player, esportsTeamId, status }) => {
-      teams.set(esportsTeamId, player.id)
-      return {
-        id: player.id,
-        name: player.displayName,
-        tag: player.tagLine ?? '',
-        legend: player.tournamentConfig?.deck?.legend ?? null,
-        status,
+  const c = source.config
+  const loc = source.tournamentLocation
+  const start = source.startsAt ?? ''
+  const name = source.name ?? ''
+  const info = featured[source.id]
+    ? { ...featured[source.id] }
+    : {
+        id: source.id,
+        name,
+        city: [loc?.city, loc?.adminArea1, loc?.countryCode].filter(Boolean).join(', '),
+        start,
+        url: official(source.id),
+        type: c?.tournamentType ?? 'OTHER',
+        format: c?.format ?? 'OTHER',
+        team: c?.playerFormat === 'TWO_V_TWO',
+        pool: cardPool(start, name),
+        capacity: c?.participantCapacity ?? undefined,
+        swiss: (c?.roundCount ?? 0) + (c?.secondSwissStage?.roundCount ?? 0),
+        cut: c?.finalBracketStage?.participantCount ?? 0,
+        dayOne: c?.secondSwissStage ? (c.roundCount ?? undefined) : undefined,
+        threshold: c?.secondSwissStage?.entryPointThreshold ?? undefined,
+        listed: source.visibility === 'LISTED',
       }
-    },
-  )
+  if (!Number.isFinite(Date.parse(info.start))) throw new EventDataError('Missing date')
+
+  const teams = new Map<string, string>()
+  const players: Player[] = []
+  for (const { player, esportsTeamId, status } of source.tournamentParticipants) {
+    if (teams.has(esportsTeamId)) continue
+    const group = info.team || !player
+    const id = group ? esportsTeamId : player.id
+    teams.set(esportsTeamId, id)
+    players.push({
+      id,
+      name: (group ? undefined : player.displayName) || player?.displayName || 'Unnamed entrant',
+      tag: group ? '' : (player.tagLine ?? ''),
+      legend: group ? null : (player.tournamentConfig?.deck?.legend ?? null),
+      status,
+    })
+  }
+  if (!players.length && source.status === 'UNSTARTED')
+    for (const { player, status } of source.tournamentRegistrants ?? []) {
+      if (player && status === 'REGISTERED' && !players.some((p) => p.id === player.id))
+        players.push({
+          id: player.id,
+          name: player.displayName || 'Registered player',
+          tag: player.tagLine ?? '',
+          legend: null,
+          status,
+        })
+    }
   const playerId = (id: string) => {
     const player = teams.get(id)
     if (!player) throw new EventDataError('Missing tournament participant')
@@ -134,12 +214,23 @@ function normalize(source: typeof tournament.Type): Tournament {
   let swiss = 0
   for (const section of source.stages.flatMap((stage) => stage.sections)) {
     const cut = section.type === 'SINGLE_ELIM'
-    const offset = cut ? 12 : swiss
+    const offset = cut ? (source.id === NA ? 12 : swiss) : swiss
+    if (cut && source.id !== NA) info.swiss = offset
     for (const r of section.rounds ?? []) {
       const number = offset + r.roundNumber
       if (!cut) swiss = Math.max(swiss, number)
       const pairs: Match[] = []
       for (const m of r.matches ?? []) {
+        if (info.team)
+          for (const t of m.teams ?? []) {
+            const p = players.find((x) => x.id === t?.esportsTeamId)
+            if (p && t?.players?.length)
+              p.name =
+                t.players
+                  .map((x) => x.displayName)
+                  .filter(Boolean)
+                  .join(' + ') || p.name
+          }
         const ids = (m.teams ?? []).flatMap((t) => (t ? [t.esportsTeamId] : []))
         // Future elimination matches can be seeded one side at a time.
         if (cut && (ids.length < 2 || ids.some((id) => !teams.has(id)))) continue
@@ -185,7 +276,7 @@ function normalize(source: typeof tournament.Type): Tournament {
       matches.push(...pairs)
       rounds.push({
         number,
-        stage: cut ? 3 : number > 6 ? 2 : 1,
+        stage: cut ? 3 : info.dayOne && number > info.dayOne ? 2 : 1,
         status: r.status,
         startedAt: r.startedAt,
         duration: r.roundDuration ?? 0,
@@ -206,6 +297,7 @@ function normalize(source: typeof tournament.Type): Tournament {
     }
   }
   return validate({
+    info,
     players,
     matches,
     rounds: rounds.sort((a, b) => a.number - b.number),
@@ -214,20 +306,19 @@ function normalize(source: typeof tournament.Type): Tournament {
   })
 }
 
-// This event already has a full first round. Reject partial/cached older pages
+// Keep the strict first-round baseline for the original NA snapshot
 // while allowing corrected outcomes and re-pairings in the current round.
 function validate(event: Tournament, previous?: Tournament) {
   if (
-    event.players.length < 350 ||
-    !event.rounds.length ||
-    event.rounds.length > 15 ||
-    event.matches.filter((m) => m.round === 1).length < 175 ||
+    ((event.info?.id ?? NA) === NA &&
+      (event.players.length < 350 || event.matches.filter((m) => m.round === 1).length < 175)) ||
+    event.rounds.length > 128 ||
     new Set(event.players.map((p) => p.id)).size !== event.players.length ||
     new Set(event.matches.map((m) => m.id)).size !== event.matches.length ||
     event.rounds.some(
       (r, i) =>
         r.number <= (event.rounds[i - 1]?.number ?? 0) ||
-        r.number > 15 ||
+        r.number > 128 ||
         (r.startedAt && !Number.isFinite(millis(r.startedAt))),
     ) ||
     !Number.isFinite(millis(event.updatedAt))
@@ -251,19 +342,11 @@ function validate(event: Tournament, previous?: Tournament) {
   return event
 }
 
-class UpstreamError extends Error {
-  constructor(
-    readonly status: number,
-    readonly retryAfter?: string,
-  ) {
-    super('PlayRiftbound HTTP ' + status)
-  }
-}
-
 const fetchEvent = Effect.fn('PlayRiftbound.fetchEvent')(
-  function* () {
+  function* (id: string) {
+    if (id !== NA && !takeRequest()) return yield* Effect.fail(new UpstreamError(429))
     const client = yield* HttpClient.HttpClient
-    const response = yield* client.get(url, {
+    const response = yield* client.get(official(id), {
       headers: {
         accept: 'text/html',
         'user-agent': 'RiftboundSpectator/1.0 (+https://riftbound.qdev.gg)',
@@ -273,6 +356,19 @@ const fetchEvent = Effect.fn('PlayRiftbound.fetchEvent')(
       return yield* Effect.fail(new UpstreamError(response.status, response.headers['retry-after']))
     }
     const html = yield* response.text
+    // Published pages add the actual bye pairings omitted by the raw player operation.
+    // Pre-event pages have no score payload, so use the public roster query instead.
+    if (id !== NA) {
+      try {
+        return parseEvent(html, id)
+      } catch {
+        const data = yield* riot('GetCompeteTournamentForRiftboundPlayer', { tournamentId: id })
+        return yield* Effect.try({
+          try: () => publicEvent(data, id),
+          catch: () => new EventDataError('Tournament unavailable or invalid'),
+        })
+      }
+    }
     return yield* Effect.try({
       try: () => parseEvent(html),
       catch: (cause) =>
@@ -298,7 +394,12 @@ function retryDelay(error: unknown, failures: number) {
   return Math.max(delay, requested || 0, [403, 429].includes(error.status) ? 5 * minute : 0)
 }
 
-const interval = (event?: Tournament) => (event?.status === 'COMPLETED' ? 60 * minute : minute)
+const interval = (event?: Tournament) =>
+  event?.status === 'COMPLETED'
+    ? 60 * minute
+    : event?.status === 'UNSTARTED' && Date.parse(event.info?.start ?? '') > now() + 3600000
+      ? 15 * minute
+      : minute
 
 // Cache failures are independent. A stalled DB must never block score updates.
 async function optional<T>(name: string, run: () => Promise<T>): Promise<T | undefined> {
@@ -361,6 +462,13 @@ function createCache() {
         payload MEDIUMBLOB NOT NULL,
         INDEX latest (checked_at)
       )`)
+      await mysql.query(`CREATE TABLE IF NOT EXISTS riftbound_events (
+        event_id VARCHAR(24) PRIMARY KEY,
+        checked_at CHAR(24) NOT NULL,
+        payload MEDIUMBLOB NOT NULL,
+        sample MEDIUMBLOB,
+        INDEX latest (checked_at)
+      )`)
       initialized = true
     }
     return mysql
@@ -371,76 +479,124 @@ function createCache() {
     return redis
   }
 
-  async function restore() {
-    const results = await Promise.all([
-      redis &&
-        optional('Redis read', async () => {
-          const blob = await (await connect()).get(key)
-          return blob ? unpack(Buffer.from(blob, 'base64')) : undefined
-        }),
-      mysql &&
-        optional('MySQL read', async () => {
-          const [rows] = await (
-            await database()
-          ).query<RowDataPacket[]>(
-            'SELECT payload FROM riftbound_snapshots ORDER BY checked_at DESC LIMIT 2',
-          )
-          for (const row of rows) {
-            try {
-              return unpack(row.payload)
-            } catch {
-              console.warn('[scores] Bad snapshot skipped')
-            }
-          }
-        }),
-    ])
-    return results.sort((a, b) => (b?.checkedAt ?? '').localeCompare(a?.checkedAt ?? ''))[0]
-  }
-  async function persist(snapshot: Snapshot) {
-    if (!mysql && !redis) return
-    const blob = gzipSync(JSON.stringify(snapshot), { level: 3 })
-    const [redisWrite, sqlWrite] = await Promise.all([
-      redis &&
-        optional('Redis write', async () => (await connect()).set(key, blob.toString('base64'))),
-      // Store each distinct tournament revision only once, even overnight.
-      mysql &&
-        optional('MySQL write', async () =>
-          (await database()).execute(
-            `INSERT INTO riftbound_snapshots (revision, checked_at, payload) VALUES (?,?,?)
-        ON DUPLICATE KEY UPDATE checked_at=?, payload=?`,
-            [snapshot.event.updatedAt, snapshot.checkedAt, blob, snapshot.checkedAt, blob],
-          ),
-        ),
-    ])
-    if (!reportedPersistence && (!redis || redisWrite) && (!mysql || sqlWrite)) {
-      console.info('[scores] Snapshot saved', {
-        mysql: Boolean(sqlWrite),
-        redis: Boolean(redisWrite),
-      })
-      reportedPersistence = true
-    }
-  }
-  async function reserve() {
-    if (!redis) return true
-    // Cover rolling deploys and multiple app workers with one shared request budget.
+  async function history() {
+    if (!mysql) return []
     return (
-      (await optional(
-        'Redis lease',
-        async () => !!(await (await connect()).set(key + ':poll', '1', { NX: true, PX: minute })),
-      )) ?? true
+      (await optional('History', async () => {
+        const [rows] = await (
+          await database()
+        ).query<RowDataPacket[]>(
+          'SELECT sample FROM riftbound_events WHERE sample IS NOT NULL ORDER BY checked_at DESC LIMIT 100',
+        )
+        return rows.map((row) => JSON.parse(gunzipSync(row.sample).toString()) as Sample)
+      })) ?? []
     )
   }
-  async function defer(ms: number) {
-    if (redis && ms > minute)
-      await optional('Redis cooldown', async () =>
-        (await connect()).set(key + ':poll', '1', { PX: ms }),
+  function forEvent(id: string) {
+    const key = 'riftbound:v1:' + id
+    async function restore() {
+      const results = await Promise.all([
+        redis &&
+          optional('Redis read', async () => {
+            const blob = await (await connect()).get(key)
+            return blob ? unpack(Buffer.from(blob, 'base64')) : undefined
+          }),
+        mysql &&
+          optional('MySQL read', async () => {
+            const [rows] = await (
+              await database()
+            ).query<RowDataPacket[]>(
+              id === NA
+                ? 'SELECT payload FROM riftbound_snapshots ORDER BY checked_at DESC LIMIT 2'
+                : 'SELECT payload FROM riftbound_events WHERE event_id=?',
+              id === NA ? [] : [id],
+            )
+            for (const row of rows) {
+              try {
+                return unpack(row.payload)
+              } catch {
+                console.warn('[scores] Bad snapshot skipped')
+              }
+            }
+          }),
+      ])
+      return results.sort((a, b) => (b?.checkedAt ?? '').localeCompare(a?.checkedAt ?? ''))[0]
+    }
+    async function persist(snapshot: Snapshot) {
+      const extra = track(snapshot.event)
+      if (!mysql && !redis) return
+      const blob = gzipSync(JSON.stringify(snapshot), { level: 3 })
+      const [redisWrite, sqlWrite] = await Promise.all([
+        redis &&
+          optional('Redis write', async () =>
+            (await connect()).set(key, blob.toString('base64'), id === NA ? {} : { EX: 86400 }),
+          ),
+        // Store each distinct tournament revision only once, even overnight.
+        mysql &&
+          optional('MySQL write', async () =>
+            id !== NA
+              ? (await database()).execute(
+                  `INSERT INTO riftbound_events(event_id,checked_at,payload,sample) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE checked_at=?,payload=?,sample=?`,
+                  [id, snapshot.checkedAt, blob, extra, snapshot.checkedAt, blob, extra],
+                )
+              : (await database()).execute(
+                  `INSERT INTO riftbound_snapshots (revision, checked_at, payload) VALUES (?,?,?)
+        ON DUPLICATE KEY UPDATE checked_at=?, payload=?`,
+                  [snapshot.event.updatedAt, snapshot.checkedAt, blob, snapshot.checkedAt, blob],
+                ),
+          ),
+      ])
+      if (!reportedPersistence && (!redis || redisWrite) && (!mysql || sqlWrite)) {
+        console.info('[scores] Snapshot saved', {
+          mysql: Boolean(sqlWrite),
+          redis: Boolean(redisWrite),
+        })
+        reportedPersistence = true
+      }
+    }
+    async function reserve() {
+      if (!redis) return true
+      // Cover rolling deploys and multiple app workers with one shared request budget.
+      return (
+        (await optional(
+          'Redis lease',
+          async () => !!(await (await connect()).set(key + ':poll', '1', { NX: true, PX: minute })),
+        )) ?? true
       )
+    }
+    async function defer(ms: number) {
+      if (redis && ms > minute)
+        await optional('Redis cooldown', async () =>
+          (await connect()).set(key + ':poll', '1', { PX: ms }),
+        )
+    }
+    return { restore, persist, reserve, defer }
   }
-  return { restore, persist, reserve, defer }
-}
 
-function createStore() {
-  const cache = createCache()
+  return { forEvent, history }
+}
+const archive = new Map<string, Sample>()
+function track(event: Tournament) {
+  const info = event.info
+  if (
+    !info?.listed ||
+    event.status !== 'COMPLETED' ||
+    !event.players.some((p) => p.legend) ||
+    !event.matches.length
+  ) {
+    if (info) archive.delete(info.id)
+    return null
+  }
+  if (archive.size >= 100 && !archive.has(info.id)) archive.delete(archive.keys().next().value!)
+  const compact = sample(event)
+  archive.set(info.id, compact)
+  return gzipSync(JSON.stringify(compact))
+}
+const shared = createCache()
+function createStore(id: string) {
+  const cache = shared.forEvent(id)
+  let accessed = now()
+
   let current: Snapshot | undefined
   let inFlight: Promise<void> | undefined
   let hydrated: Promise<void> | undefined
@@ -464,7 +620,7 @@ function createStore() {
       return
     }
     try {
-      const event = await Effect.runPromise(fetchEvent())
+      const event = await Effect.runPromise(fetchEvent(id))
       if (current) validate(event, current.event)
       if (failures || event.rounds.length !== current?.event.rounds.length) {
         console.info('[scores] Synced PlayRiftbound', {
@@ -500,6 +656,7 @@ function createStore() {
   }
 
   function schedule() {
+    if (id !== NA && (now() - accessed > 120000 || current?.event.status !== 'IN_PROGRESS')) return
     timer = setTimeout(
       () => {
         timer = undefined
@@ -530,6 +687,7 @@ function createStore() {
   }
 
   return async function read(manual: boolean) {
+    accessed = now()
     await (hydrated ??= restore())
     const pending = update()
     if (!current || manual) await pending
@@ -540,15 +698,108 @@ function createStore() {
   }
 }
 
-// Shared by SSR, API requests and background refresh, including split server bundles.
-const singleton = globalThis as typeof globalThis & {
-  riftboundScores?: ReturnType<typeof createStore>
+const stores = new Map<string, ReturnType<typeof createStore>>()
+const announced = new Map<string, Snapshot>()
+// Resolve announced events only when Riot actually lists a unique matching championship.
+const links = new Map<string, { until: number; lookup: Promise<string | undefined> }>()
+async function linkedEvent(id: string) {
+  const value = links.get(id)
+  if (value && value.until > now()) return value.lookup
+  const china = id === CN
+  const params = new URLSearchParams({
+    lat: china ? '23.129' : '31.231',
+    lng: china ? '113.264' : '121.474',
+    from: china ? '2027-01-01' : '2027-01-21',
+    type: featured[id].type,
+  })
+  const lookup = searchEvents(params)
+    .then(({ items }) => {
+      const hits = items.filter((t) => isChampionship(id, t))
+      return hits.length === 1 ? hits[0].id : undefined
+    })
+    .catch(() => undefined)
+  links.set(id, { until: now() + 15 * minute, lookup })
+  return lookup
 }
-const store = () => (singleton.riftboundScores ??= createStore())
-
-export async function readSnapshot(): Promise<Snapshot> {
-  return store()(false)
+export function isChampionship(id: string, t: import('../events').EventInfo) {
+  const expected = featured[id]
+  const day = new Date(Date.parse(t.start) + 8 * 3600000).toISOString().slice(0, 10)
+  return (
+    t.type === expected.type &&
+    day === expected.start &&
+    (id === CN ? /Guangzhou|广州/i : /Shanghai|上海/i).test(t.city)
+  )
 }
-export async function refreshSnapshot(): Promise<Snapshot> {
-  return store()(true)
+let hydration: Promise<void> | undefined
+export async function readSnapshot(id = NA, manual = false): Promise<Snapshot> {
+  if (!validId(id)) throw Error('Invalid tournament')
+  if (featured[id] && id !== NA) {
+    if (id === CN || id === WORLDS) {
+      const linked = await linkedEvent(id)
+      if (linked) {
+        const live = await readSnapshot(linked, manual).catch(() => undefined)
+        if (live?.event.info && isChampionship(id, live.event.info)) {
+          const info = { ...live.event.info, id, pool: featured[id].pool, date: featured[id].date }
+          return { ...live, event: { ...live.event, info } }
+        }
+      }
+    }
+    let snap = announced.get(id)
+    if (!snap) {
+      const event: Tournament =
+        id === EU
+          ? europe
+          : {
+              info: featured[id],
+              status: 'UNSTARTED',
+              updatedAt: '2026-12-14T00:00:00Z',
+              players: [],
+              matches: [],
+              rounds: [],
+            }
+      snap = { event, checkedAt: event.updatedAt, stale: false }
+      announced.set(id, snap)
+    }
+    return snap
+  }
+  let read = stores.get(id)
+  if (!read) {
+    if (stores.size >= 128) {
+      const oldest = [...stores.keys()].find((key) => key !== NA)
+      if (oldest) stores.delete(oldest)
+    }
+    read = createStore(id)
+  } else stores.delete(id)
+  stores.set(id, read)
+  const snap = await read(manual)
+  if (!snap.event.info && id === NA) snap.event.info = featured[NA]
+  if (snap.event.info?.id !== id) throw Error('Cache mismatch')
+  return snap
+}
+export async function refreshSnapshot(id = NA) {
+  return readSnapshot(id, true)
+}
+export async function withHistory(id = NA, manual = false): Promise<Snapshot> {
+  const snapshot = await readSnapshot(id, manual)
+  const [na, china] = await Promise.all([
+    id === NA ? snapshot : readSnapshot().catch(() => undefined),
+    id === CN ? snapshot : id === WORLDS ? readSnapshot(CN).catch(() => undefined) : undefined,
+  ])
+  await (hydration ??= shared.history().then((rows) => {
+    for (const row of rows)
+      if (archive.size < 100 && !archive.has(row.info.id)) archive.set(row.info.id, row)
+  }))
+  const events = na ? [europe, na.event] : [europe]
+  const qualifiers = [...events, ...(china ? [china.event] : [])].flatMap((e) => {
+    const cut = e.rounds.find((r) => r.stage === 3)
+    if (!cut) return []
+    const ids = new Set(e.matches.filter((m) => m.round === cut.number).flatMap((m) => [m.a, m.b]))
+    if (ids.size !== 8 || ids.has(null)) return []
+    return e.players.filter((p) => ids.has(p.id)).map((player) => ({ event: e.info!.id, player }))
+  })
+  const info = snapshot.event.info!
+  const samples = [...events.map(sample), ...archive.values()]
+    .filter((s) => s.info.id !== id && s.info.url !== info.url && compatible(info, s.info))
+    .sort((a, b) => a.info.start.localeCompare(b.info.start))
+  return { ...snapshot, qualifiers, samples }
 }

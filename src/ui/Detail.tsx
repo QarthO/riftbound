@@ -8,12 +8,12 @@ import {
   playerLabel,
   pct,
   record,
-  stageName,
   table,
   type View,
   type LocationState,
 } from '../presentation'
 import { CurrentMatch, Empty, Opponent, RankChange, Result, Share, StarButton } from './shared'
+import { NA, stageLabel } from '../events'
 import { PlayerPrizes } from './PrizeRace'
 import { MatchOdds } from './LegendOdds'
 import { Clock } from './Matches'
@@ -64,9 +64,14 @@ export function Detail({ where, v, close }: { where: LocationState; v: View; clo
   )
 }
 const phases = ['Day 1', 'Day 2', 'Top 8'] as const
-const phaseOf = (m: Match) => (m.round <= 6 ? 0 : m.round <= 12 ? 1 : 2)
 
 function Profile({ p, v, close }: { p: Player; v: View; close: () => void }) {
+  const phaseOf = (m: Match) =>
+    v.rounds.get(m.round)?.stage === 3 || m.round > (v.info.swiss ?? Infinity)
+      ? 2
+      : v.info.dayOne && m.round > v.info.dayOne
+        ? 1
+        : 0
   const s = v.latestByPlayer.get(p.id)
   const history = v.history.get(p.id) ?? []
   const live = currentMatch(v, p)
@@ -78,7 +83,12 @@ function Profile({ p, v, close }: { p: Player; v: View; close: () => void }) {
   const next = history.at(-1)
   const status = v.playerStatus(p)
   const active = status === 'ACTIVE' && v.event.status !== 'COMPLETED'
-  const waiting = active && !!next?.result && next.round === v.latest?.number && next.round < 15
+  const waiting =
+    v.info.id === NA &&
+    active &&
+    !!next?.result &&
+    next.round === v.latest?.number &&
+    next.round < 15
   const stillIn =
     next &&
     next.round !== 6 &&
@@ -133,7 +143,27 @@ function Profile({ p, v, close }: { p: Player; v: View; close: () => void }) {
             ))}
           </div>
         )}
-        <PlayerPrizes v={v} p={p} />
+        {v.included.some((s) => s.players.has(s.info.id + ':' + p.id)) && (
+          <details className="raceMethod">
+            <summary>Other tournaments in scope</summary>
+            {v.included.map((s) => {
+              const key = s.info.id + ':' + p.id
+              const entrant = s.players.get(key)
+              if (!entrant) return null
+              const matches = s.matches.filter((m) => m.a === key || m.b === key)
+              return (
+                <a
+                  key={s.info.id}
+                  className="raceLink"
+                  href={'/?event=' + s.info.id + '&player=' + encodeURIComponent(p.id)}
+                >
+                  {s.info.name} · {legendName(entrant.legend)} · {matches.length} matches
+                </a>
+              )
+            })}
+          </details>
+        )}
+        {v.info.id === NA && <PlayerPrizes v={v} p={p} />}
       </div>
       <div className="playerSchedule">
         <div className="scheduleHead">
@@ -146,7 +176,7 @@ function Profile({ p, v, close }: { p: Player; v: View; close: () => void }) {
                   aria-pressed={phase === i}
                   onClick={() => setPhase(i === latest ? null : i)}
                 >
-                  {phases[i]}
+                  {i === 2 ? 'Top ' + (v.info.cut ?? 8) : v.info.dayOne ? phases[i] : 'Swiss'}
                 </button>
               ))}
             </div>
@@ -169,7 +199,10 @@ function Profile({ p, v, close }: { p: Player; v: View; close: () => void }) {
         {!history.length && <Empty>No matches published.</Empty>}
         {schedule.map((m) => {
           const standing = v.boards.get(m.round)?.get(p.id)
-          const pendingRank = m.result && m.round <= 12 && !v.rounds.get(m.round)?.standings.length
+          const pendingRank =
+            m.result &&
+            v.rounds.get(m.round)?.stage !== 3 &&
+            !v.rounds.get(m.round)?.standings.length
           const first = m.a === p.id
           const other = v.players.get((first ? m.b : m.a) ?? '')
           const won = (first ? 'a' : 'b') === m.result
@@ -232,11 +265,11 @@ function MatchHeading({ v, m }: MatchProps) {
       <span>
         Round {m.round} · {table(m)}
         <small>
-          {stageName(m.round)}
+          {stageLabel(v.event, m.round)}
           {start &&
             ' · ' +
               new Date(start).toLocaleTimeString('en-US', {
-                timeZone: 'America/Los_Angeles',
+                timeZone: v.info.id === NA ? 'America/Los_Angeles' : 'UTC',
                 hour: 'numeric',
                 minute: '2-digit',
                 timeZoneName: 'short',
@@ -304,6 +337,24 @@ function MatchDetail({ v, m }: MatchProps) {
       </div>
       {b && (
         <>
+          {v.previous.map((s) => {
+            const left = s.info.id + ':' + a.id,
+              right = s.info.id + ':' + b.id
+            return s.matches
+              .filter(
+                (m) =>
+                  m.result && ((m.a === left && m.b === right) || (m.b === left && m.a === right)),
+              )
+              .map((m) => (
+                <a
+                  className="raceLink"
+                  key={s.info.id + m.id}
+                  href={'/?event=' + s.info.id + '&match=' + m.id}
+                >
+                  Previous meeting · {s.info.name} · R{m.round} <ChevronRight size={14} />
+                </a>
+              ))
+          })}
           <div className="gameStrip" role="group" aria-label="Game results">
             {m.games.length ? (
               m.games.map((game, i) => {
@@ -328,7 +379,9 @@ function MatchDetail({ v, m }: MatchProps) {
                 )
               })
             ) : (
-              <small>No game scores reported yet.</small>
+              <small>
+                {m.result ? 'Individual game order unavailable.' : 'No game scores reported yet.'}
+              </small>
             )}
           </div>
           <MatchOdds v={v} m={m} />

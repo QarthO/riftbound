@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { parseEvent, readSnapshot, refreshSnapshot } from './store'
+import { parseEvent, readSnapshot, refreshSnapshot, publicEvent, isChampionship } from './store'
 
 const players = Array.from({ length: 365 }, (_, i) => ({
   esportsTeamId: String(i),
@@ -225,4 +225,60 @@ test('coalesces concurrent reads, keeps the saved result through failure and res
   expect((await refreshSnapshot()).event.status).toBe('COMPLETED')
   await vi.advanceTimersByTimeAsync(59 * 60_000)
   expect(get).toHaveBeenCalledTimes(5)
+})
+
+const local = {
+  ...fixture,
+  id: '117152386808047039',
+  startsAt: '2027-01-01T23:30:00Z',
+  name: 'Local event',
+  config: {
+    __typename: 'RiftboundTournamentConfig',
+    playerFormat: 'ONE_V_ONE',
+    format: 'CONSTRUCTED',
+    tournamentType: 'REGIONAL',
+    participantCapacity: 32,
+    roundCount: 3,
+    secondSwissStage: null,
+    finalBracketStage: { participantCount: 4 },
+  },
+  tournamentLocation: { city: 'Guangzhou', adminArea1: null, countryCode: 'CN' },
+}
+test('unstarted events show only confirmed registrations, without exposing decks', () => {
+  const t = {
+    ...local,
+    status: 'UNSTARTED',
+    tournamentParticipants: [],
+    stages: [],
+    tournamentRegistrants: [
+      { status: 'REGISTERED', player: players[0].player },
+      { status: 'WAITLIST', player: players[1].player },
+    ],
+  }
+  const e = publicEvent({ data: { competeTournaments: [t] } }, local.id)
+  expect(e.players).toHaveLength(1)
+  expect(e.players[0].legend).toBeNull()
+  expect(e.matches).toEqual([])
+  expect(isChampionship('guangzhou', e.info!)).toBe(true)
+  expect(isChampionship('guangzhou', { ...e.info!, type: 'NEXUS_NIGHT' })).toBe(false)
+  expect(isChampionship('guangzhou', { ...e.info!, city: 'Shenzhen' })).toBe(false)
+})
+test('local playoff offsets follow the published Swiss rounds', () => {
+  const t = {
+    ...local,
+    stages: [
+      {
+        sections: [
+          { type: 'SWISS', rounds: [{ ...swiss, roundNumber: 3 }] },
+          {
+            type: 'SINGLE_ELIM',
+            rounds: [{ ...swiss, matches: [{ ...pairs[0], esportsMatchId: 'semi' }] }],
+          },
+        ],
+      },
+    ],
+  }
+  const e = publicEvent({ data: { competeTournaments: [t] } }, local.id)
+  expect(e.rounds.map((r) => r.number)).toEqual([3, 4])
+  expect(e.info?.cut).toBe(4)
 })

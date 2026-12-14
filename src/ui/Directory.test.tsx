@@ -8,6 +8,10 @@ import { Detail } from './Detail'
 import { Directory } from './Directory'
 import { PrizeRace } from './PrizeRace'
 import { MatchRow } from './Matches'
+import { Scope } from './Scope'
+import { riotId } from './Tour'
+import { sample } from '../history'
+import { featured, EU, NA } from '../events'
 import { Legends } from './Legends'
 
 function view(): View {
@@ -698,4 +702,25 @@ it('groups all EU prize picks in tens and preserves pick numbers when searching 
   await user.type(search, '#58')
   expect(tiles()).toHaveLength(1)
   expect(tiles()[0].textContent).toContain("K'Sante")
+})
+
+it('selects a historical event without losing the current comparison', async () => {
+  const current = view()
+  const change = vi.fn()
+  const v = {
+    ...current,
+    ...indexEvent(current.event, [sample({ ...current.event, info: featured[EU] })]),
+  }
+  const user = userEvent.setup()
+  render(<Scope v={v} where={{ tab: 'Legends', legend: 'rad-149' }} change={change} />)
+  await user.click(screen.getByRole('button', { name: /Stats/ }))
+  await user.click(screen.getByRole('checkbox', { name: /North American/ }))
+  expect(change).toHaveBeenCalledWith(expect.objectContaining({ scope: EU, legend: 'rad-149' }))
+  await user.click(screen.getByRole('button', { name: 'This event' }))
+  expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'event' }))
+})
+it('accepts player-facing Riot links and preserves full numeric IDs', () => {
+  expect(riotId('https://playriftbound.com/en-US/events/' + NA + '?round=2')).toBe(NA)
+  expect(riotId(NA)).toBe(NA)
+  expect(riotId('https://example.org/events/' + NA)).toBeUndefined()
 })

@@ -1,7 +1,7 @@
 import { setImmediate } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
 import type { Match, Tournament } from '../model'
-import { estimate, legendStats } from '../legend-stats'
+import { estimate, legendStats, type LegendBook } from '../legend-stats'
 import { dayTwoPoints } from '../presentation'
 import { bestLegend, payout, type Chances, type Forecast } from '../prizes'
 
@@ -40,6 +40,7 @@ function playoffFloor(event: Tournament, id: string) {
 export async function simulate(
   event: Tournament,
   sampleCount = 5000,
+  history?: LegendBook,
 ): Promise<Forecast | undefined> {
   const complete = event.rounds.filter(
     (r) => r.number <= 12 && r.standings.length && ['FINALIZED', 'COMPLETED'].includes(r.status),
@@ -129,7 +130,7 @@ export async function simulate(
     const swiss = event.matches.filter((m) => m.round <= 12)
     const finished = swiss.filter((m) => m.b && m.result)
     const draw = finished.filter((m) => m.result === 'draw').length / Math.max(finished.length, 1)
-    const book = legendStats(event, entries, 13)
+    const book = history ?? legendStats(event, entries, 13)
     const rates = people.map((a) =>
       people.map((b) =>
         gameRate((estimate(book, a?.legend ?? null, b?.legend ?? null)?.left ?? 50) / 100),
@@ -301,12 +302,14 @@ export async function simulate(
 
 // Share work across viewers, including identical scores received on later polls.
 let cache: { key: string; value: Promise<Forecast | undefined> } | undefined
-export function forecastFor(event: Tournament) {
-  const key = createHash('sha256').update(JSON.stringify(event)).digest('base64')
+export function forecastFor(event: Tournament, book?: LegendBook) {
+  const key = createHash('sha256')
+    .update(JSON.stringify([event, book?.rows.map((row) => [row.field, [...row.opponents]])]))
+    .digest('base64')
   if (cache?.key !== key) {
     cache = {
       key,
-      value: simulate(event).catch((error) => {
+      value: simulate(event, 5000, book).catch((error) => {
         if (cache?.key === key) cache = undefined
         throw error
       }),

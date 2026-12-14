@@ -1,3 +1,4 @@
+import { eventInfo, NA, EU } from '../events'
 import { useUpdateState } from '../updates'
 import { ChevronRight, Trophy } from 'lucide-react'
 import { Portrait, legendName } from '../legends'
@@ -26,14 +27,16 @@ function winner(match?: Match) {
 export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProps) {
   const [selection, setSelection] = useUpdateState<number | null>('selection', null)
   const [previewChoice, setPreviewChoice] = useUpdateState<boolean | null>('previewChoice', null)
+  const info = eventInfo(event)
+  const count = info.swiss ?? 12
   const swiss = event.rounds.findLast((r) => r.stage !== 3 && r.standings.length > 0)
   const swissFinal =
-    swiss?.number === 12 && (swiss.status === 'FINALIZED' || swiss.status === 'COMPLETED')
+    swiss?.number === count && (swiss.status === 'FINALIZED' || swiss.status === 'COMPLETED')
   const showLeaders = previewChoice ?? swissFinal
   const players = new Map(event.players.map((p) => [p.id, p]))
   const seedFor = new Map(swiss?.standings.map((s) => [s.playerId, s.rank]))
   const draw = stages.map((_, stage) => {
-    const matches = event.matches.filter((m) => m.round === stage + 13)
+    const matches = event.matches.filter((m) => m.round === stage + count + 1)
     return Array.from(
       { length: 4 >> stage },
       (_, index) =>
@@ -52,7 +55,7 @@ export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProp
   const champion = championId && players.get(championId)
 
   function renderPair(match: Match | undefined, stage: number, index: number) {
-    const round = event.rounds.find((r) => r.number === 13 + stage)
+    const round = event.rounds.find((r) => r.number === count + 1 + stage)
     const live = round?.status === 'IN_PROGRESS' && match && !match.result
     const status =
       match?.result === 'double-loss'
@@ -148,7 +151,9 @@ export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProp
           {sides}
           {stage === 2 && champion && (
             <button type="button" className="cut-champion" onClick={() => openPlayer(champion.id)}>
-              <span>NA champion</span>
+              <span>
+                {info.id === NA ? 'NA champion' : info.id === EU ? 'EU champion' : 'Champion'}
+              </span>
               <strong>{champion.name}</strong>
             </button>
           )}
@@ -161,7 +166,7 @@ export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProp
     <section className="rb-cut" aria-label="Elimination bracket">
       <div className="cut-header">
         <h2>Top 8 bracket</h2>
-        <span>Sunday, Dec 13</span>
+        <span>{info.id === NA ? 'Sunday, Dec 13' : info.city}</span>
       </div>
       {!published && swiss ? (
         <div className="cut-preview">
@@ -171,7 +176,9 @@ export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProp
                 <strong>Seed preview</strong> based on round {swiss.number} standings.{' '}
               </>
             ) : null}
-            {swissFinal ? 'Awaiting official pairings.' : 'Official pairings follow round 12.'}
+            {swissFinal
+              ? 'Awaiting official pairings.'
+              : 'Official pairings follow round ' + count + '.'}
           </p>
           <label>
             <input
@@ -183,7 +190,10 @@ export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProp
           </label>
         </div>
       ) : (
-        <p>Single elimination. All eight players qualify for Worlds.</p>
+        <p>
+          Single elimination.
+          {[NA, EU].includes(info.id) ? ' All eight players qualify for Worlds.' : ''}
+        </p>
       )}
       <div className="cut-stages" role="group" aria-label="Bracket round">
         {stages.map((stage, i) => (
@@ -202,7 +212,7 @@ export function Bracket({ event, openRound, openMatch, openPlayer }: BracketProp
           <div className="cut-column" key={stage} data-selected={stage === active}>
             <h3>
               {column.some(Boolean) ? (
-                <button type="button" onClick={() => openRound(13 + stage)}>
+                <button type="button" onClick={() => openRound(count + 1 + stage)}>
                   {stages[stage]} <ChevronRight size={16} />
                 </button>
               ) : (

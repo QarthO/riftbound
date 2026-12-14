@@ -37,8 +37,8 @@ export function OddsNote() {
     <details className="oddsNote">
       <summary>How are odds estimated?</summary>
       <p>
-        These are rough chances if there’s a winner. Only legend results at this event count. Player
-        skill, rank and the current score play no part.
+        These are rough chances if there’s a winner. The selected events supply Legend results.
+        Player skill, rank and the current score play no part.
       </p>
       <p>
         Each legend starts with five wins and five losses against the rest of the field. We compare
@@ -65,9 +65,10 @@ export function MatchOdds({ v, m }: { v: View; m: Match }) {
     <section className="matchOdds">
       {explaining ? (
         <p className="oddsGuide">
-          Only earlier rounds count. Each legend starts with five wins and five losses against the
-          rest of the field. That comparison counts as ten matches alongside direct wins. We skip
-          draws, double losses and byes. Mirrors are even.
+          Only earlier rounds and selected events completed before this tournament count. Each
+          legend starts with five wins and five losses against the rest of the field. That
+          comparison counts as ten matches alongside direct wins. We skip draws, double losses and
+          byes. Mirrors are even.
         </p>
       ) : (
         <>
@@ -82,7 +83,10 @@ export function MatchOdds({ v, m }: { v: View; m: Match }) {
           <OddsBar odds={odds} label="Pre-match legend odds" />
           {odds && !odds.mirror && (
             <p>
-              Before round {m.round}
+              Before R{m.round}
+              {v.previous.length
+                ? ' · ' + v.previous.length + ' prior event' + (v.previous.length > 1 ? 's' : '')
+                : ''}
               {h && (
                 <>
                   {' '}

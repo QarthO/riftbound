@@ -61,7 +61,7 @@ function Method({ f }: { f: Forecast }) {
           {f.reset
             ? 'Published Day 2 records have reset.'
             : 'The model carries Day 1 points forward.'}{' '}
-          Match odds use this event’s Legend win rates and head-to-head results. We model
+          Match odds use Legend win rates and head-to-head results in the selected scope. We model
           best-of-three games and use the observed draw rate. Player skill and intentional draws
           aren’t modeled separately.
         </p>
