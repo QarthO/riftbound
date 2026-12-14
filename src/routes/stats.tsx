@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
-import { queryOptions, useSuspenseQuery } from '@tanstack/react-query'
-import { statsSearch, statsUrl, statsCard, type StatsFeed } from '../stats'
+import { useQuery, queryOptions, useSuspenseQuery } from '@tanstack/react-query'
+import { statsSearch, statsUrl, statsCard, type StatsSearch, type StatsFeed } from '../stats'
 import { StatsPage } from '../ui/StatsPage'
 
 const load = createIsomorphicFn()
@@ -10,6 +10,20 @@ const load = createIsomorphicFn()
     const res = await fetch('/api/stats')
     if (!res.ok) throw Error('Legend history unavailable')
     return res.json() as Promise<StatsFeed>
+  })
+const leadersLoad = createIsomorphicFn()
+  .server(async (where: StatsSearch) => (await import('../server/store')).readLeaders(where))
+  .client(async (where: StatsSearch) => {
+    const res = await fetch('/api/leaders' + statsUrl(where).slice('/stats'.length))
+    if (!res.ok) throw Error('Rankings unavailable')
+    return res.json() as ReturnType<typeof import('../server/store').readLeaders>
+  })
+const leadersQuery = (where: StatsSearch) =>
+  queryOptions({
+    queryKey: ['leaders', where],
+    queryFn: () => leadersLoad(where),
+    staleTime: 300000,
+    refetchInterval: 300000,
   })
 const history = queryOptions({
   queryKey: ['stats'],
@@ -21,7 +35,10 @@ export const Route = createFileRoute('/stats')({
   validateSearch: statsSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
-    const feed = await context.queryClient.ensureQueryData(history)
+    const [feed] = await Promise.all([
+      context.queryClient.ensureQueryData(history),
+      !deps.vs && context.queryClient.prefetchQuery(leadersQuery(deps)),
+    ])
     const card = statsCard(feed, deps)
     const url = 'https://riftbound.qdev.gg' + statsUrl(deps)
     const image = new URL('/api/card', url)
@@ -53,11 +70,13 @@ export const Route = createFileRoute('/stats')({
 })
 function Stats() {
   const where = Route.useSearch()
+  const leaders = useQuery({ ...leadersQuery(where), enabled: !where.vs })
   const go = Route.useNavigate()
   const { data, isError } = useSuspenseQuery(history)
   return (
     <StatsPage
       feed={data}
+      leaders={leaders.data}
       failed={isError}
       where={where}
       change={(search) => void go({ search, resetScroll: false })}

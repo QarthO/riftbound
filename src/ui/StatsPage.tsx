@@ -7,6 +7,9 @@ import {
   ChevronsUpDown,
   RotateCcw,
 } from 'lucide-react'
+import { TopPlayers, RankingInfo } from './TopPlayers'
+import { InfoTip } from './InfoTip'
+import type { PlayerSummary } from '../players'
 import { formatLabel } from '../events'
 import { lookupLegend } from '../legend-data'
 import { legendName, legendTitle, legendArt, Portrait } from '../legends'
@@ -23,6 +26,7 @@ import './legends.css'
 import './stats.css'
 
 type Props = {
+  leaders?: { rows: PlayerSummary[]; stale: boolean }
   feed: StatsFeed
   failed: boolean
   where: StatsSearch
@@ -157,29 +161,32 @@ function Rankings({ view, select }: { view: StatsView; select: (code: string) =>
           </p>
         )}
       </div>
-      <p className="legendNote">
-        Each player counts once per tournament. Field share includes all paired players in its
-        denominator. Win rate includes draws and double losses. Byes and unfinished matches are
-        excluded. Mirrors count for both players overall and are excluded from matchups.
-      </p>
     </section>
   )
 }
 
+type Mode = 'rate' | 'share' | 'opponents' | 'players'
 function Results({
+  mode,
+  setMode,
   view,
   where,
   change,
   options,
-}: { view: StatsView; options: ReturnType<typeof choice>[] } & Pick<Props, 'where' | 'change'>) {
+  leaders,
+}: {
+  mode: Mode
+  setMode: (value: Mode) => void
+  view: StatsView
+  options: ReturnType<typeof choice>[]
+} & Pick<Props, 'where' | 'change' | 'leaders'>) {
   const { legend, code, result, history } = view
-  const [mode, setMode] = useState<'rate' | 'share' | 'opponents'>('rate')
   const [expanded, expand] = useState(false)
   const vs = where.vs
   if (!code) return null
   function choose(next: string, opponent?: string) {
     change({ ...where, legend: next, vs: opponent || undefined })
-    setMode('rate')
+    setMode(opponent ? 'rate' : 'players')
     expand(false)
   }
   const share = mode === 'share' && !vs
@@ -241,7 +248,12 @@ function Results({
         )}
       </div>
       <div className="archiveTabs">
-        <button aria-pressed={mode !== 'opponents' && !share} onClick={() => setMode('rate')}>
+        {!vs && (
+          <button aria-pressed={mode === 'players'} onClick={() => setMode('players')}>
+            Top players
+          </button>
+        )}
+        <button aria-pressed={mode === 'rate'} onClick={() => setMode('rate')}>
           Win rate
         </button>
         {!vs && (
@@ -252,8 +264,15 @@ function Results({
         <button aria-pressed={mode === 'opponents'} onClick={() => setMode('opponents')}>
           Matchups
         </button>
+        {mode === 'players' && !vs && <RankingInfo />}
       </div>
-      {mode === 'opponents' ? (
+      {mode === 'players' && !vs ? (
+        leaders ? (
+          <TopPlayers compact rows={leaders.rows} code={code} stale={leaders.stale} />
+        ) : (
+          <p className="archiveEmpty">Player rankings unavailable</p>
+        )
+      ) : mode === 'opponents' ? (
         <div className="archiveMatchups">
           {opponents.map(([opp, t]) => (
             <button className="archiveOpponent" key={opp} onClick={() => choose(code, opp)}>
@@ -345,7 +364,12 @@ function Results({
   )
 }
 
-export function StatsPage({ feed, failed, where, change, go }: Props) {
+export function StatsPage({ feed, leaders, failed, where, change, go }: Props) {
+  const [selected, setMode] = useState<Mode | undefined>()
+  const mode =
+    where.vs && (!selected || selected === 'players' || selected === 'share')
+      ? 'rate'
+      : (selected ?? (where.legend ? 'players' : 'rate'))
   const all = feed.events
   const view = useMemo(() => historyStats(all, where), [all, where])
   const options = useMemo(
@@ -367,15 +391,15 @@ export function StatsPage({ feed, failed, where, change, go }: Props) {
       <main className="wrap archive">
         <div className="archiveHeading">
           <h1>Legend stats</h1>
+          <InfoTip label="About Legend stats">
+            Completed solo Constructed events with published Legends, by UTC start date. Win rate
+            counts draws and double losses. Byes and pending matches are excluded.
+          </InfoTip>
           <span>
             {view.events.length} {view.events.length === 1 ? 'tournament' : 'tournaments'} ·{' '}
             {view.matches.toLocaleString('en-US')} matches
           </span>
         </div>
-        <p className="archiveSource">
-          Completed solo Constructed tournaments with published Legends. Dates use the tournament
-          start in UTC.
-        </p>
         {(feed.stale || failed) && (
           <p className="notice" role="status">
             Some archived results may be unavailable.
@@ -443,13 +467,22 @@ export function StatsPage({ feed, failed, where, change, go }: Props) {
             <Rankings
               view={view}
               select={(legend) => {
+                setMode('players')
                 change({ ...where, legend, vs: undefined })
                 if (window.matchMedia('(max-width: 940px)').matches)
                   panel.current?.scrollIntoView({ block: 'start' })
               }}
             />
             <div className="archiveRail" ref={panel}>
-              <Results view={view} options={options} where={where} change={change} />
+              <Results
+                mode={mode}
+                setMode={setMode}
+                leaders={leaders}
+                view={view}
+                options={options}
+                where={where}
+                change={change}
+              />
             </div>
           </div>
         )}

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { FilterDrawer } from './FilterDrawer'
-import { Popover } from '@base-ui/react/popover'
+import { InfoTip } from './InfoTip'
 import { useUpdateState } from '../updates'
 import {
   ArrowRight,
@@ -10,7 +10,6 @@ import {
   ChevronsUpDown,
   ChevronDown,
   ChevronRight,
-  Info,
   Trophy,
   Search,
   X,
@@ -44,25 +43,17 @@ type Sort = (typeof sortOptions)[number][0]
 const isTieStat = (key: Sort) => key === 'omw' || key === 'gw' || key === 'ogw'
 function TiebreakerInfo() {
   return (
-    <Popover.Root>
-      <Popover.Trigger className="tieInfo" aria-label="About standings tiebreakers" openOnHover>
-        <Info size={16} />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="tiePosition" sideOffset={6} collisionPadding={12}>
-          <Popover.Popup className="tieHelp" aria-label="Standings tiebreakers">
-            <dl>
-              <dt>OMW</dt>
-              <dd>Opponents’ match win rate</dd>
-              <dt>GW</dt>
-              <dd>Game win rate</dd>
-              <dt>OGW</dt>
-              <dd>Opponents’ game win rate</dd>
-            </dl>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+    <InfoTip label="About standings tiebreakers">
+      {' '}
+      <dl>
+        <dt>OMW</dt>
+        <dd>Opponents’ match win rate</dd>
+        <dt>GW</dt>
+        <dd>Game win rate</dd>
+        <dt>OGW</dt>
+        <dd>Opponents’ game win rate</dd>
+      </dl>
+    </InfoTip>
   )
 }
 
@@ -169,10 +160,7 @@ export function Directory({
       <div className="empty followEmpty">
         <Star size={34} color="var(--gold)" />
         <h2>Follow your players</h2>
-        <p>
-          Star players to pin their matches here and on the live scoreboard. Your picks stay on this
-          device.
-        </p>
+        <p>Star a player to follow their matches.</p>
         <button className="goldButton" onClick={() => v.navigate('Players')}>
           Browse players <ArrowRight size={16} />
         </button>

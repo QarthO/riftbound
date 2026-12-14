@@ -14,6 +14,7 @@ import {
   MapPin,
   Search,
   X,
+  Users,
   Trophy,
 } from 'lucide-react'
 import {
@@ -271,7 +272,7 @@ export function Finder({ go }: { go: Go }) {
           ? 'Showing saved events while Riot search is unavailable.'
           : query.isPlaceholderData
             ? 'Updating nearby events…'
-            : 'Within 100 miles · Select an earlier date for past events.'}
+            : 'Within 100 miles'}
       </p>
       <div className="sheet tourList finderList" aria-busy={busy}>
         {query.isPending ? (
@@ -328,10 +329,7 @@ export function Qualified({ people, go }: { people: Roster; go: Go }) {
           Qualification rules <ExternalLink size={14} />
         </a>
       </div>
-      <p className="raceNote">
-        Eight invitations per region. These players reached the regional quarterfinals. Attendance
-        and any passed-down invites are subject to Riot confirmation.
-      </p>
+      <p className="raceNote">Top 8 per region · Attendance subject to Riot confirmation.</p>
       <div className="regions">
         {[EU, NA, CN].map((id) => {
           const region = featured[id]
@@ -381,8 +379,12 @@ export function Tour({ go, people, page }: { go: Go; people: Roster; page: 'even
     <div className="tour">
       <div className="tourNav">
         <button aria-pressed={page === 'events'} onClick={() => go({ tour: 'events' }, true)}>
-          <Earth size={17} /> Tournaments
+          <Earth size={17} /> Events
         </button>
+        <a href="/players">
+          <Users size={17} />
+          Players
+        </a>
         <a href="/stats">
           <ChartNoAxesColumn size={17} />
           Stats
@@ -467,10 +469,10 @@ export function EventPreview({ v, people, go }: { v: View; people: Roster; go: G
           <h2>{v.event.status === 'UNSTARTED' ? 'Tournament preview' : 'Event overview'}</h2>
           <p>
             {t.id === WORLDS
-              ? 'Players get early access to Legacy and bring three decks with no shared domains. Each deck plays three Swiss rounds, then the Top 4 play with their designated playoff decks.'
+              ? 'Legacy · Three decks per player · No shared domains'
               : t.id === CN
-                ? 'The last eight World Showcase invitations are decided in Guangzhou. The preview uses earlier Radiance events. Local bans and the field can change the results.'
-                : 'Pairings and standings will appear here when Riot publishes them.'}
+                ? 'Eight Worlds invitations · Radiance preview'
+                : 'Awaiting pairings'}
           </p>
           <p>
             {formatLabel(t.format)} · {t.team ? '2v2' : '1v1'}
@@ -504,9 +506,7 @@ export function EventPreview({ v, people, go }: { v: View; people: Roster; go: G
             </button>
           ))}
           <p className="raceNote">
-            {top.length
-              ? 'Highest win rates with at least 10 matches across the selected events.'
-              : 'No comparable Legend results yet for this card pool and format.'}
+            {top.length ? 'Win rate · 10+ matches' : 'No matching results yet.'}
           </p>
         </section>
       </div>

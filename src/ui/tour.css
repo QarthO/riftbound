@@ -670,3 +670,52 @@
     justify-content: center;
   }
 }
+@media (max-width: 940px) {
+  .top .refresh span,
+  .top .stream span,
+  .top .stream svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .top .statsLink {
+    margin-left: 1px;
+    min-width: 34px;
+  }
+  .top .switchEvent {
+    margin-left: 4px;
+  }
+}
+@media (max-width: 455px) {
+  .top .switchEvent span {
+    display: none;
+  }
+  .top .switchEvent svg:first-child {
+    display: block;
+  }
+  .top .switchEvent {
+    width: 34px;
+    justify-content: center;
+  }
+  .tourNav {
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .tourNav a,
+  .tourNav button {
+    gap: 4px;
+  }
+}
+@media (max-width: 370px) {
+  .top .brand img,
+  .tourNav svg {
+    display: none;
+  }
+  .top .statsLink,
+  .top .switchEvent {
+    margin-left: 0;
+    min-width: 30px;
+    width: 30px;
+  }
+}

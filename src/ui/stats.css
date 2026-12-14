@@ -12,21 +12,21 @@
   gap: 10px;
 }
 .archiveHeading {
-  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.archiveHeading > span {
+  margin-left: auto;
 }
 .archiveHeading h1 {
   font-size: 40px;
   margin: 0;
   max-width: none;
 }
-.archiveSource,
 .archiveHeading span {
   color: var(--muted);
   font-size: 13px;
 }
-.archiveSource {
-  margin: 7px 0 20px;
-}
+
 .archiveFilters {
   padding-bottom: 20px;
   margin-bottom: 22px;
@@ -344,10 +344,7 @@
     max-width: 46%;
     text-align: right;
   }
-  .archiveSource {
-    font-size: 12px;
-    margin-bottom: 14px;
-  }
+
   .archiveArt {
     padding: 12px 14px;
   }

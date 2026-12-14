@@ -47,13 +47,6 @@ export function Scope({
       </div>
       {open && (
         <div className="scopeOptions">
-          <p>
-            Choose events for Legend rankings, head-to-head records and odds. Pre-match estimates
-            use only earlier rounds and prior events. Card pools use release dates and format.{' '}
-            <a href={banSource} target="_blank" rel="noreferrer">
-              Ban lists can differ.
-            </a>
-          </p>
           {v.series.map(({ info, matches, players }) => {
             const selected = ids.includes(info.id)
             const known = matches.filter(
@@ -85,8 +78,10 @@ export function Scope({
             )
           })}
           <p>
-            Includes tracked events with published Legends. Open a completed, listed Riot event to
-            add its results.
+            <a href="/events">Find events</a> ·{' '}
+            <a href={banSource} target="_blank" rel="noreferrer">
+              Ban lists
+            </a>
           </p>
         </div>
       )}

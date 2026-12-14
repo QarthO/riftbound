@@ -6,6 +6,8 @@ import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
 import { afterEach, it, expect, vi } from 'vitest'
 import { StatsPage } from './StatsPage'
 import { eventStats, type StatsSearch } from '../stats'
+import { topPlayers, playerEvent } from '../players'
+import { unpackSample } from '../history'
 import { featured, EU, NA } from '../events'
 
 const feed = {
@@ -28,7 +30,35 @@ const feed = {
 }
 function TestPage() {
   const [where, change] = useState<StatsSearch>({})
-  return <StatsPage feed={feed} where={where} change={change} go={vi.fn()} failed={false} />
+  const leaders = {
+    rows: topPlayers(
+      [
+        playerEvent(
+          unpackSample({
+            info: featured[NA],
+            end: '',
+            players: [
+              ['a', 'Alice', 'rad-149'],
+              ['b', 'Bob', 'ogn-247'],
+            ],
+            pairs: [[1, 0, 1, 'b', '1', 0, 0]],
+          }),
+        ),
+      ],
+      where.legend ?? 'rad-149',
+    ),
+    stale: false,
+  }
+  return (
+    <StatsPage
+      leaders={leaders}
+      feed={feed}
+      where={where}
+      change={change}
+      go={vi.fn()}
+      failed={false}
+    />
+  )
 }
 afterEach(() => {
   cleanup()
@@ -60,6 +90,7 @@ it('searches immediately, switches Legends, drills into a matchup and filters it
   expect(table.getAllByRole('row')).toHaveLength(2)
   await user.click(table.getByRole('button', { name: /View history for Kai/ }))
   const detail = within(screen.getByRole('region', { name: 'Legend history' }))
+  expect(detail.getByRole('link', { name: /Bob/ }).getAttribute('href')).toBe('/players/b')
   expect(detail.getByText('1–3–0')).toBeTruthy()
   await user.click(detail.getByRole('button', { name: 'Field share' }))
   expect(detail.getAllByText('1 of 2 entries')).toHaveLength(2)

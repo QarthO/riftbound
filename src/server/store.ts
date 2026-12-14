@@ -1,5 +1,12 @@
 import { createHash } from 'node:crypto'
-import { eventStats, type StatsFeed, type StatsEvent } from '../stats'
+import { rosterEvent, type PlayerFeed, topPlayers } from '../players'
+import {
+  historyStats,
+  type StatsSearch,
+  eventStats,
+  type StatsFeed,
+  type StatsEvent,
+} from '../stats'
 import { careerFor, publicRoster, playerKey } from '../career'
 import { optional, redis, connect } from './cache'
 import { gzipSync, gunzipSync } from 'node:zlib'
@@ -543,33 +550,46 @@ function createCache() {
       })) ?? []
     )
   }
-  // Index every saved result with Legend data, separately from the limited live odds feed.
-  // Only decompress changed tournaments, in small batches.
-  const summaries = new Map<string, { checked: string; value: StatsEvent | null }>()
-  async function historicalEvents() {
-    if (!mysql) return { events: [], stale: false }
-    const ready = await optional('Legend history', async () => {
-      const db = await database()
-      const [list] = await db.query<RowDataPacket[]>(
-        'SELECT event_id,checked_at FROM riftbound_events WHERE sample IS NOT NULL',
-      )
-      const ids = new Set(list.map((r) => r.event_id as string))
-      for (const key of summaries.keys()) if (!ids.has(key)) summaries.delete(key)
-      const changed = list.filter((row) => summaries.get(row.event_id)?.checked !== row.checked_at)
-      for (let i = 0; i < changed.length; i += 32) {
-        const [rows] = await db.query<RowDataPacket[]>(
-          'SELECT event_id,checked_at,sample FROM riftbound_events WHERE event_id IN (?) AND sample IS NOT NULL',
-          [changed.slice(i, i + 32).map((r) => r.event_id)],
+  // Read only changed snapshots, in bounded batches. Stats use compact samples
+  // while the player directory also needs rosters with no published Legend.
+  function archiveIndex<T>(column: 'payload' | 'sample', decode: (blob: Buffer) => T | null) {
+    const summaries = new Map<string, { checked: string; value: T | null }>()
+    const condition = column === 'sample' ? ' WHERE sample IS NOT NULL' : ''
+    return async () => {
+      if (!mysql) return { events: [] as T[], stale: false }
+      const ready = await optional('Archive ' + column, async () => {
+        const db = await database()
+        const [list] = await db.query<RowDataPacket[]>(
+          'SELECT event_id,checked_at FROM riftbound_events' + condition,
         )
-        for (const row of rows) {
-          const sample = JSON.parse(gunzipSync(row.sample).toString()) as Sample
-          summaries.set(row.event_id, { checked: row.checked_at, value: eventStats(sample) })
+        const ids = new Set(list.map((r) => r.event_id as string))
+        for (const key of summaries.keys()) if (!ids.has(key)) summaries.delete(key)
+        const changed = list.filter(
+          (row) => summaries.get(row.event_id)?.checked !== row.checked_at,
+        )
+        for (let i = 0; i < changed.length; i += 24) {
+          const [rows] = await db.query<RowDataPacket[]>(
+            'SELECT event_id,checked_at,' + column + ' FROM riftbound_events WHERE event_id IN (?)',
+            [changed.slice(i, i + 24).map((r) => r.event_id)],
+          )
+          for (const row of rows) {
+            summaries.set(row.event_id, {
+              checked: row.checked_at,
+              value: row[column] ? decode(row[column]) : null,
+            })
+          }
         }
-      }
-      return true
-    })
-    return { events: [...summaries.values()].flatMap((s) => s.value ?? []), stale: !ready }
+        return true
+      })
+      const events: T[] = []
+      for (const item of summaries.values()) if (item.value !== null) events.push(item.value)
+      return { events, stale: !ready }
+    }
   }
+  const historicalEvents = archiveIndex<StatsEvent>('sample', (blob) =>
+    eventStats(JSON.parse(gunzipSync(blob).toString()) as Sample),
+  )
+  const rosterEvents = archiveIndex('payload', (blob) => rosterEvent(unpack(blob).event))
   function forEvent(id: string) {
     const key = 'riftbound:v1:' + id
     async function restore() {
@@ -602,6 +622,7 @@ function createCache() {
     }
     async function persist(snapshot: Snapshot) {
       const extra = track(snapshot.event)
+      directoryUntil = 0
       if (!mysql && !redis) return
       const blob = gzipSync(JSON.stringify(snapshot), { level: 3 })
       const [redisWrite, sqlWrite] = await Promise.all([
@@ -653,7 +674,7 @@ function createCache() {
     return { restore, persist, reserve, defer }
   }
 
-  return { forEvent, history, playerEvents, historicalEvents }
+  return { forEvent, history, playerEvents, historicalEvents, rosterEvents }
 }
 const archive = new Map<string, Sample>()
 function track(event: Tournament) {
@@ -948,4 +969,50 @@ export function readStats() {
       })
   }
   return statsFeed
+}
+
+let directoryUntil = 0
+let directory: Promise<PlayerFeed> | undefined
+async function buildDirectory(): Promise<PlayerFeed> {
+  const saved = await shared.rosterEvents()
+  const byId = new Map(saved.events.map((event) => [event.info.id, event]))
+  const na = stores.get(NA)?.peek() ?? (await shared.forEvent(NA).restore())?.event
+  for (const event of [europe, na, ...[...stores.values()].map((s) => s.peek())]) {
+    if (!event) continue
+    const result = rosterEvent(event)
+    if (result) byId.set(result.info.id, result)
+    else byId.delete(eventInfo(event).id)
+  }
+  const events = [...byId.values()].sort((a, b) => b.info.start.localeCompare(a.info.start))
+  const revision = createHash('sha256').update(JSON.stringify(events)).digest('hex').slice(0, 16)
+  return { events, revision, stale: saved.stale || !na }
+}
+export function readDirectory() {
+  if (!directory || directoryUntil <= now()) {
+    directoryUntil = now() + 5 * minute
+    directory = buildDirectory()
+      .then((data) => {
+        if (data.stale) directoryUntil = Math.min(directoryUntil, now() + 30000)
+        return data
+      })
+      .catch((error) => {
+        directoryUntil = 0
+        throw error
+      })
+  }
+  return directory
+}
+export async function readLeaders(where: StatsSearch) {
+  const [feed, players] = await Promise.all([readStats(), readDirectory()])
+  const { events, code } = historyStats(feed.events, where)
+  const ids = new Set(events.map((e) => e.info.id))
+  return {
+    rows: code
+      ? topPlayers(
+          players.events.filter((e) => ids.has(e.info.id)),
+          code,
+        )
+      : [],
+    stale: players.stale || feed.stale,
+  }
 }

@@ -201,7 +201,9 @@ export function Share() {
         const link = new URL(location.href)
         const { searchParams } = readPath(new URL(link))
         const snap =
-          link.pathname === '/stats' || link.pathname.startsWith('/players/')
+          link.pathname === '/stats' ||
+          link.pathname === '/players' ||
+          link.pathname.startsWith('/players/')
             ? undefined
             : client.getQueryData(
                 scores(

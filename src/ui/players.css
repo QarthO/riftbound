@@ -1,0 +1,141 @@
+.playerIndex {
+  min-height: 80svh;
+}
+.playerHead,
+.playerLine > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.playerHead {
+  margin-bottom: 20px;
+}
+.playerHead h1 {
+  margin: 0;
+  font-size: 40px;
+}
+.playerHead > span {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.playerFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28%) minmax(0, 19%);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.playerFilters .filterTrigger {
+  width: 100%;
+  min-width: 0;
+}
+.playerList.sheet {
+  overflow: clip;
+}
+.playerLine {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) repeat(4, minmax(74px, 0.55fr)) 16px;
+  align-items: center;
+  gap: 12px;
+  text-align: right;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.playerLine + .playerLine {
+  border-top: 1px solid var(--line);
+}
+.playerLine > span:nth-child(-n + 2) {
+  text-align: left;
+}
+.playerLine span,
+.playerLine strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.playerLine strong,
+.playerLine small {
+  display: block;
+}
+.playerLine small {
+  margin-top: 2px;
+}
+.playerLine > span:first-child > svg {
+  width: 36px;
+  color: var(--muted);
+}
+.playerLine > svg,
+.playerLine > span:nth-child(2) {
+  color: var(--muted);
+}
+.playerLabels {
+  position: sticky;
+  top: var(--bar-height, 0px);
+  background: #202228;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  z-index: 1;
+}
+.playerMore {
+  display: block;
+  margin: 20px auto;
+  color: var(--gold);
+  font-weight: 600;
+}
+a.playerLine:hover,
+a.playerLine:focus-visible {
+  background: #ffffff07;
+  color: var(--gold);
+}
+@media (max-width: 840px) {
+  .playerLine {
+    grid-template-columns: minmax(0, 1fr) 50px 65px 70px 64px 14px;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .playerLine > span:nth-child(2) {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .playerHead {
+    margin-bottom: 14px;
+    gap: 2px;
+  }
+  .playerHead h1 {
+    font-size: 30px;
+  }
+  .playerHead > span {
+    font-size: 11px;
+  }
+  .playerFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .playerFilters .search {
+    grid-column: 1/-1;
+  }
+  .playerLine {
+    grid-template-columns: minmax(0, 1fr) 55px 50px 12px;
+    font-size: 12px;
+    gap: 6px;
+    padding: 10px;
+  }
+  .playerLabels {
+    font-size: 11px;
+  }
+  .playerLine > span:nth-child(3),
+  .playerLine > span:nth-child(4) {
+    display: none;
+  }
+  .playerLine > span:first-child {
+    gap: 8px;
+  }
+  .playerLine img,
+  .playerLine > span:first-child > svg {
+    width: 30px;
+    height: 30px;
+  }
+}

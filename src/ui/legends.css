@@ -130,7 +130,6 @@
   width: 2px;
   background: var(--panel);
 }
-.legendNote,
 .oddsNote p,
 .meetings p {
   margin-top: 12px;
@@ -141,11 +140,7 @@
 .comparePanel {
   position: sticky;
   top: 10px;
-  scroll-margin-top: 12px;
-}
-.comparePanel h3 {
-  line-height: 40px;
-  margin: 20px 0;
+  scroll-margin-top: calc(var(--bar-height, 0px) + 12px);
 }
 .comparison {
   padding: 18px;
@@ -384,9 +379,6 @@
   .comparePanel {
     position: static;
     grid-row: 1;
-  }
-  .comparePanel h3 {
-    margin: 10px 0;
   }
   .comparison {
     max-height: none;

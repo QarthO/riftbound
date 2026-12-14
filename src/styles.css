@@ -2173,3 +2173,7 @@ dialog::backdrop {
   flex-shrink: 0;
   margin-left: auto;
 }
+.tieHelp {
+  max-width: min(300px, calc(100vw - 24px));
+  line-height: 1.55;
+}

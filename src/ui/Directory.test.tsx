@@ -782,3 +782,45 @@ it('links both the player tile and tournament detail to a career profile', () =>
     '/players/a',
   )
 })
+
+it('opens the selected Legend’s top players and switches back to comparison', async () => {
+  const user = userEvent.setup()
+  const v = view()
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  const { rerender } = render(<Legends v={v} where={{}} />)
+  await user.click(screen.getByRole('button', { name: /Top players for Riven/ }))
+  expect(v.compare).toHaveBeenCalledWith('rad-149', 'ogn-247')
+  rerender(<Legends v={v} where={{ legend: 'rad-149', vs: 'ogn-247' }} />)
+  expect(screen.getByRole('link', { name: /Second/ }).getAttribute('href')).toBe('/players/b')
+  expect(screen.queryByRole('link', { name: /Third/ })).toBeNull()
+  await user.click(screen.getByText('Compare legends'))
+  expect(screen.getByLabelText('Swap legends')).toBeTruthy()
+})
+it('searches the global directory by name and tag without submitting or replacing the list', async () => {
+  const { PlayersPage } = await import('./PlayersPage')
+  const { rosterEvent } = await import('../players')
+  const user = userEvent.setup()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PlayersPage
+        feed={{ events: [rosterEvent(view().event)!], revision: 'test', stale: false }}
+        failed={false}
+        go={vi.fn()}
+      />
+    </QueryClientProvider>,
+  )
+  const input = screen.getByLabelText('Search name or Riot ID')
+  const list = document.querySelector('.playerList')
+  await user.type(input, 'SECOND #na2')
+  expect(screen.getByRole('link', { name: /Second/ }).getAttribute('href')).toBe('/players/b')
+  expect(screen.queryByRole('link', { name: /First/ })).toBeNull()
+  await user.clear(input)
+  await user.click(screen.getByTitle('All Legends'))
+  await user.click(await screen.findByRole('option', { name: /Riven/ }))
+  expect(screen.queryByRole('link', { name: /First/ })).toBeNull()
+  expect(document.querySelector('.playerList')).toBe(list)
+})

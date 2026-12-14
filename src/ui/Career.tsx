@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronRight, Trophy } from 'lucide-react'
 import type { Career } from '../career'
+import { InfoTip } from './InfoTip'
 import { Header, Footer } from './Header'
 import { legendArt, legendName, Portrait } from '../legends'
 import { record, normalizeSearch } from '../presentation'
@@ -27,8 +28,12 @@ export function CareerPage({
   )
   return (
     <>
-      <Header go={go} />
+      <Header go={go} players />
       <main className="wrap career">
+        <a className="careerBack" href="/players">
+          <ChevronRight size={15} />
+          All players
+        </a>
         <div className="careerIntro">
           <img
             className="careerArt"
@@ -39,7 +44,7 @@ export function CareerPage({
             <Portrait player={{ legend: byLegend[0]?.code ?? p.legend }} size={70} />
             <div>
               <h1>{p.name}</h1>
-              <span>{p.tag ? '#' + p.tag + ' · ' : ''}Player profile</span>
+              {p.tag && <span>#{p.tag}</span>}
             </div>
           </div>
           <dl>
@@ -59,7 +64,13 @@ export function CareerPage({
         <div className="careerBody">
           <section>
             <div className="careerHead">
-              <h2>Tournament history</h2>
+              <h2>
+                Tournament history
+                <InfoTip label="About tournament history">
+                  Saved results for this player ID. Older UVS accounts are separate. Byes and
+                  pending matches don't count toward the record.
+                </InfoTip>
+              </h2>
               <SearchBox label="Search tournaments or Legends" value={search} set={setSearch} />
             </div>
             <div className="sheet careerList">
@@ -146,7 +157,7 @@ export function CareerPage({
             <h2>Legend record</h2>
             <div className="sheet careerLegends">
               {byLegend.map((row) => (
-                <div key={row.code}>
+                <a key={row.code} href={'/stats?legend=' + row.code}>
                   <Portrait player={{ legend: row.code }} size={36} />
                   <span>
                     <strong>{legendName(row.code)}</strong>
@@ -155,15 +166,10 @@ export function CareerPage({
                     </small>
                   </span>
                   <b>{row.rate}</b>
-                </div>
+                </a>
               ))}
               {!byLegend.length && <p>No published Legends yet.</p>}
             </div>
-            <p>
-              Includes public results tracked by Riftline for this player ID across all sets. Byes
-              and pending matches don’t count toward the record. Ranks show the latest Swiss
-              standing unless a playoff finish is available.
-            </p>
             <a className="raceLink" href="/events">
               Browse tournaments <ArrowUpRight size={15} />
             </a>

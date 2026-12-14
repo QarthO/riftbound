@@ -1,5 +1,7 @@
 import { pathFor } from '../paths'
-import { useRef, useState } from 'react'
+import { playerEvent, topPlayers } from '../players'
+import { TopPlayers } from './TopPlayers'
+import { useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowLeftRight,
@@ -155,6 +157,12 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
   const [sort, order] = useUpdateState<Sort>('legendSort', 'rate')
   const [desc, reverse] = useUpdateState('legendDesc', true)
   const panel = useRef<HTMLDivElement>(null)
+  const [showPlayers, show] = useState(!!where.legend && !where.vs)
+  const leadersForLegend = useMemo(
+    () =>
+      left && (showPlayers || !right) ? topPlayers(v.included.map(playerEvent), left.code) : [],
+    [left, right, showPlayers, v.included],
+  )
   if (!left)
     return (
       <Empty>
@@ -203,10 +211,10 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
     )
   }
   function choose(row: LegendStats) {
-    if (!right) return
-    v.compare(row.code, row === right ? left.code : right.code)
+    show(true)
+    if (right) v.compare(row.code, row === right ? left.code : right.code)
     if (window.matchMedia('(max-width: 1050px)').matches)
-      panel.current?.scrollIntoView({ block: 'nearest' })
+      panel.current?.scrollIntoView({ block: 'start' })
   }
   return (
     <section>
@@ -275,7 +283,7 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
                             e.stopPropagation()
                             choose(row)
                           }}
-                          aria-label={'Compare ' + legendTitle(row.code)}
+                          aria-label={'Top players for ' + legendTitle(row.code)}
                         >
                           <Portrait player={{ legend: row.code }} size={34} />
                           <span>
@@ -329,18 +337,26 @@ export function Legends({ v, where }: { v: View; where: LocationState }) {
               </Empty>
             )}
           </div>
-          <p className="legendNote">
-            Entries count each player once per event, including drops. Win rate is wins divided by
-            reported matches, including draws and double losses. Byes are excluded. Mirrors count
-            for both players in the overall record.
-          </p>
         </div>
-        {right && (
-          <div ref={panel} className="comparePanel">
-            <h3>Compare legends</h3>
-            <Comparison v={v} left={left} right={right} />
+        <div ref={panel} className="comparePanel">
+          <div className="leaderTabs">
+            <button aria-pressed={showPlayers || !right} onClick={() => show(true)}>
+              Top players
+            </button>
+            {right && (
+              <button aria-pressed={!showPlayers} onClick={() => show(false)}>
+                Compare legends
+              </button>
+            )}
           </div>
-        )}
+          {showPlayers || !right ? (
+            <div className="sheet">
+              <TopPlayers code={left.code} rows={leadersForLegend} />
+            </div>
+          ) : (
+            <Comparison v={v} left={left} right={right} />
+          )}
+        </div>
       </div>
     </section>
   )
