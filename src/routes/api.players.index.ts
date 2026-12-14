@@ -1,6 +1,5 @@
-import { readPage } from '../server/directory'
 import { createFileRoute } from '@tanstack/react-router'
-import { readDirectory } from '../server/store'
+import { readDirectory, readPage } from '../server/store'
 export const Route = createFileRoute('/api/players/')({
   server: {
     handlers: {

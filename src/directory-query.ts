@@ -1,9 +1,9 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { infiniteQueryOptions, keepPreviousData } from '@tanstack/react-query'
-import type { readPage } from './server/directory'
+import type { readPage } from './server/store'
 const load = createIsomorphicFn()
   .server(async ({ params }: { params: string; signal: AbortSignal }) =>
-    (await import('./server/directory')).readPage(new URLSearchParams(params)),
+    (await import('./server/store')).readPage(new URLSearchParams(params)),
   )
   .client(async ({ params, signal }: { params: string; signal: AbortSignal }) => {
     const res = await fetch('/api/players?' + params, { signal })

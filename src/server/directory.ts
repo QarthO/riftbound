@@ -1,7 +1,6 @@
 import { summarize, type PlayerFeed } from '../players'
 import { normalizeSearch } from '../presentation'
 import { timed } from './timing'
-import { readDirectory } from './store'
 
 const norm = (s: string) =>
   normalizeSearch(s)
@@ -126,4 +125,3 @@ export function directoryReader(load: () => Promise<PlayerFeed>) {
     }
   }
 }
-export const readPage = directoryReader(readDirectory)

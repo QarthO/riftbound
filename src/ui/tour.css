@@ -763,7 +763,7 @@
     padding-right: 8px;
   }
   .finderList tr > :first-child {
-    width: 68px;
+    width: 74px;
   }
   .finderScope button + small {
     display: none;

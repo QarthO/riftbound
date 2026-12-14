@@ -1,3 +1,4 @@
+import { directoryReader } from './directory'
 import { timed } from './timing'
 import { legacyIndex, sameCompetition } from './legacy'
 import { createHash } from 'node:crypto'
@@ -622,9 +623,14 @@ function createCache() {
       ])
       return results.sort((a, b) => (b?.checkedAt ?? '').localeCompare(a?.checkedAt ?? ''))[0]
     }
-    async function persist(snapshot: Snapshot) {
+    async function persist(snapshot: Snapshot, previous?: Tournament) {
       const extra = track(snapshot.event)
-      directoryUntil = 0
+      // A successful check updates checkedAt even if no public result changed.
+      // Compare the fields used by each index, including corrections made
+      // without a new upstream revision.
+      const change = indexChanges(snapshot.event, previous)
+      if (change.stats) statsUntil = 0
+      if (change.roster) invalidateDirectory()
       if (!mysql && !redis) return
       const blob = gzipSync(JSON.stringify(snapshot), { level: 3 })
       const [redisWrite, sqlWrite] = await Promise.all([
@@ -647,8 +653,6 @@ function createCache() {
                 ),
           ),
       ])
-      statsUntil = 0
-      directoryUntil = 0
       if (sqlWrite && id !== NA) await optional('Roster index', () => indexRoster(snapshot))
       if (!reportedPersistence && (!redis || redisWrite) && (!mysql || sqlWrite)) {
         console.info('[scores] Snapshot saved', {
@@ -733,10 +737,11 @@ function createStore(id: string) {
           updatedAt: event.updatedAt,
         })
       }
+      const previous = current?.event
       current = { event, checkedAt: DateTime.formatIso(DateTime.nowUnsafe()), stale: false }
       failures = 0
       next = now() + interval(event)
-      await Promise.all([cache.persist(current), cache.defer(interval(event))])
+      await Promise.all([cache.persist(current, previous), cache.defer(interval(event))])
     } catch (error) {
       // Storage may still have been starting on the first health request.
       if (!current) await restore()
@@ -1024,7 +1029,7 @@ async function buildStats(): Promise<StatsFeed> {
 export function readStats() {
   if (!statsFeed || statsUntil <= now()) {
     statsUntil = now() + 5 * minute
-    statsFeed = buildStats()
+    statsFeed = timed('stats.rebuild', buildStats)
       .then((feed) => {
         if (feed.stale) statsUntil = Math.min(statsUntil, now() + 30000)
         return feed
@@ -1037,6 +1042,30 @@ export function readStats() {
   return statsFeed
 }
 
+export function indexChanges(event: Tournament, previous?: Tournament) {
+  const roster =
+    !previous || JSON.stringify(rosterEvent(previous)) !== JSON.stringify(rosterEvent(event))
+  const completed = event.status === 'COMPLETED' || previous?.status === 'COMPLETED'
+  const stats =
+    completed &&
+    (roster ||
+      !previous ||
+      JSON.stringify(savedSample(previous)) !== JSON.stringify(savedSample(event)))
+  return { roster, stats }
+}
+export const readPage = directoryReader(readDirectory)
+let warmDirectory: ReturnType<typeof setTimeout> | undefined
+function invalidateDirectory() {
+  directoryUntil = 0
+  // Coalesce simultaneous event updates. Build the default lookup before
+  // the next visitor asks for it, using only persisted and in-memory scores.
+  if (warmDirectory || !directory) return
+  warmDirectory = setTimeout(() => {
+    warmDirectory = undefined
+    void readPage(new URLSearchParams()).catch(() => undefined)
+  }, 1500)
+  warmDirectory.unref()
+}
 let directoryUntil = 0
 let directory: ReturnType<typeof buildDirectory> | undefined
 async function buildDirectory() {
@@ -1068,7 +1097,7 @@ export async function readDirectory() {
 function readIndex() {
   if (!directory || directoryUntil <= now()) {
     directoryUntil = now() + 5 * minute
-    directory = buildDirectory()
+    directory = timed('players.rebuild', buildDirectory)
       .then((data) => {
         if (data.feed.stale) directoryUntil = Math.min(directoryUntil, now() + 30000)
         return data

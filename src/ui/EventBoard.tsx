@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Radio, CalendarDays, Trophy } from 'lucide-react'
 import { level, tiers } from '../players'
 import { pathFor } from '../paths'
-import { compactName } from '../events'
+import { compactName, formatLabel } from '../events'
 import { clockTime, dayKey, shortDate } from '../time'
 import { useClock } from './useClock'
 import type { Listing } from '../overview'
@@ -25,12 +25,14 @@ export function EventBoard({ queue }: { queue: Listing[] }) {
   const upcoming = queue.filter((t) => t.state === 'upcoming')
   const active = live.length > 0
   const rows = active ? live : upcoming
-  const startsToday = !active && rows[0] && dayKey(rows[0].start, zone) === today
   const pages = Math.max(1, Math.ceil(rows.length / 3))
   const index = Math.min(page, pages - 1)
+  const visible = rows.slice(index * 3, index * 3 + 3)
+  const startsToday = !active && visible[0] && dayKey(visible[0].start, zone) === today
+  const single = visible.length === 1
 
   return (
-    <section className="sheet eventBoard" data-live={active}>
+    <section className="sheet eventBoard" data-live={active} data-count={visible.length}>
       <div className="boardTitle">
         {active ? <Radio size={20} /> : <CalendarDays size={19} />}
         <h2>{active ? 'Live now' : startsToday ? 'Starting today' : 'Up next'}</h2>
@@ -52,7 +54,7 @@ export function EventBoard({ queue }: { queue: Listing[] }) {
           </div>
         )}
       </div>
-      {rows.slice(index * 3, index * 3 + 3).map((t) => {
+      {visible.map((t) => {
         const sameDay = dayKey(t.start, zone) === today
         return (
           <AppLink key={t.id} href={pathFor({ event: t.id, tab: active ? 'Matches' : undefined })}>
@@ -64,7 +66,7 @@ export function EventBoard({ queue }: { queue: Listing[] }) {
                 {!t.date && <small>{clockTime(t.start, zone)}</small>}
               </time>
             )}
-            <span>
+            <span className="boardName">
               <strong title={t.name}>{compactName(t)}</strong>
               <small>
                 <Tier item={t} />
@@ -74,6 +76,7 @@ export function EventBoard({ queue }: { queue: Listing[] }) {
             {t.progress ? (
               <span className="scoreMeter">
                 <small>
+                  {single && t.registered != null && <span>{t.registered} players</span>}
                   {t.progress.reported} / {t.progress.total} reported
                 </small>
                 <progress
@@ -83,7 +86,14 @@ export function EventBoard({ queue }: { queue: Listing[] }) {
                 />
               </span>
             ) : (
-              <small>{t.registered != null ? t.registered + ' players' : ''}</small>
+              <small>
+                {[
+                  single && formatLabel(t.format),
+                  t.registered != null && t.registered + ' players',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
             )}
             <ChevronRight size={15} />
           </AppLink>

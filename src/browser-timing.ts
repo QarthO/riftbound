@@ -72,15 +72,25 @@ export function observeBrowser(router: AnyRouter) {
       buffered: true,
     })
   }
+  // Chromium can deliver the same navigation twice, initially buffered
+  // and again once the load handler finishes.
+  let sentTtfb = false,
+    sentLoad = false
   observe('navigation', (entry) => {
     const nav = entry as PerformanceNavigationTiming
-    report(
-      'ttfb',
-      initial,
-      nav.responseStart,
-      nav.serverTiming?.find((t) => t.name === 'app')?.duration,
-    )
-    report('load', initial, nav.loadEventEnd)
+    if (!sentTtfb && nav.responseStart) {
+      sentTtfb = true
+      report(
+        'ttfb',
+        initial,
+        nav.responseStart,
+        nav.serverTiming?.find((t) => t.name === 'app')?.duration,
+      )
+    }
+    if (!sentLoad && nav.loadEventEnd) {
+      sentLoad = true
+      report('load', initial, nav.loadEventEnd)
+    }
   })
   observe('paint', (entry) => {
     if (entry.name === 'first-contentful-paint') report('fcp', initial, entry.startTime)

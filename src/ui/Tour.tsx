@@ -322,15 +322,7 @@ export function Finder({ go, queue }: { go: Go; queue: Listing[] }) {
           <thead>
             <tr>
               {table.headers.map(({ column }) => (
-                <th key={column.id}>
-                  {String(column.columnDef.header)}
-                  {column.id === 'start' && (
-                    <>
-                      {' '}
-                      <small>Local</small>
-                    </>
-                  )}
-                </th>
+                <th key={column.id}>{String(column.columnDef.header)}</th>
               ))}
             </tr>
           </thead>

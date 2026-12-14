@@ -53,7 +53,7 @@
   background:
     linear-gradient(90deg, #11151bee, #11151bb5 34%, transparent 74%),
     linear-gradient(0deg, #11151bf5, transparent 66%),
-    url('/art/banner.webp') left 14%/112% auto no-repeat;
+    url('/art/banner.webp') left 6%/112% auto no-repeat;
 }
 .trackTitle span {
   font-size: 11px;
@@ -62,6 +62,7 @@
   letter-spacing: 1.45px;
 }
 .trackTitle h1 {
+  max-width: none;
   font: 700 clamp(38px, 4.1vw, 55px)/1 var(--display);
   margin: 8px 0 9px;
   letter-spacing: -0.6px;

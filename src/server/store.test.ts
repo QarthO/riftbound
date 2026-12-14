@@ -1,5 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { parseEvent, readSnapshot, refreshSnapshot, publicEvent, isChampionship } from './store'
+import {
+  indexChanges,
+  parseEvent,
+  readSnapshot,
+  refreshSnapshot,
+  publicEvent,
+  isChampionship,
+} from './store'
 
 const players = Array.from({ length: 365 }, (_, i) => ({
   esportsTeamId: String(i),
@@ -281,4 +288,17 @@ test('local playoff offsets follow the published Swiss rounds', () => {
   const e = publicEvent({ data: { competeTournaments: [t] } }, local.id)
   expect(e.rounds.map((r) => r.number)).toEqual([3, 4])
   expect(e.info?.cut).toBe(4)
+})
+
+test('skips index rebuilds for an unchanged poll, detects live results and final corrections', () => {
+  const event = parseEvent(page())
+  expect(indexChanges(structuredClone(event), event)).toEqual({ roster: false, stats: false })
+  const correction = structuredClone(event)
+  correction.matches[0].result = 'b'
+  expect(indexChanges(correction, event)).toEqual({ roster: true, stats: false })
+  const final = { ...event, status: 'COMPLETED' }
+  expect(indexChanges(final, event)).toEqual({ roster: true, stats: true })
+  const score = structuredClone(final)
+  score.matches[0].scoreB++
+  expect(indexChanges(score, final)).toEqual({ roster: false, stats: true })
 })
