@@ -30,7 +30,7 @@ export function TopPlayers({
 }) {
   const followed = (p: PlayerSummary) =>
     saved?.has(p.id) || !!(p.sourceId && saved?.has(p.sourceId))
-  const visible = rows.filter((p, i) => i < 5 || followed(p))
+  const visible = rows.filter((p, i) => (p.rank ?? i + 1) <= 5 || p.bestOf || followed(p))
   return (
     <section className="leaders" aria-label={'Top ' + legendName(code) + ' players'}>
       {!compact && (

@@ -58,19 +58,28 @@ export function SearchBox({
     </label>
   )
 }
-export function StarButton({ p, v }: { p: Player; v: Pick<View, 'saved' | 'toggle'> }) {
+export function StarButton({
+  p,
+  v,
+  showLabel = false,
+}: {
+  p: Player
+  v: Pick<View, 'saved' | 'toggle'>
+  showLabel?: boolean
+}) {
   const saved = v.saved.has(p.id)
   const label = (saved ? 'Unfollow ' : 'Follow ') + p.name
   return (
     <button
       type="button"
-      className={'icon star' + (saved ? ' saved' : '')}
+      className={(showLabel ? 'followPlayer' : 'icon star') + (saved ? ' saved' : '')}
       aria-label={label}
       title={label}
       aria-pressed={saved}
       onClick={() => v.toggle(p.id)}
     >
-      <Star size={17} fill={saved ? 'currentColor' : 'none'} />
+      <Star size={showLabel ? 18 : 17} fill={saved ? 'currentColor' : 'none'} />
+      {showLabel && (saved ? 'Following' : 'Follow')}
     </button>
   )
 }

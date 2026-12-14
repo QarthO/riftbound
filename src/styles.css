@@ -589,11 +589,11 @@ select,
 .railTitle svg:first-child {
   color: var(--gold);
 }
-.railTitle small,
-.railTitle svg:last-child {
+.railTitle > small,
+.railTitle > svg:last-child {
   margin-left: auto;
 }
-.railTitle small {
+.railTitle > small {
   font:
     500 12px 'Inter Variable',
     sans-serif;
@@ -713,7 +713,7 @@ select,
   white-space: nowrap;
   font-size: 12px;
   color: var(--muted);
-  margin-left: 12px;
+  margin-left: 9px;
 }
 .directoryBar,
 .desktopFilters {
@@ -873,12 +873,27 @@ select,
 .tieHelp dd {
   margin: 0;
 }
-.dirTitle small,
-.directoryHeading small {
+.dirTitle h2,
+.directoryHeading h2,
+.railTitle .setLabel {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.dirTitle h2 > small,
+.directoryHeading h2 > small,
+.railTitle .setLabel > small,
+.regions .regionTitle > small {
+  flex: none;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #ffffff0e;
+  color: var(--muted);
   font:
-    500 16px 'Inter Variable',
+    600 12px/1.2 'Inter Variable',
     sans-serif;
-  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 select {
   padding: 0 14px;
@@ -896,6 +911,11 @@ main:has(.filterbar, .directoryBar) {
   width: 150px;
   flex: none;
   color: var(--text);
+}
+.setLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .labelSuffix {
   color: var(--muted);
@@ -2086,10 +2106,11 @@ dialog::backdrop {
   }
   .directoryHeading h2 {
     font-size: 25px;
+    gap: 5px;
   }
-  .directoryHeading small {
-    margin-left: 1px;
-    font-size: 14px;
+  .directoryHeading h2 > small {
+    padding: 3px 5px;
+    font-size: 11px;
   }
   .directoryBar .standingsRound {
     padding: 0 5px;

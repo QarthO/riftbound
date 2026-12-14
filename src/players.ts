@@ -154,12 +154,17 @@ export function summarize(events: PlayerEvent[], legend?: string) {
   return [...players.values()].map((p) => ({ ...p, score: (p.score + 2) / (p.total + 8) }))
 }
 export function topPlayers(events: PlayerEvent[], code: string, limit = 5) {
-  return summarize(events, code)
+  const ranked = summarize(events, code)
     .filter((p) => p.total > 0)
     .sort(
       (a, b) =>
         b.score - a.score || b.total - a.total || b.tier - a.tier || a.id.localeCompare(b.id),
     )
-    .slice(0, limit)
-    .map((p, i) => ({ ...p, rank: i + 1 }))
+  // The compact response must include award winners even for visitors who
+  // follow nobody. Assign rank before omitting the intervening rows.
+  const leaders: (PlayerSummary & { rank: number })[] = []
+  ranked.forEach((p, i) => {
+    if (i < limit || p.bestOf) leaders.push({ ...p, rank: i + 1 })
+  })
+  return leaders
 }

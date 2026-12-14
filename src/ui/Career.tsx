@@ -54,8 +54,8 @@ export function CareerPage({
               <h1>{p.name}</h1>
               {p.tag && <span>#{p.tag}</span>}
             </div>
-            <StarButton p={p} v={stars} />
           </div>
+          <StarButton p={p} v={stars} showLabel />
           <dl>
             {[
               ['Tournaments', data.events],

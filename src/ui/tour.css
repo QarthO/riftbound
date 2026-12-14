@@ -140,12 +140,6 @@
   font: 700 24px var(--display);
   background: #23262e;
 }
-.regions .regionTitle small {
-  font:
-    500 12px 'Inter Variable',
-    sans-serif;
-  color: var(--gold);
-}
 .pendingRegion {
   min-height: 235px;
   display: grid;

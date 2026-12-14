@@ -850,7 +850,7 @@ it('searches the global directory by name and tag without submitting or replacin
   expect(document.querySelector('.playerList')).toBe(list)
 })
 
-it('keeps the top five and appends followed players once with their actual ranks', async () => {
+it('keeps the top five, Best-Of winners and followed players once with their actual ranks', async () => {
   const { TopPlayers } = await import('./TopPlayers')
   const rows = Array.from({ length: 10 }, (_, i) => ({
     id: String(i + 1),
@@ -865,21 +865,78 @@ it('keeps the top five and appends followed players once with their actual ranks
     draws: 0,
     rank: i + 1,
     tier: 2,
-    bestOf: i === 8,
+    bestOf: i === 0 || i === 6 || i === 8,
     score: 10 - i,
   }))
-  render(<TopPlayers code="rad-149" rows={rows} saved={new Set(['2', '9', '10'])} />)
+  const { rerender } = render(<TopPlayers code="rad-149" rows={rows} />)
+  expect(screen.getAllByRole('link').map((a) => a.querySelector('b')?.textContent)).toEqual([
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '7',
+    '9',
+  ])
+  rerender(<TopPlayers code="rad-149" rows={rows} saved={new Set(['2', '9', '10'])} />)
   const links = screen.getAllByRole('link')
-  expect(links).toHaveLength(7)
+  expect(links).toHaveLength(8)
   expect(links.map((a) => a.querySelector('b')?.textContent)).toEqual([
     '1',
     '2',
     '3',
     '4',
     '5',
+    '7',
     '9',
     '10',
   ])
+  expect(links[5].hasAttribute('data-followed')).toBe(false)
+  expect(links[6].hasAttribute('data-followed')).toBe(true)
   expect(links[5].querySelector('.honors')?.textContent).toBe('Best-OfRC')
   expect(links[4].nextElementSibling).toBe(links[5])
+})
+
+it('labels the registration list before play and counts active players within the filter', async () => {
+  const user = userEvent.setup()
+  const v = view()
+  const { rerender } = render(
+    <Directory tab="Players" v={{ ...v, event: { ...v.event, status: 'UNSTARTED' } }} />,
+  )
+  expect(screen.getByText('registered')).toBeTruthy()
+  expect(screen.queryByText(/\d+ active/)).toBeNull()
+  rerender(<Directory tab="Players" v={v} />)
+  expect(screen.getByText('2 active')).toBeTruthy()
+  await user.type(screen.getByRole('textbox'), 'First')
+  expect(screen.getByText('1 active')).toBeTruthy()
+})
+
+it('places the set number after the whole form heading', async () => {
+  const { EventPreview } = await import('./Tour')
+  render(<EventPreview v={view()} people={[]} go={vi.fn()} />)
+  const title = screen.getByRole('button', { name: /Radiance form/ })
+  expect(title.textContent).toBe('Radiance form Set 5')
+})
+
+it('labels the profile follow toggle and keeps table stars compact', async () => {
+  const { CareerPage } = await import('./Career')
+  const { careerFor } = await import('../career')
+  const v = view()
+  const data = careerFor('a', [v.event])!
+  const user = userEvent.setup()
+  const { unmount } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CareerPage data={data} go={vi.fn()} />
+    </QueryClientProvider>,
+  )
+  const button = screen.getByLabelText('Follow First')
+  expect(button.textContent).toBe('Follow')
+  await user.click(button)
+  expect(screen.getByLabelText('Unfollow First').textContent).toBe('Following')
+  expect(button.getAttribute('aria-pressed')).toBe('true')
+  await user.click(button)
+  expect(button.textContent).toBe('Follow')
+  unmount()
+  render(<Directory tab="Players" v={v} />)
+  expect(screen.getByLabelText('Follow First').textContent).toBe('')
 })

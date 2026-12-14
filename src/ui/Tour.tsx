@@ -556,9 +556,7 @@ export function EventPreview({ v, people, go }: { v: View; people: Roster; go: G
         </section>
         <section className="sheet rail">
           <button className="railTitle" onClick={() => v.navigate('Legends')}>
-            <span>
-              <SetLabel name={t.pool} /> form
-            </span>{' '}
+            <SetLabel name={t.pool}> form</SetLabel>
             <ArrowRight size={16} />
           </button>
           {top.map((row) => (

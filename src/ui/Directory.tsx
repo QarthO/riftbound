@@ -219,8 +219,10 @@ export function Directory({
           </h2>
           {board ? (
             <TiebreakerInfo />
+          ) : v.event.status === 'UNSTARTED' ? (
+            <span>registered</span>
           ) : (
-            <span>{roster.filter((p) => v.playerStatus(p) === 'ACTIVE').length} active</span>
+            <span>{list.filter((p) => v.playerStatus(p) === 'ACTIVE').length} active</span>
           )}
         </div>
         <button

@@ -93,3 +93,20 @@ it('excludes hidden and team results and keeps registrations searchable without 
   expect(summarize([saved])[0]).toMatchObject({ events: 0, total: 0 })
   expect(topPlayers([saved], 'rad-149')).toEqual([])
 })
+
+it('returns lower-ranked Best-Of winners for the chosen Legend in the compact leaderboard', () => {
+  const rows = Array.from({ length: 10 }, (_, i) => ({
+    ...row(String(i + 1), 10 - i, i),
+    bestOf: i === 1 || i === 7,
+  }))
+  const events = [
+    {
+      info: featured[NA],
+      rows: [...rows, { ...row('other', 10, 0), legend: 'ogn-247', bestOf: true }],
+    },
+  ]
+  const compact = topPlayers(events, 'rad-149')
+  expect(compact.map((p) => p.rank)).toEqual([1, 2, 3, 4, 5, 8])
+  expect(compact.filter((p) => p.bestOf).map((p) => p.id)).toEqual(['2', '8'])
+  expect(topPlayers(events, 'rad-149', Infinity)).toHaveLength(10)
+})
