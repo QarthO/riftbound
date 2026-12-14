@@ -895,6 +895,9 @@ it('keeps the top five, Best-Of winners and followed players once with their act
   expect(links[6].hasAttribute('data-followed')).toBe(true)
   expect(links[5].querySelector('.honors')?.textContent).toBe('Best-OfRC')
   expect(links[4].nextElementSibling).toBe(links[5])
+  links[0].parentElement!.scrollTop = 120
+  rerender(<TopPlayers code="sfd-185" rows={rows} />)
+  expect(screen.getAllByRole('link')[0].parentElement?.scrollTop).toBe(0)
 })
 
 it('labels the registration list before play and counts active players within the filter', async () => {

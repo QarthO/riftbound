@@ -116,6 +116,14 @@ it('searches immediately, switches Legends, drills into a matchup and filters it
   await user.click(screen.getByRole('button', { name: 'From Any date' }))
   await user.click(await screen.findByRole('button', { name: 'Today' }))
   expect(screen.getByTitle('Reset filters').hasAttribute('disabled')).toBe(false)
+  await user.click(screen.getByTitle('Reset filters'))
+  await user.click(screen.getByRole('button', { name: 'Filter stats' }))
+  const filters = within(await screen.findByRole('dialog', { name: 'Filters' }))
+  await user.click(filters.getByRole('button', { name: 'From Any date' }))
+  const calendar = within(await screen.findByRole('dialog', { name: 'From date' }))
+  await user.click(calendar.getByRole('button', { name: 'Today' }))
+  await user.click(await filters.findByRole('button', { name: 'Show stats' }))
+  expect(screen.getByLabelText('Filter stats').getAttribute('data-active')).toBe('true')
 })
 
 it('shortens only five-digit or larger counts, preserving exact values on hover', () => {

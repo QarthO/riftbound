@@ -99,7 +99,19 @@ a.playerLine:focus-visible {
     display: none;
   }
 }
-@media (max-width: 620px) {
+a.playerLine {
+  height: 58px;
+}
+.playerLabels button {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+}
+.playerLabels button:hover {
+  color: var(--gold);
+}
+
+@media (max-width: 700px) {
   .playerHead {
     margin-bottom: 14px;
     gap: 2px;
@@ -111,14 +123,14 @@ a.playerLine:focus-visible {
     font-size: 11px;
   }
   .playerFilters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
   }
   .playerFilters .search {
-    grid-column: 1/-1;
+    grid-column: 1;
   }
   .playerLine {
-    grid-template-columns: minmax(0, 1fr) 55px 50px 12px;
+    grid-template-columns: minmax(0, 1fr) 62px 58px 12px;
     font-size: 12px;
     gap: 6px;
     padding: 10px;
@@ -138,15 +150,16 @@ a.playerLine:focus-visible {
     width: 30px;
     height: 30px;
   }
-}
-a.playerLine {
-  height: 58px;
-}
-.playerLabels button {
-  color: inherit;
-  font: inherit;
-  padding: 0;
-}
-.playerLabels button:hover {
-  color: var(--gold);
+  .playerFilters .filterTrigger {
+    display: none;
+  }
+  .playerLabels {
+    padding-block: 2px;
+  }
+  .playerLabels button {
+    min-height: 38px;
+  }
+  .playerMore {
+    min-height: 44px;
+  }
 }

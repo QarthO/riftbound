@@ -41,32 +41,34 @@ export function TopPlayers({
         </div>
       )}
       {stale && <small>Some results unavailable</small>}
-      {visible.map((p, i) => (
-        <AppLink
-          key={p.id}
-          className="leader"
-          data-followed={followed(p) || undefined}
-          href={'/players/' + p.id}
-        >
-          <b>{p.rank ?? i + 1}</b>
-          <span>
-            <strong>
-              {followed(p) && <Star aria-label="Following" size={12} fill="currentColor" />}{' '}
-              {p.name}
-            </strong>
-            <small>
-              {p.total} {p.total === 1 ? 'match' : 'matches'} · {p.events}{' '}
-              {p.events === 1 ? 'event' : 'events'}
-            </small>
-          </span>
-          <Honors tier={p.tier} bestOf={p.bestOf} events={p.bestOfEvents} />
-          <span>
-            <strong>{((100 * p.wins) / p.total).toFixed(1)}%</strong>
-            <small>{record(p)}</small>
-          </span>
-          <ChevronRight size={14} />
-        </AppLink>
-      ))}
+      <div className="leaderList" key={code}>
+        {visible.map((p, i) => (
+          <AppLink
+            key={p.id}
+            className="leader"
+            data-followed={followed(p) || undefined}
+            href={'/players/' + p.id}
+          >
+            <b>{p.rank ?? i + 1}</b>
+            <span>
+              <strong>
+                {followed(p) && <Star aria-label="Following" size={12} fill="currentColor" />}{' '}
+                {p.name}
+              </strong>
+              <small>
+                {p.total} {p.total === 1 ? 'match' : 'matches'} · {p.events}{' '}
+                {p.events === 1 ? 'event' : 'events'}
+              </small>
+            </span>
+            <Honors tier={p.tier} bestOf={p.bestOf} events={p.bestOfEvents} />
+            <span>
+              <strong>{((100 * p.wins) / p.total).toFixed(1)}%</strong>
+              <small>{record(p)}</small>
+            </span>
+            <ChevronRight size={14} />
+          </AppLink>
+        ))}
+      </div>
       {!rows.length && <p className="empty">No completed matches</p>}
     </section>
   )

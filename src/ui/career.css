@@ -304,3 +304,113 @@
 .careerBody aside .raceLink {
   margin-top: 14px;
 }
+.roundSummary {
+  display: none;
+}
+.roundDetails a {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 30px 16px;
+  gap: 10px;
+  align-items: center;
+  color: var(--text);
+  min-height: 50px;
+  border-top: 1px solid var(--line);
+}
+.roundDetails a strong {
+  overflow-wrap: anywhere;
+}
+.roundDetails a small,
+.roundDetails a svg {
+  color: var(--muted);
+}
+.roundDetails b {
+  text-align: center;
+  padding: 5px 0;
+  border-radius: 6px;
+  background: var(--line);
+}
+.roundDetails [data-result='W'] b {
+  color: var(--live);
+  background: #65dfb119;
+}
+.roundDetails [data-result='L'] b {
+  color: #ff9b9b;
+  background: #ff82821f;
+}
+@media (max-width: 580px) {
+  .careerRounds {
+    display: none;
+  }
+  .roundSummary,
+  .roundSummary span:last-of-type {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .roundSummary {
+    padding: 0 12px;
+    min-height: 44px;
+    width: 100%;
+    color: var(--muted);
+    font-size: 12px;
+    background: #ffffff04;
+    gap: 10px;
+  }
+  .roundSummary > span:first-child {
+    white-space: nowrap;
+  }
+  .roundSummary > span:last-of-type {
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .roundSummary i {
+    width: 6px;
+    height: 12px;
+    border-radius: 2px;
+    background: #717785;
+  }
+  .roundSummary [data-result='W'] {
+    background: var(--live);
+  }
+  .roundSummary [data-result='L'] {
+    background: #ed8f93;
+  }
+  .roundSummary [data-result='D'] {
+    background: var(--gold);
+  }
+  .careerEvent {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 6px 10px;
+    align-items: start;
+  }
+  .careerEvent > img {
+    grid-row: 1 / 3;
+  }
+  .careerEvent small {
+    font-size: 11px;
+  }
+  .careerFinish {
+    display: flex;
+    align-items: center;
+    gap: 4px 8px;
+    flex-wrap: wrap;
+    text-align: left;
+  }
+  .careerFinish small {
+    margin: 0;
+  }
+  .careerEvent strong {
+    font-size: 14px;
+  }
+  .careerBack {
+    min-height: 36px;
+    margin-bottom: 8px;
+  }
+  .careerIntro dd {
+    font-size: clamp(18px, 5.5vw, 24px);
+  }
+  .careerIntro dt {
+    font-size: clamp(10px, 2.8vw, 12px);
+  }
+}

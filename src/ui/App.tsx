@@ -132,7 +132,7 @@ export function App({
   const finished = event.status === 'COMPLETED'
   return (
     <>
-      <Header go={(tour) => go({ tour }, true)} />
+      <Header current="tournament" go={(tour) => go({ tour }, true)} />
       <div className="hero" hidden={draft}>
         <div className="wrap">
           <div className="heroTitle">

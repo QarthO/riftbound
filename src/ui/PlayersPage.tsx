@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { ChevronRight, UserRound } from 'lucide-react'
 import { Header, Footer } from './Header'
 import { Filter } from './Filter'
+import { FilterDrawer } from './FilterDrawer'
 import { SearchBox } from './shared'
 import { InfoTip } from './InfoTip'
 import { legendName, Portrait } from '../legends'
@@ -62,6 +63,32 @@ export function PlayersPage({ go }: { go: (tour: 'events' | 'worlds') => void })
         .sort((a, b) => a.label.localeCompare(b.label, 'en')),
     [feed],
   )
+  const tournamentField = (
+    <Filter
+      label="Tournament"
+      value={event}
+      active={!!event}
+      onChange={pick}
+      options={[
+        { value: '', label: 'All tournaments' },
+        ...(feed?.events ?? []).map((e) => ({
+          value: e.id,
+          label: e.name,
+          detail: dayKey(e.start, zone),
+        })),
+      ]}
+    />
+  )
+  const legendField = (
+    <Filter
+      label="Legend"
+      value={legend}
+      active={!!legend}
+      onChange={choose}
+      options={[{ value: '', label: 'All Legends' }, ...legends]}
+    />
+  )
+
   return (
     <>
       <Header go={go} current="players" />
@@ -84,27 +111,20 @@ export function PlayersPage({ go }: { go: (tour: 'events' | 'worlds') => void })
         )}
         <div className="playerFilters">
           <SearchBox label="Search name or Riot ID" value={query} set={search} />
-          <Filter
-            label="Tournament"
-            value={event}
-            active={!!event}
-            onChange={pick}
-            options={[
-              { value: '', label: 'All tournaments' },
-              ...(feed?.events ?? []).map((e) => ({
-                value: e.id,
-                label: e.name,
-                detail: dayKey(e.start, zone),
-              })),
-            ]}
-          />
-          <Filter
-            label="Legend"
-            value={legend}
-            active={!!legend}
-            onChange={choose}
-            options={[{ value: '', label: 'All Legends' }, ...legends]}
-          />
+          {tournamentField}
+          {legendField}
+          <FilterDrawer
+            label="Filter players"
+            apply="Show players"
+            active={!!event || !!legend}
+            reset={() => {
+              pick('')
+              choose('')
+            }}
+          >
+            <div>Tournament{tournamentField}</div>
+            <div>Legend{legendField}</div>
+          </FilterDrawer>
         </div>
         <div className="sheet playerList">
           <div className="playerLine playerLabels">

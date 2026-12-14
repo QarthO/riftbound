@@ -2194,3 +2194,69 @@ dialog::backdrop {
     gap: 0;
   }
 }
+
+.directoryAction.mobileFilters {
+  display: none;
+}
+@media (max-width: 700px) {
+  .directoryAction.mobileFilters {
+    display: grid;
+    height: 42px;
+    width: 42px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+  .directoryAction.mobileFilters[data-active='true'] {
+    background: #f7c8650d;
+    border-color: #f7c86555;
+  }
+  .drawerFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .drawerFields .filterTrigger .fullLabel {
+    display: block;
+  }
+  .drawerFields .filterTrigger .shortLabel {
+    display: none;
+  }
+  .drawerHeading .icon,
+  .drawerFields .icon {
+    width: 42px;
+    height: 42px;
+  }
+  .drawerHeading h2 {
+    font-size: 26px;
+    margin: 0;
+  }
+  .search input {
+    font-size: 16px;
+  }
+  .search {
+    height: 42px;
+  }
+  .search button {
+    min-height: 38px;
+    min-width: 32px;
+  }
+  .filterOption {
+    min-height: 44px;
+  }
+  .tiePosition {
+    z-index: 41;
+  }
+  .tieHelp {
+    max-width: min(310px, calc(100vw - 24px));
+  }
+  .board thead button,
+  .legendTable thead button {
+    min-height: 34px;
+  }
+}
+
+@media (max-height: 600px) {
+  .drawerFields {
+    gap: 9px;
+    padding-block: 10px;
+  }
+}

@@ -1,3 +1,5 @@
+import { Drawer } from '@base-ui/react/drawer'
+import { BottomSheet } from './BottomSheet'
 import { useClock } from './useClock'
 import { localDate } from '../time'
 import { AppLink } from './AppLink'
@@ -125,46 +127,7 @@ export function CareerPage({
                       </div>
                       <ChevronRight size={17} />
                     </AppLink>
-                    {!!e.matches.length && (
-                      <div className="careerRounds">
-                        {e.matches.map((m) => {
-                          const label = [
-                            'Round ' + m.round,
-                            m.opponent && 'vs ' + m.opponent,
-                            m.outcome === 'W'
-                              ? 'Win'
-                              : m.outcome === 'L'
-                                ? 'Loss'
-                                : m.outcome === 'D'
-                                  ? 'Draw'
-                                  : m.outcome,
-                            m.opponent && m.outcome !== 'Pending' && m.score,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                          return (
-                            <AppLink
-                              href={
-                                external
-                                  ? t.url
-                                  : pathFor({
-                                      event: t.id,
-                                      tab: 'Matches',
-                                      round: m.round,
-                                      match: m.id,
-                                    })
-                              }
-                              key={m.id}
-                              data-result={m.outcome}
-                              title={label}
-                              aria-label={label}
-                            >
-                              {m.outcome === 'Pending' ? '…' : m.outcome}
-                            </AppLink>
-                          )
-                        })}
-                      </div>
-                    )}
+                    {!!e.matches.length && <CareerRounds entry={e} />}
                   </article>
                 )
               })}
@@ -207,6 +170,77 @@ export function CareerPage({
         </div>
       </main>
       <Footer />
+    </>
+  )
+}
+
+function CareerRounds({ entry: e }: { entry: Career['entries'][number] }) {
+  const t = e.info
+  const external = t.id.startsWith('uvs-')
+  const matches = (detailed: boolean) =>
+    e.matches.map((m) => {
+      const label = [
+        'Round ' + m.round,
+        m.opponent && 'vs ' + m.opponent,
+        m.outcome === 'W'
+          ? 'Win'
+          : m.outcome === 'L'
+            ? 'Loss'
+            : m.outcome === 'D'
+              ? 'Draw'
+              : m.outcome,
+        m.opponent && m.outcome !== 'Pending' && m.score,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      return (
+        <AppLink
+          href={
+            external
+              ? t.url
+              : pathFor({
+                  event: t.id,
+                  tab: 'Matches',
+                  round: m.round,
+                  match: m.id,
+                })
+          }
+          key={m.id}
+          data-result={m.outcome}
+          title={label}
+          aria-label={label}
+        >
+          {detailed && (
+            <>
+              <small>R{m.round}</small>
+              <strong>{m.opponent ?? (m.outcome === 'Bye' ? 'Bye' : 'No opponent')}</strong>
+              <span>{m.opponent && m.outcome !== 'Pending' ? m.score : '—'}</span>
+            </>
+          )}
+          <b>{m.outcome === 'Pending' ? '…' : m.outcome}</b>
+          {detailed && (external ? <ArrowUpRight size={15} /> : <ChevronRight size={15} />)}
+        </AppLink>
+      )
+    })
+  return (
+    <>
+      <div className="careerRounds">{matches(false)}</div>
+      <Drawer.Root swipeDirection="down">
+        <Drawer.Trigger className="roundSummary" aria-label={'View matches for ' + t.name}>
+          <span>
+            {e.matches.length} {e.matches.length === 1 ? 'match' : 'matches'}
+          </span>
+          <span aria-hidden="true">
+            {e.matches.map((m) => (
+              <i key={m.id} data-result={m.outcome} />
+            ))}
+          </span>
+          <ChevronRight size={16} />
+        </Drawer.Trigger>
+        <BottomSheet title={t.name}>
+          <div className="roundDetails">{matches(true)}</div>
+        </BottomSheet>
+      </Drawer.Root>
     </>
   )
 }

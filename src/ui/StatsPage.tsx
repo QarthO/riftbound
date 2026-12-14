@@ -12,6 +12,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   RotateCcw,
+  X,
 } from 'lucide-react'
 import { TopPlayers, RankingInfo } from './TopPlayers'
 import { InfoTip } from './InfoTip'
@@ -27,6 +28,7 @@ import { watchUpdates } from '../updates'
 import { Header, Footer } from './Header'
 import { SetLabel, setSuffix } from './SetLabel'
 import { Filter } from './Filter'
+import { FilterDrawer } from './FilterDrawer'
 import { DatePicker } from './DatePicker'
 import { SearchBox } from './shared'
 import './legends.css'
@@ -219,7 +221,7 @@ function Results({
     value: share ? item.row.entries / item.event.field : winRate(item.stats),
   }))
   const opponents = [...(legend?.opponents ?? [])].sort((a, b) => played(b[1]) - played(a[1]))
-  const detail = vs ? 'vs ' + legendName(vs) : (lookupLegend(code)?.title ?? code)
+  const detail = lookupLegend(code)?.title ?? code
   const metrics: [string, React.ReactNode][] = [
     ['Win rate', rateLabel(result)],
     ['W–L–D', recordLabel(result)],
@@ -232,14 +234,50 @@ function Results({
     <section className="sheet archiveDetail" aria-label="Legend history">
       <div className="archiveArt">
         <img src={legendArt(code)} alt="" />
-        <Filter
-          label="Legend history"
-          className="archivePick"
-          value={code}
-          options={options}
-          onChange={(value) => choose(value, vs === value ? code : vs)}
-        />
-        <p>{detail}</p>
+        <div className="archiveSelectors">
+          <div>
+            <Filter
+              label="Legend history"
+              className="archivePick"
+              value={code}
+              options={options}
+              onChange={(value) => choose(value, vs === value ? code : vs)}
+            />
+            <p title={detail}>{detail}</p>
+          </div>
+          <div className="archiveVersus" data-paired={!!vs}>
+            <Filter
+              label="Opponent"
+              value={vs ?? ''}
+              active={!!vs}
+              onChange={(value) => choose(code, value)}
+              options={[
+                { value: '', label: 'All opponents', short: 'Opponent' },
+                ...options.filter((o) => o.value !== code),
+              ]}
+            />
+            {vs && (
+              <>
+                <button
+                  className="icon"
+                  aria-label="Swap Legends"
+                  title="Swap Legends"
+                  onClick={() => choose(vs, code)}
+                >
+                  <ArrowLeftRight size={16} />
+                </button>
+                <button
+                  className="icon clearPair"
+                  aria-label="Clear opponent"
+                  title="Clear opponent"
+                  onClick={() => choose(code)}
+                >
+                  <X size={17} />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
         <dl>
           {metrics.map(([k, v]) => (
             <div key={k}>
@@ -248,28 +286,6 @@ function Results({
             </div>
           ))}
         </dl>
-      </div>
-      <div className="archiveVersus">
-        <Filter
-          label="Opponent"
-          value={vs ?? ''}
-          active={!!vs}
-          onChange={(value) => choose(code, value)}
-          options={[
-            { value: '', label: 'All opponents' },
-            ...options.filter((o) => o.value !== code),
-          ]}
-        />
-        {vs && (
-          <>
-            <button className="icon" aria-label="Swap Legends" onClick={() => choose(vs, code)}>
-              <ArrowLeftRight size={16} />
-            </button>
-            <button className="clearPair" onClick={() => choose(code)}>
-              Clear
-            </button>
-          </>
-        )}
       </div>
       <div className="archiveTabs">
         {!vs && (
@@ -297,7 +313,7 @@ function Results({
           <p className="archiveEmpty">Player rankings unavailable</p>
         )
       ) : mode === 'opponents' ? (
-        <div className="archiveMatchups">
+        <div className="archiveMatchups" key={code}>
           {opponents.map(([opp, t]) => (
             <button className="archiveOpponent" key={opp} onClick={() => choose(code, opp)}>
               <Portrait player={{ legend: opp }} size={30} />
@@ -317,7 +333,7 @@ function Results({
           )}
         </div>
       ) : (
-        <div className="archiveTimeline">
+        <div className="archiveTimeline" key={code + mode + (vs ?? '')}>
           {!history.length && (
             <p className="archiveEmpty">
               No entries for {legendName(code)} in these events. Try a different date range or set.
@@ -412,6 +428,57 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
   const filtered = !!(where.set || where.type || where.from || where.to)
   const reset = () => change({ legend: where.legend, vs: where.vs })
   useEffect(() => (import.meta.env.PROD ? watchUpdates() : undefined), [])
+  const cardPoolField = (
+    <Filter
+      label="Card pool"
+      options={[
+        { value: '', label: 'All sets' },
+        ...sets.map((value) => ({ value, label: value, suffix: setSuffix(value) })),
+      ]}
+      value={where.set ?? ''}
+      active={!!where.set}
+      onChange={(set) => change({ ...where, set: set || undefined })}
+    />
+  )
+  const eventTypeField = (
+    <Filter
+      label="Event type"
+      options={[
+        { value: '', label: 'All event types' },
+        ...types.map((value) => ({ value, label: formatLabel(value) })),
+      ]}
+      value={where.type ?? ''}
+      active={!!where.type}
+      onChange={(type) => change({ ...where, type: type || undefined })}
+    />
+  )
+  const fromField = (
+    <DatePicker
+      prefix="From"
+      value={where.from ?? ''}
+      change={(from) =>
+        change({
+          ...where,
+          from: from || undefined,
+          to: where.to && from > where.to ? undefined : where.to,
+        })
+      }
+    />
+  )
+  const toField = (
+    <DatePicker
+      prefix="To"
+      value={where.to ?? ''}
+      change={(to) =>
+        change({
+          ...where,
+          to: to || undefined,
+          from: to && where.from && to < where.from ? undefined : where.from,
+        })
+      }
+    />
+  )
+
   return (
     <>
       <Header go={go} current="stats" />
@@ -426,6 +493,12 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
             {view.events.length} {view.events.length === 1 ? 'tournament' : 'tournaments'} ·{' '}
             {countLabel(view.matches)} matches
           </span>
+          <FilterDrawer label="Filter stats" apply="Show stats" active={filtered} reset={reset}>
+            <div>Card pool{cardPoolField}</div>
+            <div>Event type{eventTypeField}</div>
+            <div>From{fromField}</div>
+            <div>To{toField}</div>
+          </FilterDrawer>
         </div>
         {(feed.stale || failed) && (
           <p className="notice" role="status">
@@ -433,48 +506,10 @@ export function StatsPage({ feed, saved, leaders, failed, where, change, go }: P
           </p>
         )}
         <div className="archiveFilters">
-          <Filter
-            label="Card pool"
-            options={[
-              { value: '', label: 'All sets' },
-              ...sets.map((value) => ({ value, label: value, suffix: setSuffix(value) })),
-            ]}
-            value={where.set ?? ''}
-            active={!!where.set}
-            onChange={(set) => change({ ...where, set: set || undefined })}
-          />
-          <Filter
-            label="Event type"
-            options={[
-              { value: '', label: 'All event types' },
-              ...types.map((value) => ({ value, label: formatLabel(value) })),
-            ]}
-            value={where.type ?? ''}
-            active={!!where.type}
-            onChange={(type) => change({ ...where, type: type || undefined })}
-          />
-          <DatePicker
-            prefix="From"
-            value={where.from ?? ''}
-            change={(from) =>
-              change({
-                ...where,
-                from: from || undefined,
-                to: where.to && from > where.to ? undefined : where.to,
-              })
-            }
-          />
-          <DatePicker
-            prefix="To"
-            value={where.to ?? ''}
-            change={(to) =>
-              change({
-                ...where,
-                to: to || undefined,
-                from: to && where.from && to < where.from ? undefined : where.from,
-              })
-            }
-          />
+          {cardPoolField}
+          {eventTypeField}
+          {fromField}
+          {toField}
           <button
             className="icon"
             title="Reset filters"

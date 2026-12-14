@@ -8,6 +8,7 @@ import { Combobox } from '@base-ui/react/combobox'
 import { DatePicker } from './DatePicker'
 import { SetLabel } from './SetLabel'
 import { Filter } from './Filter'
+import { FilterDrawer } from './FilterDrawer'
 import { type Listing } from '../overview'
 import { pathFor } from '../paths'
 import { finderQuery } from '../overview-query'
@@ -188,6 +189,20 @@ export function Finder({ go, queue }: { go: Go; queue: Listing[] }) {
           ).map((t) => ({ event: t.id, label: t.name, detail: name ? t.city : 'Recently viewed' })),
         ]
   const waiting = name.length >= 2 && (city !== name || cityList.isPending)
+  const startingFromField = <DatePicker value={date} change={from} />
+  const tournamentTypeField = (
+    <Filter
+      label="Tournament type"
+      value={type}
+      onChange={filter}
+      active={!!type}
+      options={[
+        { value: '', label: 'All event types' },
+        ...types.map((value) => ({ value, label: formatLabel(value) })),
+      ]}
+    />
+  )
+
   return (
     <section className="finder">
       <div className="dirTitle">
@@ -265,17 +280,20 @@ export function Finder({ go, queue }: { go: Go; queue: Listing[] }) {
             </Combobox.Positioner>
           </Combobox.Portal>
         </Combobox.Root>
-        <DatePicker value={date} change={from} />
-        <Filter
-          label="Tournament type"
-          value={type}
-          onChange={filter}
-          active={!!type}
-          options={[
-            { value: '', label: 'All event types' },
-            ...types.map((value) => ({ value, label: formatLabel(value) })),
-          ]}
-        />
+        {startingFromField}
+        {tournamentTypeField}
+        <FilterDrawer
+          label="Filter events"
+          apply="Show events"
+          active={!!type || date !== today}
+          reset={() => {
+            from(undefined)
+            filter('')
+          }}
+        >
+          <div>Starting from{startingFromField}</div>
+          <div>Tournament type{tournamentTypeField}</div>
+        </FilterDrawer>
         <button
           className="icon"
           title="Reset filters"

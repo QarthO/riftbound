@@ -1,5 +1,8 @@
+import { BottomSheet } from './BottomSheet'
 import { Link, useRouter } from '@tanstack/react-router'
 import {
+  House,
+  Menu,
   Users,
   ChartNoAxesColumn,
   Earth,
@@ -8,6 +11,7 @@ import {
   ExternalLink,
   ChevronRight,
 } from 'lucide-react'
+import { Drawer } from '@base-ui/react/drawer'
 import { useQuery } from '@tanstack/react-query'
 import { overviewQuery } from '../overview-query'
 import { compactName } from '../events'
@@ -37,7 +41,7 @@ export function Header({
   current,
 }: {
   go: (tour: 'events' | 'worlds') => void
-  current?: 'events' | 'players' | 'stats' | 'worlds'
+  current?: 'events' | 'players' | 'stats' | 'worlds' | 'tournament'
 }) {
   const { data: jump } = useQuery({
     ...overviewQuery,
@@ -46,49 +50,72 @@ export function Header({
   })
   const router = useRouter({ warn: false })
   const live = jump?.state === 'live'
+  const links = (
+    <>
+      <Nav to="/" className="homeLink" aria-current={!current ? 'page' : undefined}>
+        <House size={18} />
+        Home
+      </Nav>
+      <button
+        className="switchEvent"
+        onMouseEnter={() => void router?.preloadRoute({ to: '/', search: { tour: 'events' } })}
+        onFocus={() => void router?.preloadRoute({ to: '/', search: { tour: 'events' } })}
+        onClick={() => go('events')}
+        aria-label="Browse tournaments"
+        aria-current={current === 'events' ? 'page' : undefined}
+      >
+        <Earth size={16} />
+        <span>Events</span>
+      </button>
+      <Nav
+        to="/players"
+        className="statsLink"
+        aria-label="Players"
+        aria-current={current === 'players' ? 'page' : undefined}
+      >
+        <Users size={17} />
+        <span>Players</span>
+      </Nav>
+      <Nav
+        to="/stats"
+        aria-current={current === 'stats' ? 'page' : undefined}
+        className="statsLink"
+        aria-label="Legend stats"
+      >
+        <ChartNoAxesColumn size={17} />
+        <span>Stats</span>
+      </Nav>
+      <button
+        className="worldLink"
+        aria-current={current === 'worlds' ? 'page' : undefined}
+        onClick={() => go('worlds')}
+      >
+        <Trophy size={15} /> Worlds
+      </button>
+    </>
+  )
   return (
     <header className="top">
       <div className="wrap">
+        {current === 'tournament' && (
+          <Drawer.Root swipeDirection="down">
+            <Drawer.Trigger aria-label="Main menu" className="siteMenu">
+              <Menu size={20} />
+            </Drawer.Trigger>
+            <BottomSheet title="Riftline" closeLabel="Close menu">
+              <nav className="drawerNav" aria-label="Main">
+                {links}
+              </nav>
+            </BottomSheet>
+          </Drawer.Root>
+        )}
         <Nav className="brand" to="/">
           <img src="/icon.svg" width="32" height="32" alt="" />
           Riftline
         </Nav>
-        <button
-          className="switchEvent"
-          onMouseEnter={() => void router?.preloadRoute({ to: '/', search: { tour: 'events' } })}
-          onFocus={() => void router?.preloadRoute({ to: '/', search: { tour: 'events' } })}
-          onClick={() => go('events')}
-          aria-label="Browse tournaments"
-          aria-current={current === 'events' ? 'page' : undefined}
-        >
-          <Earth size={16} />
-          <span>Events</span>
-        </button>
-        <Nav
-          to="/players"
-          className="statsLink"
-          aria-label="Players"
-          aria-current={current === 'players' ? 'page' : undefined}
-        >
-          <Users size={17} />
-          <span>Players</span>
-        </Nav>
-        <Nav
-          to="/stats"
-          aria-current={current === 'stats' ? 'page' : undefined}
-          className="statsLink"
-          aria-label="Legend stats"
-        >
-          <ChartNoAxesColumn size={17} />
-          <span>Stats</span>
-        </Nav>
-        <button
-          className="worldLink"
-          aria-current={current === 'worlds' ? 'page' : undefined}
-          onClick={() => go('worlds')}
-        >
-          <Trophy size={15} /> Worlds
-        </button>
+        <nav aria-label="Main" className="siteNav" data-event={current === 'tournament'}>
+          {links}
+        </nav>
         <div className="tools">
           {jump && (
             <Nav

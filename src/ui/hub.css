@@ -306,3 +306,12 @@
     display: none !important;
   }
 }
+@media (max-width: 700px) {
+  .hubHeading :is(a, button),
+  .trackFinal {
+    min-height: 38px;
+  }
+  .trackTitle h1 {
+    margin-bottom: 0;
+  }
+}

@@ -272,9 +272,6 @@
   .regions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .worldLink {
-    display: none;
-  }
 }
 @media (max-width: 760px) {
   .switchEvent {
@@ -838,12 +835,14 @@
 .finderList td {
   line-height: 17px;
 }
+@media (min-width: 871px) and (max-width: 1000px) {
+  .top .jumpEvent span {
+    max-width: 125px;
+  }
+}
 @media (max-width: 880px) {
   .finder .tourFilters {
     grid-template-columns: minmax(170px, 1fr) minmax(0, 1fr) 32px;
-  }
-  .top .jumpEvent span {
-    max-width: 135px;
   }
 }
 @media (max-width: 445px) {
@@ -852,36 +851,6 @@
   }
 }
 
-@media (max-width: 660px) {
-  :root:has(.top .jumpEvent) {
-    --bar-height: 86px;
-  }
-  .top .wrap:has(.jumpEvent) {
-    position: relative;
-    padding-bottom: 34px;
-  }
-  .top .jumpEvent {
-    position: absolute;
-    bottom: 6px;
-    left: 0;
-    right: 0;
-    height: 29px;
-    gap: 8px;
-    padding: 0 8px;
-    font-size: 11px;
-  }
-  .top .jumpEvent span {
-    max-width: none;
-    display: block;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .top .jumpEvent svg {
-    display: block;
-    margin-left: auto;
-    flex: none;
-  }
-}
 .dateMenu > div:last-child {
   flex-wrap: wrap;
 }
@@ -900,4 +869,202 @@
   .top .jumpEvent span {
     flex: 1;
   }
+}
+
+.siteNav {
+  display: contents;
+}
+.siteMenu,
+.homeLink {
+  display: none;
+}
+@media (max-width: 870px) {
+  .siteNav[data-event='true'] {
+    display: none;
+  }
+  .siteNav[data-event='false'] {
+    position: fixed;
+    inset: auto 0 0;
+    background: #111216;
+    box-shadow: 0 -1px var(--line);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .top .siteNav > *,
+  .drawerNav > * {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    width: 100%;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    height: 58px;
+    justify-content: center;
+    flex-direction: column;
+    padding: 0;
+  }
+  .top .siteNav > [aria-current='page'] {
+    color: var(--gold);
+  }
+  .top .siteNav :is(span, svg),
+  .drawerNav :is(span, svg) {
+    display: block;
+  }
+  .top .siteNav svg,
+  .drawerNav svg {
+    width: 19px;
+    height: 19px;
+  }
+  .drawerNav > * {
+    height: 48px;
+    font-size: 16px;
+    gap: 14px;
+    justify-content: flex-start;
+    flex-direction: row;
+    color: var(--text);
+  }
+  .siteMenu {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 44px;
+    margin-left: -10px;
+  }
+  .top .brand {
+    flex: none;
+  }
+  .top .tools {
+    margin-left: 10px;
+    flex: auto;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .top .jumpEvent {
+    height: 38px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .top .jumpEvent span {
+    display: block;
+    max-width: 230px;
+    min-width: 0;
+  }
+  .top .stream {
+    min-width: 38px;
+    min-height: 38px;
+  }
+}
+@media (max-width: 600px) {
+  .top .tools .stream {
+    font-size: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .top .tools .stream svg:first-child {
+    margin: 0;
+    display: block;
+  }
+  .top .jumpEvent {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .top .brand img {
+    display: block;
+  }
+  .top:has(.siteMenu) .brand img {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .top .brand img,
+  .top .jumpEvent em {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .finder .tourFilters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .finder .tourFilters .search {
+    grid-column: 1;
+  }
+  .finder .tourFilters > :is(.filterTrigger, .icon) {
+    display: none;
+  }
+  .finderScope {
+    gap: 6px;
+    font-size: 11px;
+  }
+  .finderScope button {
+    min-height: 36px;
+  }
+  .finderScope a {
+    font-size: 10px;
+  }
+  .finder .placeSearch input::placeholder {
+    font-size: 13px;
+  }
+  .dateMenu > div:last-child button {
+    min-height: 40px;
+  }
+}
+.drawerFields .sheetCalendar {
+  background: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  margin: auto;
+  overflow: visible;
+}
+.sheetCalendar .rdp-root {
+  --rdp-day-width: min(44px, calc((100vw - 60px) / 7));
+  --rdp-day-height: clamp(34px, 6dvh, 44px);
+  --rdp-day_button-height: var(--rdp-day-height);
+  color: var(--text);
+}
+.drawerPanel .drawerHeading h2 {
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.drawerPanel .drawerHeading {
+  gap: 8px;
+}
+.drawerFields .dateTrigger small {
+  display: none;
+}
+.drawerFields .dateTrigger span {
+  margin-right: auto;
+}
+
+.statScope > button {
+  width: 100%;
+  min-height: 42px;
+  text-align: left;
+}
+.statScope > button svg:last-child {
+  margin-left: auto;
+}
+.drawerFields .statScope {
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.drawerFields .statScope > div:first-child > div {
+  width: 100%;
+  background: var(--bg);
+}
+.drawerFields .statScope button {
+  flex: 1;
+  justify-content: center;
+  min-height: 40px;
+  font-size: 14px;
+}
+.drawerFields .scopeOptions span {
+  color: var(--text);
 }

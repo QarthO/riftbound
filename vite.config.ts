@@ -3,6 +3,7 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [tanstackStart(), viteReact()],
+  optimizeDeps: { exclude: ['@napi-rs/canvas'] },
   ssr: { external: ['mysql2', 'redis', '@napi-rs/canvas'] },
   fmt: {
     semi: false,
