@@ -1,5 +1,5 @@
 import { AppLink } from './AppLink'
-import { EventBoard, Tier } from './EventBoard'
+import { boardGroups, EventBoard, Tier } from './EventBoard'
 import { useEffect, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { ArrowRight, ChevronRight, Shuffle, Trophy } from 'lucide-react'
@@ -169,17 +169,17 @@ function Highlights({ data }: { data: Overview }) {
   )
 }
 export function Dashboard({ data }: { data: Overview }) {
-  const live = data.queue.filter((t) => t.state === 'live')
-  const upcoming = data.queue.filter((t) => t.state === 'upcoming')
+  const { zone, today } = useClock()
+  const { later } = boardGroups(data.queue, zone, today)
   return (
     <div className="dashboard">
       <div className="hubLead">
         <Worlds qualifiers={data.qualifiers} />
-        <EventBoard queue={live.length ? live : upcoming.slice(0, 3)} />
+        <EventBoard queue={data.queue} />
       </div>
       <div className="hubLists">
         <EventList past items={data.recent.slice(0, 4)} />
-        <EventList items={upcoming.slice(live.length ? 0 : 3).slice(0, 4)} />
+        <EventList items={later.slice(0, 4)} />
       </div>
       <Highlights data={data} />
     </div>

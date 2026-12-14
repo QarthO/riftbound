@@ -95,3 +95,40 @@ it('keeps live events to three slots and pages through the rest as the feed chan
   expect(screen.queryByLabelText('Next events')).toBeNull()
   board.unmount()
 })
+
+it('keeps independent pages for live and local starts, including more than seven events', async () => {
+  const { EventBoard } = await import('./EventBoard')
+  const starts = Array.from({ length: 10 }, (_, i) => ({
+    ...listing(featured[NA], 0),
+    name: 'Start ' + i,
+    id: String(117670866933751200n + BigInt(i)),
+    start: new Date().toISOString(),
+    date: undefined,
+  }))
+  const live = starts
+    .slice(0, 4)
+    .map((t, i) => ({
+      ...t,
+      state: 'live' as const,
+      name: 'Live ' + i,
+      id: String(117670866933751300n + BigInt(i)),
+    }))
+  const next = listing({ ...featured[CN], start: '2099-01-02' }, 0)
+  const board = render(<EventBoard queue={[...live, ...starts, next]} />)
+  expect(screen.getByRole('button', { name: /Live now 4/ }).getAttribute('aria-pressed')).toBe(
+    'true',
+  )
+  await userEvent.click(screen.getByLabelText('Next events'))
+  expect(screen.getByText('Live 3')).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: /Starting today 10/ }))
+  expect(screen.getByText('Start 0')).toBeTruthy()
+  await userEvent.click(screen.getByLabelText('Previous events'))
+  expect(screen.getByText('Start 9')).toBeTruthy()
+  expect(screen.queryByText(next.name)).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: /Live now 4/ }))
+  expect(screen.getByText('Live 3')).toBeTruthy()
+  board.rerender(<EventBoard queue={[next]} />)
+  expect(screen.getByText('Up next')).toBeTruthy()
+  expect(screen.getByText(next.name)).toBeTruthy()
+  board.unmount()
+})

@@ -103,14 +103,13 @@ async function build(): Promise<Overview> {
   }
   const ordered = orderEvents([...entries.values()])
   const available = ordered.filter((t) => t.state === 'live' || t.state === 'upcoming')
-  // Keep the earliest start and all live events ahead of the schedule preview.
-  // Reserve space for majors so a busy local calendar cannot bury the circuit.
-  const live = available.filter((t) => t.state === 'live')
-  const head = available.slice(0, Math.max(1, live.length))
+  // Include the whole local day for every browser, even on a long DST
+  // day, plus enough later starts for the preview and the schedule below.
+  const horizon = now + 26 * 3600000
+  const soon = available.filter((t) => t.state === 'live' || Date.parse(t.start) < horizon)
+  const later = available.slice(soon.length, soon.length + 10)
   const major = available.filter((t) => priority(t) >= 10).slice(0, 2)
-  const queue = orderEvents(
-    [...new Set([...head, ...major, ...available])].slice(0, live.length + 7),
-  )
+  const queue = orderEvents([...new Set([...soon, ...later, ...major])])
   const current = queue[0]
   if (current?.state === 'live' && !featured[current.id])
     void readSnapshot(current.id).catch(() => undefined)
