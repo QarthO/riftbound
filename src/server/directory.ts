@@ -82,7 +82,48 @@ export function directoryPage(feed: PlayerFeed, params: URLSearchParams) {
     revision: feed.revision,
   }
 }
-export async function readPage(params: URLSearchParams) {
-  const feed = await timed('players.rosters', readDirectory)
-  return timed('players.search', () => directoryPage(feed, params))
+// Share a single rebuild across keystrokes. During a slow rebuild a recently
+// used index may answer briefly, without extending its lifetime on fallback.
+export function directoryReader(load: () => Promise<PlayerFeed>) {
+  let saved: PlayerFeed | undefined
+  let until = 0
+  let pending: Promise<PlayerFeed> | undefined
+  async function refresh() {
+    const feed = await timed('players.rosters', load)
+    if (!saved || feed.revision !== saved.revision || saved.stale !== feed.stale) {
+      await timed('players.index', () => directoryPage(feed, new URLSearchParams()))
+      saved = feed
+    }
+    until = Date.now() + 30000
+    return saved
+  }
+  return async (params: URLSearchParams) => {
+    const previous = saved
+    if (!pending)
+      pending = refresh().finally(() => {
+        pending = undefined
+      })
+    const current = pending
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    let refreshing = false
+    try {
+      const feed =
+        previous && !previous.stale && Date.now() < until
+          ? await Promise.race([
+              current,
+              new Promise<PlayerFeed>((resolve) => {
+                timeout = setTimeout(() => {
+                  refreshing = true
+                  resolve(previous)
+                }, 40)
+              }),
+            ])
+          : await current
+      const page = await timed('players.search', () => directoryPage(feed, params))
+      return { ...page, refreshing }
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
 }
+export const readPage = directoryReader(readDirectory)

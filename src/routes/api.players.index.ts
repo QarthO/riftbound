@@ -6,10 +6,12 @@ export const Route = createFileRoute('/api/players/')({
     handlers: {
       GET: async ({ request }) => {
         const params = new URL(request.url).searchParams
-        if (params.get('view') === 'directory')
-          return Response.json(await readPage(params), {
-            headers: { 'Cache-Control': 'public, max-age=30' },
+        if (params.get('view') === 'directory') {
+          const page = await readPage(params)
+          return Response.json(page, {
+            headers: { 'Cache-Control': page.refreshing ? 'no-store' : 'public, max-age=30' },
           })
+        }
         const data = await readDirectory()
         const headers = {
           'Cache-Control': 'public, max-age=30, stale-while-revalidate=30',

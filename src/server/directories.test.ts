@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest'
 import { featured, NA, CN } from '../events'
 import type { PlayerFeed } from '../players'
-import { directoryPage } from './directory'
+import { directoryPage, directoryReader } from './directory'
 import { cityPage, eventFilter } from './finder'
 import { packStats, unpackStats } from '../stats'
 
@@ -67,4 +67,25 @@ it('round trips opponent records including double losses', () => {
     ],
   }
   expect(unpackStats(JSON.parse(JSON.stringify(packStats(feed))))).toEqual(feed)
+})
+
+it('shares a slow refresh and swaps the old index for the new revision', async () => {
+  const first = { events: [], revision: 'one', stale: false }
+  const second = { ...first, revision: 'two' }
+  let calls = 0
+  let resolve!: (value: PlayerFeed) => void
+  const reload = new Promise<PlayerFeed>((done) => {
+    resolve = done
+  })
+  const read = directoryReader(() => (++calls === 1 ? Promise.resolve(first) : reload))
+  const params = new URLSearchParams()
+  expect(await read(params)).toMatchObject({ revision: 'one', refreshing: false })
+  const during = await Promise.all([read(params), read(params)])
+  expect(calls).toBe(2)
+  expect(during.map((page) => [page.revision, page.refreshing])).toEqual([
+    ['one', true],
+    ['one', true],
+  ])
+  resolve(second)
+  expect(await read(params)).toMatchObject({ revision: 'two', refreshing: false })
 })

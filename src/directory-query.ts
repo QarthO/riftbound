@@ -33,5 +33,5 @@ export const directoryQuery = (q = '', event = '', legend = '', sort = '', asc =
     placeholderData: keepPreviousData,
     staleTime: 60000,
     gcTime: 120000,
-    refetchInterval: 120000,
+    refetchInterval: (query) => (query.state.data?.pages[0]?.refreshing ? 2000 : 120000),
   })

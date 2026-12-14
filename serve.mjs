@@ -3,6 +3,22 @@ import { serve } from 'srvx/node'
 import { staticMiddleware } from 'srvx/static'
 import app from './dist/server/server.js'
 import { fileURLToPath } from 'node:url'
+// Warm the shared query caches and lazy SSR chunks in the replacement
+// container while Kiln is still routing visitors to the old one. Never let
+// a slow upstream prevent the existing health check from taking over.
+async function warm(path) {
+  const request = new Request('http://localhost' + path, {
+    headers: { accept: path.startsWith('/api/') ? 'application/json' : 'text/html' },
+  })
+  const response = await app.fetch(request)
+  await response.arrayBuffer()
+}
+async function prepare() {
+  await warm('/api/health').catch(() => undefined)
+  await Promise.allSettled(['/events', '/players', '/stats'].map(warm))
+}
+await Promise.race([prepare(), new Promise((resolve) => setTimeout(resolve, 12000).unref())])
+
 const server = serve({
   ...app,
   hostname: '0.0.0.0',
@@ -30,6 +46,3 @@ const server = serve({
   ],
 })
 await server.ready()
-void app
-  .fetch(new Request('http://localhost/api/health'))
-  .catch(() => console.warn('Waiting for scores'))
